@@ -4,21 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Blandskron AI{% endblock %}</title>
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
     <style>
         :root {
-            --bg-color: #1a1a1a;
-            --text-color: #f0f0f0;
-            --accent-color: #007bff;
-            --panel-bg: #2d2d2d;
-            --border-color: #444;
+            --bg-color: #0f0f11;
+            --text-color: #e3e3e3;
+            --accent-color: #a8c7fa;
+            --panel-bg: rgba(30, 31, 32, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            --btn-bg: #303134;
         }
         
         [data-theme="light"] {
-            --bg-color: #f9f9f9;
-            --text-color: #1a1a1a;
-            --accent-color: #0056b3;
-            --panel-bg: #ffffff;
-            --border-color: #ddd;
+            --bg-color: #f0f4f9;
+            --text-color: #1f1f1f;
+            --accent-color: #0b57d0;
+            --panel-bg: rgba(255, 255, 255, 0.7);
+            --border-color: rgba(0, 0, 0, 0.1);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            --btn-bg: #e3e3e3;
         }
 
         body {
@@ -34,11 +42,16 @@
 
         .navbar {
             background-color: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border-bottom: 1px solid var(--border-color);
             padding: 1rem 2rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
         .container {
@@ -51,56 +64,103 @@
         }
 
         .btn {
-            background-color: var(--accent-color);
-            color: white;
-            border: none;
-            padding: 0.5rem 1rem;
-            border-radius: 4px;
+            background-color: var(--btn-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 0.6rem 1.2rem;
+            border-radius: 24px;
             cursor: pointer;
             text-decoration: none;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            transition: all 0.2s ease;
         }
         .btn:hover {
+            background-color: var(--accent-color);
+            color: #fff;
+            border-color: var(--accent-color);
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: #fff;
+            border: none;
+        }
+        .btn-primary:hover {
             opacity: 0.9;
         }
 
         .card {
             background-color: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 2rem;
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: var(--glass-shadow);
             margin-bottom: 1rem;
         }
         
         input {
             width: 100%;
-            padding: 0.5rem;
-            margin-bottom: 1rem;
+            padding: 0.8rem 1rem;
+            margin-bottom: 1.5rem;
             border: 1px solid var(--border-color);
-            border-radius: 4px;
-            background-color: var(--bg-color);
+            border-radius: 8px;
+            background-color: rgba(0,0,0,0.1);
             color: var(--text-color);
             box-sizing: border-box;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        [data-theme="light"] input {
+            background-color: rgba(255,255,255,0.5);
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+        
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 1.2rem;
+            margin-right: 1rem;
         }
     </style>
 </head>
 <body>
     <nav class="navbar">
-        <div class="logo"><strong>Blandskron AI</strong></div>
-        <div class="auth-links">
+        <div class="logo"><a href="{% url 'profile' %}" style="text-decoration: none; color: var(--text-color); font-size: 1.2rem; font-weight: bold;">✨ Blandskron AI</a></div>
+        <div class="auth-links" style="display: flex; align-items: center;">
+            <button class="theme-toggle" onclick="toggleTheme()" title="Alternar tema">🌓</button>
             {% if user.is_authenticated %}
-                <span>Hola, {{ user.username }}</span>
-                <form action="{% url 'logout' %}" method="post" style="display:inline; margin-left:1rem;">
+                <span style="margin-right: 1rem; font-weight: 500;">Hola, {{ user.username }}</span>
+                <form action="{% url 'logout' %}" method="post" style="display:inline;">
                     {% csrf_token %}
                     <button type="submit" class="btn">Cerrar Sesión</button>
                 </form>
             {% else %}
-                <a href="{% url 'login' %}" class="btn">Iniciar Sesión</a>
+                <a href="{% url 'login' %}" class="btn btn-primary">Iniciar Sesión</a>
             {% endif %}
         </div>
     </nav>
     <div class="container">
         {% block content %}{% endblock %}
     </div>
+    
+    <script>
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        }
+    </script>
 </body>
 </html>

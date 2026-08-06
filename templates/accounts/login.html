@@ -3,26 +3,30 @@
 {% block title %}Iniciar Sesión - Blandskron AI{% endblock %}
 
 {% block content %}
-<div style="max-width: 400px; margin: 2rem auto;">
-    <div class="card">
-        <h2 style="margin-top: 0;">Iniciar Sesión</h2>
-        <form method="post">
+<div style="display: flex; justify-content: center; align-items: center; min-height: 70vh;">
+    <div class="card" style="width: 100%; max-width: 420px; text-align: center;">
+        <div style="margin-bottom: 2rem;">
+            <h2 style="margin: 0; font-size: 2rem; color: var(--text-color);">Bienvenido de vuelta</h2>
+            <p style="color: #888; margin-top: 0.5rem;">Ingresa tus credenciales para continuar</p>
+        </div>
+        
+        <form method="post" style="text-align: left;">
             {% csrf_token %}
             <div>
-                <label for="id_username">Usuario:</label>
+                <label for="id_username" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Usuario</label>
                 {{ form.username }}
             </div>
             <div>
-                <label for="id_password">Contraseña:</label>
+                <label for="id_password" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Contraseña</label>
                 {{ form.password }}
             </div>
             {% if form.errors %}
-                <p style="color: #ff6b6b; font-size: 0.9rem;">Usuario o contraseña incorrectos.</p>
+                <p style="color: #ff6b6b; font-size: 0.9rem; background: rgba(255, 107, 107, 0.1); padding: 0.5rem; border-radius: 4px;">Usuario o contraseña incorrectos.</p>
             {% endif %}
-            <button type="submit" class="btn" style="width: 100%;">Entrar</button>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.8rem; font-size: 1.1rem; border-radius: 8px;">Entrar</button>
         </form>
-        <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
-            ¿No tienes cuenta? <a href="{% url 'register' %}" style="color: #61dafb; text-decoration: none;">Regístrate</a>
+        <p style="text-align: center; margin-top: 2rem; font-size: 0.95rem;">
+            ¿No tienes cuenta? <a href="{% url 'register' %}" style="color: var(--accent-color); text-decoration: none; font-weight: bold;">Regístrate aquí</a>
         </p>
     </div>
 </div>

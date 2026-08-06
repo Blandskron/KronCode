@@ -22,7 +22,8 @@ def create_thread(request):
 @login_required
 def chat_room(request, thread_id):
     thread = get_object_or_404(ChatThread, id=thread_id, user=request.user)
-    return render(request, 'chat/room.html', {'thread': thread})
+    threads = request.user.threads.all()
+    return render(request, 'chat/room.html', {'thread': thread, 'threads': threads})
 
 @login_required
 def chat_stream(request, thread_id):
@@ -39,9 +40,13 @@ def chat_stream(request, thread_id):
     # 1. Guardar mensaje del usuario
     ChatMessage.objects.create(thread=thread, role='user', content=prompt)
 
+    new_title = None
+    if thread.title == "Nuevo Chat":
+        thread.title = prompt[:30].strip() + ("..." if len(prompt) > 30 else "")
+        thread.save()
+        new_title = thread.title
+
     # 2. Preparar el backend
-    # Nota: En un entorno de producción avanzado, usaríamos Celery o el AI Worker.
-    # Para SSE directo en la vista, usaremos el backend registrado (ej. Mock) de forma síncrona.
     BackendClass = registry.get_backend(settings.INFERENCE_BACKEND)
     backend = BackendClass()
     
@@ -52,8 +57,21 @@ def chat_stream(request, thread_id):
         except Exception as e:
             return JsonResponse({'error': f'Failed to load model: {str(e)}'}, status=500)
 
+    # 3. Construir el prompt con historial (últimos 10 mensajes)
+    history_msgs = thread.messages.all().order_by('-created_at')[:10]
+    
+    full_prompt = "Instrucciones: Eres un asistente útil. Responde en español.\n\n"
+    for msg in reversed(history_msgs):
+        role = "Usuario" if msg.role == 'user' else "Asistente"
+        full_prompt += f"{role}: {msg.content}\n\n"
+        
+    full_prompt += "Asistente:"
+
     def event_stream():
-        req = GenerationRequest(prompt=prompt, stream=True)
+        if new_title:
+            yield f"data: {json.dumps({'title': new_title})}\n\n"
+
+        req = GenerationRequest(prompt=full_prompt, stream=True)
         full_response = ""
         
         # 3. Stream tokens

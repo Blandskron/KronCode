@@ -1,29 +1,33 @@
 {% extends 'base/base.html' %}
 
-{% block title %}Crear Cuenta - Blandskron AI{% endblock %}
+{% block title %}Registro - Blandskron AI{% endblock %}
 
 {% block content %}
-<div style="max-width: 400px; margin: 2rem auto;">
-    <div class="card">
-        <h2 style="margin-top: 0;">Crear Cuenta</h2>
-        <form method="post">
+<div style="display: flex; justify-content: center; align-items: center; min-height: 70vh;">
+    <div class="card" style="width: 100%; max-width: 420px; text-align: center;">
+        <div style="margin-bottom: 2rem;">
+            <h2 style="margin: 0; font-size: 2rem; color: var(--text-color);">Crea tu cuenta</h2>
+            <p style="color: #888; margin-top: 0.5rem;">Únete a Blandskron AI</p>
+        </div>
+        
+        <form method="post" style="text-align: left;">
             {% csrf_token %}
             {% for field in form %}
                 <div style="margin-bottom: 1rem;">
-                    <label for="{{ field.id_for_label }}">{{ field.label }}:</label>
+                    <label for="{{ field.id_for_label }}" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">{{ field.label }}</label>
                     {{ field }}
                     {% if field.help_text %}
-                        <p style="font-size: 0.8rem; color: #a0aec0; margin-top: 0.2rem;">{{ field.help_text }}</p>
+                        <small style="color: #888; display: block; margin-top: -1rem; margin-bottom: 0.5rem;">{{ field.help_text }}</small>
                     {% endif %}
                     {% for error in field.errors %}
-                        <p style="color: #ff6b6b; font-size: 0.9rem; margin-top: 0.2rem;">{{ error }}</p>
+                        <p style="color: #ff6b6b; font-size: 0.8rem; margin-top: -1rem; margin-bottom: 0.5rem;">{{ error }}</p>
                     {% endfor %}
                 </div>
             {% endfor %}
-            <button type="submit" class="btn" style="width: 100%;">Registrarse</button>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.8rem; font-size: 1.1rem; border-radius: 8px;">Registrarse</button>
         </form>
-        <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
-            ¿Ya tienes una cuenta? <a href="{% url 'login' %}" style="color: #61dafb; text-decoration: none;">Inicia sesión</a>
+        <p style="text-align: center; margin-top: 2rem; font-size: 0.95rem;">
+            ¿Ya tienes cuenta? <a href="{% url 'login' %}" style="color: var(--accent-color); text-decoration: none; font-weight: bold;">Inicia Sesión</a>
         </p>
     </div>
 </div>

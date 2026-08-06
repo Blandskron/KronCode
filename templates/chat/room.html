@@ -1,231 +1,443 @@
-{% extends 'base/base.html' %}
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat - Blandskron AI</title>
+    <!-- Librerías de Markdown y Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark-dimmed.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
-{% block title %}Chat - Blandskron AI{% endblock %}
-
-{% block content %}
-<!-- Librerías de Markdown y Syntax Highlighting -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark-dimmed.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
-<style>
-    .chat-container {
-        display: flex;
-        flex-direction: column;
-        height: 70vh;
-        border: 1px solid var(--border-color);
-        border-radius: 8px;
-        background-color: var(--panel-bg);
-        overflow: hidden;
-    }
-    .messages-pane {
-        flex: 1;
-        padding: 1rem;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-    }
-    .message {
-        max-width: 80%;
-        padding: 1rem;
-        border-radius: 8px;
-        line-height: 1.5;
-    }
-    .message.user {
-        align-self: flex-end;
-        background-color: var(--accent-color);
-        color: white;
-    }
-    .message.assistant {
-        align-self: flex-start;
-        background-color: #333;
-        color: #fff;
-    }
-    [data-theme="light"] .message.assistant {
-        background-color: #f0f0f0;
-        color: #333;
-    }
-    .input-pane {
-        padding: 1rem;
-        border-top: 1px solid var(--border-color);
-        display: flex;
-        gap: 0.5rem;
-    }
-    .input-pane input {
-        flex: 1;
-        margin-bottom: 0;
-    }
-    .blinking-cursor {
-        animation: blink 1s step-end infinite;
-    }
-    @keyframes blink {
-        50% { opacity: 0; }
-    }
-    
-    /* Estilos extra para Markdown */
-    .message pre {
-        background-color: #222;
-        padding: 1rem;
-        border-radius: 6px;
-        overflow-x: auto;
-    }
-    .message code {
-        font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
-        font-size: 0.9em;
-    }
-    [data-theme="light"] .message pre {
-        background-color: #f6f8fa;
-    }
-    .message p:first-child { margin-top: 0; }
-    .message p:last-child { margin-bottom: 0; }
-</style>
-
-<div class="chat-container">
-    <div class="messages-pane" id="messages-pane">
-        {% for msg in thread.messages.all %}
-            <div class="message {{ msg.role }} markdown-content" data-raw="{{ msg.content|escape }}">
-            </div>
-        {% empty %}
-            <div class="message assistant">
-                Hola {{ user.username }}, ¿en qué te puedo ayudar hoy?
-            </div>
-        {% endfor %}
-    </div>
-    
-    <div class="input-pane">
-        <input type="text" id="chat-input" placeholder="Escribe tu mensaje aquí..." onkeypress="handleKeyPress(event)">
-        <button id="send-btn" class="btn" onclick="sendMessage()">Enviar</button>
-    </div>
-</div>
-
-<script>
-    const threadId = {{ thread.id }};
-    const messagesPane = document.getElementById('messages-pane');
-    const chatInput = document.getElementById('chat-input');
-    const sendBtn = document.getElementById('send-btn');
-    
-    // Función para obtener el CSRF token de las cookies
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
+    <script>
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
         }
-        return cookieValue;
-    }
-    
-    // Configurar Marked.js con Highlight.js
-    marked.setOptions({
-        highlight: function(code, lang) {
-            const language = hljs.getLanguage(lang) ? lang : 'plaintext';
-            return hljs.highlight(code, { language }).value;
-        },
-        breaks: true
-    });
+    </script>
 
-    // Renderizar mensajes existentes al cargar la página
-    document.querySelectorAll('.markdown-content').forEach(el => {
-        const rawText = el.getAttribute('data-raw');
-        // Usamos un div invisible o unescape básico para revertir el escape de Django
-        const txt = document.createElement("textarea");
-        txt.innerHTML = rawText;
-        el.innerHTML = marked.parse(txt.value);
-    });
-    
-    function scrollToBottom() {
-        messagesPane.scrollTop = messagesPane.scrollHeight;
-    }
-    scrollToBottom();
-
-    function handleKeyPress(e) {
-        if (e.key === 'Enter') {
-            sendMessage();
+    <style>
+        :root {
+            --bg-color: #131314;
+            --sidebar-bg: #1e1f20;
+            --text-color: #e3e3e3;
+            --accent-color: #a8c7fa;
+            --input-bg: #1e1f20;
+            --border-color: #444746;
+            --hover-bg: #444746;
+            --user-msg-bg: #303134;
         }
-    }
-
-    async function sendMessage() {
-        const text = chatInput.value.trim();
-        if (!text) return;
         
-        chatInput.value = '';
-        chatInput.disabled = true;
-        sendBtn.disabled = true;
+        [data-theme="light"] {
+            --bg-color: #f0f4f9;
+            --sidebar-bg: #ffffff;
+            --text-color: #1f1f1f;
+            --accent-color: #0b57d0;
+            --input-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --hover-bg: #f0f4f9;
+            --user-msg-bg: #e3e3e3;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background-color: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            box-sizing: border-box;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .new-chat-btn {
+            background-color: var(--user-msg-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 0.8rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 500;
+            text-align: left;
+            margin-bottom: 2rem;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+        .new-chat-btn:hover {
+            background-color: var(--hover-bg);
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .history-item {
+            padding: 0.8rem;
+            border-radius: 8px;
+            color: var(--text-color);
+            text-decoration: none;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .history-item:hover {
+            background-color: var(--hover-bg);
+        }
+        .history-item.active {
+            background-color: #3b4043;
+            color: var(--accent-color);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .sidebar-footer a {
+            color: var(--text-color);
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        /* Main Area */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .messages-pane {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .message-row {
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 2rem;
+            display: flex;
+        }
+        .message-row.user {
+            justify-content: flex-end;
+        }
+        .message-row.assistant {
+            justify-content: flex-start;
+        }
+
+        .message {
+            max-width: 80%;
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+        .message.user {
+            background-color: var(--user-msg-bg);
+            padding: 1rem 1.5rem;
+            border-radius: 24px;
+        }
+        .message.assistant {
+            padding: 0 1rem;
+        }
+
+        /* Markdown Styles */
+        .message pre {
+            background-color: #000;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            border: 1px solid #333;
+        }
+        .message code {
+            font-family: Consolas, Monaco, monospace;
+            font-size: 0.9em;
+            background: rgba(255,255,255,0.1);
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+        }
+        .message pre code {
+            background: none;
+            padding: 0;
+        }
+        .message p:first-child { margin-top: 0; }
+        .message p:last-child { margin-bottom: 0; }
+
+        .blinking-cursor {
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Input Area */
+        .input-container {
+            padding: 1rem 2rem 2rem 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .input-wrapper {
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--input-bg);
+            border-radius: 24px;
+            padding: 0.5rem 1rem;
+            display: flex;
+            align-items: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            padding: 1rem;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .send-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .send-btn:hover {
+            background-color: var(--hover-bg);
+        }
+        .send-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <form action="{% url 'create_thread' %}" method="post" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="new-chat-btn" style="width: 100%;">➕ Nuevo Chat</button>
+        </form>
+
+        <div class="history-list">
+            <h4 style="margin: 0 0 1rem 0; color: #888; font-size: 0.8rem; text-transform: uppercase;">Recientes</h4>
+            {% for t in threads %}
+                <a href="{% url 'chat_room' t.id %}" class="history-item {% if t.id == thread.id %}active{% endif %}">
+                    💬 {{ t.title }}
+                </a>
+            {% endfor %}
+        </div>
+
+        <div class="sidebar-footer" style="display: flex; justify-content: space-between; align-items: center;">
+            <a href="{% url 'profile' %}">← Volver al Dashboard</a>
+            <button onclick="toggleTheme()" style="background: none; border: none; cursor: pointer; font-size: 1.2rem;" title="Alternar tema">🌓</button>
+        </div>
+    </div>
+
+    <div class="main-area">
+        <div class="messages-pane" id="messages-pane">
+            {% for msg in thread.messages.all %}
+                <div class="message-row {{ msg.role }}">
+                    <div class="message {{ msg.role }} markdown-content" data-raw="{{ msg.content|escape }}"></div>
+                </div>
+            {% empty %}
+                <div style="margin: auto; text-align: center; color: #888;">
+                    <h2 style="color: #e3e3e3; font-weight: 400;">Hola, {{ user.username }}</h2>
+                    <p>¿En qué te puedo ayudar hoy?</p>
+                </div>
+            {% endfor %}
+        </div>
         
-        // Agregar mensaje del usuario a la UI
-        const userMsg = document.createElement('div');
-        userMsg.className = 'message user';
-        userMsg.innerHTML = marked.parse(text);
-        messagesPane.appendChild(userMsg);
-        scrollToBottom();
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input type="text" id="chat-input" placeholder="Escribe un prompt aquí..." onkeypress="handleKeyPress(event)" autocomplete="off">
+                <button id="send-btn" class="send-btn" onclick="sendMessage()">
+                    <svg viewBox="0 0 24 24"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const threadId = {{ thread.id }};
+        const messagesPane = document.getElementById('messages-pane');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
         
-        // Burbuja temporal del asistente
-        const asstMsg = document.createElement('div');
-        asstMsg.className = 'message assistant';
-        asstMsg.innerHTML = '<span class="blinking-cursor">▋</span>';
-        messagesPane.appendChild(asstMsg);
-        scrollToBottom();
-
-        // Enviar vía SSE
-        try {
-            const response = await fetch(`/chat/${threadId}/stream/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': getCookie('csrftoken')
-                },
-                body: JSON.stringify({ message: text })
-            });
-
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder("utf-8");
-            let assistantResponse = "";
-            let buffer = "";
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                
-                buffer += decoder.decode(value, { stream: true });
-                
-                let lines = buffer.split('\n\n');
-                buffer = lines.pop(); // Mantener el fragmento incompleto
-                
-                for (let line of lines) {
-                    if (line.startsWith('data: ')) {
-                        const dataStr = line.substring(6);
-                        try {
-                            const data = JSON.parse(dataStr);
-                            if (data.token) {
-                                assistantResponse += data.token;
-                                asstMsg.innerHTML = marked.parse(assistantResponse) + '<span class="blinking-cursor">▋</span>';
-                                scrollToBottom();
-                            }
-                            if (data.done) {
-                                asstMsg.innerHTML = marked.parse(assistantResponse);
-                            }
-                        } catch (e) {
-                            console.error('Error parseando JSON de SSE', e, dataStr);
-                        }
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
                     }
                 }
             }
-        } catch (err) {
-            console.error('Error in request:', err);
-            asstMsg.innerText = "Ocurrió un error al conectar con el motor local.";
-        } finally {
-            chatInput.disabled = false;
-            sendBtn.disabled = false;
-            chatInput.focus();
+            return cookieValue;
         }
-    }
-    
-    // Se eliminó escapeHtml ya que marked.js hace el parseo seguro o nosotros confiamos en el render local
-</script>
-{% endblock %}
+        
+        marked.setOptions({
+            highlight: function(code, lang) {
+                const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+                return hljs.highlight(code, { language }).value;
+            },
+            breaks: true
+        });
+
+        // Render existing
+        document.querySelectorAll('.markdown-content').forEach(el => {
+            const rawText = el.getAttribute('data-raw');
+            const txt = document.createElement("textarea");
+            txt.innerHTML = rawText;
+            el.innerHTML = marked.parse(txt.value);
+        });
+        
+        function scrollToBottom() {
+            messagesPane.scrollTop = messagesPane.scrollHeight;
+        }
+        scrollToBottom();
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        async function sendMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+            
+            chatInput.value = '';
+            chatInput.disabled = true;
+            
+            // Borrar saludo inicial si existe
+            const emptyGreeting = messagesPane.querySelector('h2');
+            if (emptyGreeting) emptyGreeting.parentElement.remove();
+            
+            // Usuario
+            const userRow = document.createElement('div');
+            userRow.className = 'message-row user';
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.innerHTML = marked.parse(text);
+            userRow.appendChild(userMsg);
+            messagesPane.appendChild(userRow);
+            scrollToBottom();
+            
+            // Asistente
+            const asstRow = document.createElement('div');
+            asstRow.className = 'message-row assistant';
+            const asstMsg = document.createElement('div');
+            asstMsg.className = 'message assistant';
+            asstMsg.innerHTML = '<span class="blinking-cursor">▋</span>';
+            asstRow.appendChild(asstMsg);
+            messagesPane.appendChild(asstRow);
+            scrollToBottom();
+
+            try {
+                const response = await fetch(`/chat/${threadId}/stream/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ message: text })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                let assistantResponse = "";
+                let buffer = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    buffer += decoder.decode(value, { stream: true });
+                    let lines = buffer.split('\n\n');
+                    buffer = lines.pop();
+                    
+                    for (let line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const dataStr = line.substring(6);
+                            try {
+                                const data = JSON.parse(dataStr);
+                                if (data.title) {
+                                    // Actualizar el título en la UI si el backend lo generó
+                                    const activeThreadLink = document.querySelector('.history-item.active');
+                                    if (activeThreadLink) {
+                                        activeThreadLink.innerHTML = '💬 ' + escapeHtml(data.title);
+                                    }
+                                }
+                                if (data.token) {
+                                    assistantResponse += data.token;
+                                    asstMsg.innerHTML = marked.parse(assistantResponse) + '<span class="blinking-cursor">▋</span>';
+                                    scrollToBottom();
+                                }
+                                if (data.done) {
+                                    asstMsg.innerHTML = marked.parse(assistantResponse);
+                                }
+                            } catch (e) {
+                                console.error('Error parseando JSON de SSE', e, dataStr);
+                            }
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('Error:', err);
+                asstMsg.innerText = "Error de conexión.";
+            } finally {
+                chatInput.disabled = false;
+                chatInput.focus();
+            }
+        }
+        
+        function escapeHtml(text) {
+            return text.replace(/[&<>"']/g, function(m) {
+                switch (m) {
+                    case '&': return '&amp;';
+                    case '<': return '&lt;';
+                    case '>': return '&gt;';
+                    case '"': return '&quot;';
+                    case "'": return '&#039;';
+                    default: return m;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
