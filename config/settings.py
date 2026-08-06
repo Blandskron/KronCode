@@ -12,6 +12,9 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-fallback-key-do-not
 DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() == 'true'
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
+# Inference Settings
+INFERENCE_BACKEND = os.getenv('INFERENCE_BACKEND', 'llamacpp')
+LLM_MODEL_PATH = os.getenv('LLM_MODEL_PATH', str(BASE_DIR / 'models' / 'model.gguf'))
 
 # Application definition
 

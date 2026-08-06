@@ -1,0 +1,20 @@
+$ErrorActionPreference = "Stop"
+
+$modelDir = ".\models"
+$modelFile = "$modelDir\model.gguf"
+# Usaremos un TinyLlama muy liviano (aprox 400MB) para que la descarga sea rápida y sirva de prueba
+$url = "https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF/resolve/main/tinyllama-1.1b-chat-v1.0.Q2_K.gguf"
+
+if (!(Test-Path $modelDir)) {
+    New-Item -ItemType Directory -Path $modelDir | Out-Null
+}
+
+if (Test-Path $modelFile) {
+    Write-Host "El modelo ya existe en $modelFile." -ForegroundColor Green
+    exit 0
+}
+
+Write-Host "Descargando TinyLlama (Q2_K) desde HuggingFace (~400MB)... Por favor, espera." -ForegroundColor Cyan
+Invoke-WebRequest -Uri $url -OutFile $modelFile
+
+Write-Host "¡Modelo descargado con éxito en $modelFile!" -ForegroundColor Green

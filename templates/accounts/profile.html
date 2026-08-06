@@ -1,21 +1,161 @@
 {% extends 'base/base.html' %}
 
-{% block title %}Perfil - Blandskron AI{% endblock %}
+{% block title %}Dashboard - Blandskron AI{% endblock %}
 
 {% block content %}
-<div class="card">
-    <h2>Bienvenido a Blandskron AI</h2>
-    <p>Has iniciado sesión exitosamente como <strong>{{ user.username }}</strong>.</p>
-    <p>El núcleo de Django y la autenticación están funcionando correctamente (Sprint 1.1 y 1.2).</p>
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-top: 2rem;
+    }
+
+    .glass-card {
+        background: rgba(45, 45, 45, 0.7);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    .header-section {
+        text-align: center;
+        padding: 3rem 0;
+        background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        box-shadow: inset 0 0 50px rgba(0,0,0,0.5);
+        border: 1px solid #333;
+    }
+
+    .header-section h1 {
+        margin: 0;
+        font-size: 2.5rem;
+        background: -webkit-linear-gradient(45deg, #007bff, #00ff88);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .header-section p {
+        color: #aaa;
+        font-size: 1.1rem;
+        margin-top: 0.5rem;
+    }
+
+    .btn-gradient {
+        background: linear-gradient(45deg, #007bff, #00ff88);
+        color: #000;
+        font-weight: bold;
+        border: none;
+        padding: 0.8rem 1.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: opacity 0.3s ease, transform 0.2s ease;
+        margin-top: 1rem;
+    }
+
+    .btn-gradient:hover {
+        opacity: 0.9;
+        transform: scale(1.05);
+    }
+
+    .list-item {
+        padding: 1rem;
+        border-bottom: 1px solid #444;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .list-item:last-child {
+        border-bottom: none;
+    }
+
+    .list-item a {
+        color: #f0f0f0;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.2s ease;
+    }
+
+    .list-item a:hover {
+        color: #00ff88;
+    }
     
-    <div style="margin-top: 2rem;">
-        <h3>Estado del Sistema</h3>
-        <ul style="list-style-type: none; padding-left: 0;">
-            <li>✅ Base de datos inicializada (SQLite)</li>
-            <li>✅ Modelos de Auth configurados</li>
-            <li>✅ App Core y Health Check activos</li>
-        </ul>
-        <a href="{% url 'health_check' %}" class="btn" target="_blank" style="margin-top: 1rem;">Ver Health Check</a>
+    .tool-badge {
+        background: rgba(0, 123, 255, 0.2);
+        color: #61dafb;
+        padding: 0.3rem 0.6rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        margin-bottom: 0.5rem;
+        display: inline-block;
+        border: 1px solid rgba(0, 123, 255, 0.5);
+    }
+</style>
+
+<div class="header-section">
+    <h1>Panel de Control</h1>
+    <p>Bienvenido de vuelta, <strong>{{ user.username }}</strong>. Tu asistente IA está listo.</p>
+    
+    <form action="{% url 'create_thread' %}" method="post" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn-gradient">➕ Nueva Conversación</button>
+    </form>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Columna Izquierda: Chats Recientes -->
+    <div class="glass-card">
+        <h2 style="margin-top: 0; color: #00ff88;">💬 Chats Recientes</h2>
+        {% if threads %}
+            <div style="margin-top: 1.5rem;">
+                {% for thread in threads %}
+                    <div class="list-item">
+                        <a href="{% url 'chat_room' thread.id %}">
+                            <span style="font-size: 1.1rem;">{{ thread.title }}</span>
+                        </a>
+                        <span style="font-size: 0.8rem; color: #888;">{{ thread.updated_at|date:"d M H:i" }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+            <div style="text-align: center; margin-top: 1rem;">
+                <a href="{% url 'chat_list' %}" style="color: #007bff; text-decoration: none; font-size: 0.9rem;">Ver todos los chats &rarr;</a>
+            </div>
+        {% else %}
+            <p style="color: #aaa; text-align: center; padding: 2rem 0;">No tienes conversaciones activas.</p>
+        {% endif %}
+    </div>
+
+    <!-- Columna Derecha: Skills / Tools del Agente -->
+    <div class="glass-card">
+        <h2 style="margin-top: 0; color: #007bff;">⚙️ Skills del Agente</h2>
+        <p style="font-size: 0.9rem; color: #aaa;">El modelo tiene acceso a las siguientes capacidades (Tools):</p>
+        
+        <div style="margin-top: 1.5rem; max-height: 300px; overflow-y: auto; padding-right: 10px;">
+            {% for tool in tools %}
+                <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid #333;">
+                    <div class="tool-badge">{{ tool.function.name }}</div>
+                    <p style="margin: 0; font-size: 0.9rem; color: #ddd;">{{ tool.function.description }}</p>
+                </div>
+            {% endfor %}
+        </div>
     </div>
 </div>
+
+<div style="text-align: center; margin-top: 3rem;">
+    <a href="{% url 'health_check' %}" class="btn" target="_blank" style="background: #333; color: #aaa;">Estado del Sistema (API Health)</a>
+</div>
+
 {% endblock %}

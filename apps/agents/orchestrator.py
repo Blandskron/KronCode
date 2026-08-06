@@ -1,4 +1,5 @@
 import json
+from django.conf import settings
 from apps.agents.models import AgentSession, AgentStep
 from apps.tools.registry import registry as tools_registry
 from apps.inference.registry import registry as inference_registry
@@ -7,9 +8,9 @@ from apps.inference.contracts import GenerationRequest
 class AgentOrchestrator:
     def __init__(self, session: AgentSession):
         self.session = session
-        self.backend = inference_registry.get_backend('mock')() # Fallback a mock local
+        self.backend = inference_registry.get_backend(settings.INFERENCE_BACKEND)()
         if self.backend.health().status != 'ok':
-            self.backend.load('dummy.gguf')
+            self.backend.load(settings.LLM_MODEL_PATH)
 
     def run_step(self):
         """Ejecuta una iteración del agente."""

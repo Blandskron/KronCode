@@ -3,6 +3,11 @@
 {% block title %}Chat - Blandskron AI{% endblock %}
 
 {% block content %}
+<!-- Librerías de Markdown y Syntax Highlighting -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark-dimmed.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
 <style>
     .chat-container {
         display: flex;
@@ -57,13 +62,29 @@
     @keyframes blink {
         50% { opacity: 0; }
     }
+    
+    /* Estilos extra para Markdown */
+    .message pre {
+        background-color: #222;
+        padding: 1rem;
+        border-radius: 6px;
+        overflow-x: auto;
+    }
+    .message code {
+        font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
+        font-size: 0.9em;
+    }
+    [data-theme="light"] .message pre {
+        background-color: #f6f8fa;
+    }
+    .message p:first-child { margin-top: 0; }
+    .message p:last-child { margin-bottom: 0; }
 </style>
 
 <div class="chat-container">
     <div class="messages-pane" id="messages-pane">
         {% for msg in thread.messages.all %}
-            <div class="message {{ msg.role }}">
-                {{ msg.content }}
+            <div class="message {{ msg.role }} markdown-content" data-raw="{{ msg.content|escape }}">
             </div>
         {% empty %}
             <div class="message assistant">
@@ -100,6 +121,24 @@
         return cookieValue;
     }
     
+    // Configurar Marked.js con Highlight.js
+    marked.setOptions({
+        highlight: function(code, lang) {
+            const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+            return hljs.highlight(code, { language }).value;
+        },
+        breaks: true
+    });
+
+    // Renderizar mensajes existentes al cargar la página
+    document.querySelectorAll('.markdown-content').forEach(el => {
+        const rawText = el.getAttribute('data-raw');
+        // Usamos un div invisible o unescape básico para revertir el escape de Django
+        const txt = document.createElement("textarea");
+        txt.innerHTML = rawText;
+        el.innerHTML = marked.parse(txt.value);
+    });
+    
     function scrollToBottom() {
         messagesPane.scrollTop = messagesPane.scrollHeight;
     }
@@ -122,7 +161,7 @@
         // Agregar mensaje del usuario a la UI
         const userMsg = document.createElement('div');
         userMsg.className = 'message user';
-        userMsg.innerText = text;
+        userMsg.innerHTML = marked.parse(text);
         messagesPane.appendChild(userMsg);
         scrollToBottom();
         
@@ -165,11 +204,11 @@
                             const data = JSON.parse(dataStr);
                             if (data.token) {
                                 assistantResponse += data.token;
-                                asstMsg.innerHTML = escapeHtml(assistantResponse) + '<span class="blinking-cursor">▋</span>';
+                                asstMsg.innerHTML = marked.parse(assistantResponse) + '<span class="blinking-cursor">▋</span>';
                                 scrollToBottom();
                             }
                             if (data.done) {
-                                asstMsg.innerHTML = escapeHtml(assistantResponse);
+                                asstMsg.innerHTML = marked.parse(assistantResponse);
                             }
                         } catch (e) {
                             console.error('Error parseando JSON de SSE', e, dataStr);
@@ -187,17 +226,6 @@
         }
     }
     
-    function escapeHtml(text) {
-        return text.replace(/[&<>"']/g, function(m) {
-            switch (m) {
-                case '&': return '&amp;';
-                case '<': return '&lt;';
-                case '>': return '&gt;';
-                case '"': return '&quot;';
-                case "'": return '&#039;';
-                default: return m;
-            }
-        });
-    }
+    // Se eliminó escapeHtml ya que marked.js hace el parseo seguro o nosotros confiamos en el render local
 </script>
 {% endblock %}

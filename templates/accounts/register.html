@@ -1,0 +1,30 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Crear Cuenta - Blandskron AI{% endblock %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 2rem auto;">
+    <div class="card">
+        <h2 style="margin-top: 0;">Crear Cuenta</h2>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div style="margin-bottom: 1rem;">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}:</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <p style="font-size: 0.8rem; color: #a0aec0; margin-top: 0.2rem;">{{ field.help_text }}</p>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <p style="color: #ff6b6b; font-size: 0.9rem; margin-top: 0.2rem;">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn" style="width: 100%;">Registrarse</button>
+        </form>
+        <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
+            ¿Ya tienes una cuenta? <a href="{% url 'login' %}" style="color: #61dafb; text-decoration: none;">Inicia sesión</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

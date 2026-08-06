@@ -3,6 +3,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.http import StreamingHttpResponse, JsonResponse
 from django.contrib.auth.decorators import login_required
 from .models import ChatThread, ChatMessage
+from django.conf import settings
 from apps.inference.registry import registry
 from apps.inference.contracts import GenerationRequest
 
@@ -41,12 +42,15 @@ def chat_stream(request, thread_id):
     # 2. Preparar el backend
     # Nota: En un entorno de producción avanzado, usaríamos Celery o el AI Worker.
     # Para SSE directo en la vista, usaremos el backend registrado (ej. Mock) de forma síncrona.
-    BackendClass = registry.get_backend('mock') # hardcodeado a mock por ahora
+    BackendClass = registry.get_backend(settings.INFERENCE_BACKEND)
     backend = BackendClass()
     
     # Asegurarnos de que esté cargado
     if not backend.health().status == 'ok':
-        backend.load("dummy.gguf")
+        try:
+            backend.load(settings.LLM_MODEL_PATH)
+        except Exception as e:
+            return JsonResponse({'error': f'Failed to load model: {str(e)}'}, status=500)
 
     def event_stream():
         req = GenerationRequest(prompt=prompt, stream=True)
