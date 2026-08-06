@@ -1,0 +1,82 @@
+{% extends 'base/base.html' %}
+
+{% block title %}{{ workspace.name }} - Blandskron AI{% endblock %}
+
+{% block content %}
+<div class="project-detail">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>{{ workspace.name }}</h2>
+        <a href="{% url 'project_list' %}" class="btn" style="background-color: #555;">Volver</a>
+    </div>
+    <p style="color: #888;">{{ workspace.root_path }}</p>
+
+    {% if messages %}
+    <div class="messages" style="margin-bottom: 1rem;">
+        {% for message in messages %}
+        <div style="padding: 1rem; border-radius: 4px; background: #dc3545; color: white;">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card" style="margin-bottom: 1rem; padding: 1rem;">
+        <form method="get" style="display: flex; gap: 1rem;">
+            <input type="text" name="q" value="{{ query }}" placeholder="Buscar texto exacto en todos los archivos..." style="flex: 1; margin: 0;">
+            <button type="submit" class="btn">Buscar (Grep)</button>
+            {% if query %}
+                <a href="{% url 'project_detail' workspace.id %}" class="btn" style="background-color: #555;">Limpiar</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div style="display: flex; gap: 1rem;">
+        <!-- Panel Izquierdo: Árbol -->
+        <div class="card" style="flex: 1; min-height: 50vh;">
+            <h3 style="margin-top: 0;">Explorador</h3>
+            {% if current_path %}
+                <a href="?path=" style="color: var(--accent-color); text-decoration: none;">🏠 Raíz</a> / {{ current_path }}
+                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0.5rem 0;">
+            {% endif %}
+
+            <ul style="list-style: none; padding-left: 0;">
+                {% for item in tree %}
+                    <li style="padding: 0.2rem 0;">
+                        {% if item.is_dir %}
+                            📁 <a href="?path={{ item.rel_path }}" style="color: var(--text-color); text-decoration: none;">{{ item.name }}</a>
+                        {% else %}
+                            📄 <span style="color: #bbb;">{{ item.name }}</span>
+                        {% endif %}
+                    </li>
+                {% empty %}
+                    <p>Directorio vacío o ilegible.</p>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Panel Derecho: Búsqueda / Resultados -->
+        <div class="card" style="flex: 2;">
+            <h3 style="margin-top: 0;">Resultados</h3>
+            {% if query %}
+                <p>Mostrando resultados para: <strong>{{ query }}</strong></p>
+                {% if search_results %}
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        {% for res in search_results %}
+                            <div style="background: var(--bg-color); border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 4px;">
+                                <div style="font-family: monospace; font-size: 0.9em; color: var(--accent-color); margin-bottom: 0.2rem;">
+                                    {{ res.file }}:{{ res.line_number }}
+                                </div>
+                                <pre style="margin: 0; overflow-x: auto; font-size: 0.85em; color: var(--text-color);">{{ res.content }}</pre>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p>No se encontraron coincidencias locales.</p>
+                {% endif %}
+            {% else %}
+                <p style="color: #888;">Selecciona un archivo o usa el buscador para ver el contenido.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

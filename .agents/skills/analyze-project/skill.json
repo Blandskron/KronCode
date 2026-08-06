@@ -1,0 +1,32 @@
+{
+  "id": "analyze-project",
+  "version": "1.0.0",
+  "title": "Analizar Proyecto",
+  "inputs": [
+    {
+      "name": "workspace_path",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "preconditions": [
+    "read_permission"
+  ],
+  "steps": [
+    "validate_path",
+    "list_root",
+    "find_dependencies",
+    "read_docs"
+  ],
+  "validations": [],
+  "outputs": [
+    "project_summary"
+  ],
+  "permissions": [
+    "read_only"
+  ],
+  "risks": [
+    "binary_read",
+    "path_traversal"
+  ]
+}

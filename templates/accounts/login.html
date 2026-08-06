@@ -1,0 +1,26 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Iniciar Sesión - Blandskron AI{% endblock %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 2rem auto;">
+    <div class="card">
+        <h2 style="margin-top: 0;">Iniciar Sesión</h2>
+        <form method="post">
+            {% csrf_token %}
+            <div>
+                <label for="id_username">Usuario:</label>
+                {{ form.username }}
+            </div>
+            <div>
+                <label for="id_password">Contraseña:</label>
+                {{ form.password }}
+            </div>
+            {% if form.errors %}
+                <p style="color: #ff6b6b; font-size: 0.9rem;">Usuario o contraseña incorrectos.</p>
+            {% endif %}
+            <button type="submit" class="btn" style="width: 100%;">Entrar</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

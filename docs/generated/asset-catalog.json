@@ -1,0 +1,64 @@
+{
+  "version": "1.0.0",
+  "last_updated": "2026-08-05",
+  "assets": {
+    "apps": [],
+    "models": [],
+    "services": [],
+    "tools": [],
+    "skills": [
+      {
+        "id": "analyze-project",
+        "name": "Analizar Proyecto",
+        "path": ".agents/skills/analyze-project"
+      }
+    ],
+    "commands": [],
+    "configurations": [],
+    "events": [],
+    "templates": [],
+    "migrations": [],
+    "tests": [],
+    "decisions": [
+      {
+        "id": "ADR-0001",
+        "title": "Arquitectura de Monolito Django",
+        "path": "docs/decisions/ADR-0001-django-monolith.md"
+      },
+      {
+        "id": "ADR-0002",
+        "title": "Inferencia Local (Local-First)",
+        "path": "docs/decisions/ADR-0002-local-inference.md"
+      },
+      {
+        "id": "ADR-0003",
+        "title": "Formato GGUF por Defecto",
+        "path": "docs/decisions/ADR-0003-gguf-default-format.md"
+      },
+      {
+        "id": "ADR-0004",
+        "title": "Ejecución Controlada de Herramientas (Sandboxing)",
+        "path": "docs/decisions/ADR-0004-controlled-tool-execution.md"
+      },
+      {
+        "id": "ADR-0005",
+        "title": "Proceso Worker de Inferencia Independiente",
+        "path": "docs/decisions/ADR-0005-worker-process.md"
+      }
+    ],
+    "documents": [
+      {
+        "id": "vision_y_alcance",
+        "path": "docs/product/vision_y_alcance.md"
+      },
+      {
+        "id": "roadmap",
+        "path": "docs/roadmap/roadmap.md"
+      },
+      {
+        "id": "agents",
+        "path": "AGENTS.md"
+      }
+    ]
+  }
+}

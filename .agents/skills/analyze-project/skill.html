@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Skill: Analizar Proyecto</title>
+</head>
+<body>
+    <h1>Analizar Proyecto (v1.0.0)</h1>
+    <p>Analiza el estado actual de un proyecto o workspace para entender su arquitectura, lenguaje y configuración base.</p>
+    
+    <h2>Entradas</h2>
+    <ul>
+        <li><code>workspace_path</code> (String, Obligatorio)</li>
+    </ul>
+
+    <h2>Pasos</h2>
+    <ol>
+        <li>Validar la ruta ingresada.</li>
+        <li>Listar archivos principales en la raíz.</li>
+        <li>Buscar archivos de dependencias.</li>
+        <li>Leer documentos fundacionales como AGENTS.md.</li>
+    </ol>
+    
+    <h2>Riesgos</h2>
+    <ul>
+        <li>Lectura de binarios.</li>
+        <li>Path Traversal.</li>
+    </ul>
+</body>
+</html>

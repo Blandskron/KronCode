@@ -1,0 +1,13 @@
+from django.contrib import admin
+from django.urls import path, include
+from django.views.generic import RedirectView
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('api/core/', include('apps.core.urls')),
+    path('accounts/', include('apps.accounts.urls')),
+    path('chat/', include('apps.chat.urls')),
+    path('projects/', include('apps.projects.urls')),
+    path('agents/', include('apps.agents.urls')),
+    path('', RedirectView.as_view(url='/chat/', permanent=False)),
+]

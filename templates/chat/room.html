@@ -1,0 +1,203 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Chat - Blandskron AI{% endblock %}
+
+{% block content %}
+<style>
+    .chat-container {
+        display: flex;
+        flex-direction: column;
+        height: 70vh;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background-color: var(--panel-bg);
+        overflow: hidden;
+    }
+    .messages-pane {
+        flex: 1;
+        padding: 1rem;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .message {
+        max-width: 80%;
+        padding: 1rem;
+        border-radius: 8px;
+        line-height: 1.5;
+    }
+    .message.user {
+        align-self: flex-end;
+        background-color: var(--accent-color);
+        color: white;
+    }
+    .message.assistant {
+        align-self: flex-start;
+        background-color: #333;
+        color: #fff;
+    }
+    [data-theme="light"] .message.assistant {
+        background-color: #f0f0f0;
+        color: #333;
+    }
+    .input-pane {
+        padding: 1rem;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        gap: 0.5rem;
+    }
+    .input-pane input {
+        flex: 1;
+        margin-bottom: 0;
+    }
+    .blinking-cursor {
+        animation: blink 1s step-end infinite;
+    }
+    @keyframes blink {
+        50% { opacity: 0; }
+    }
+</style>
+
+<div class="chat-container">
+    <div class="messages-pane" id="messages-pane">
+        {% for msg in thread.messages.all %}
+            <div class="message {{ msg.role }}">
+                {{ msg.content }}
+            </div>
+        {% empty %}
+            <div class="message assistant">
+                Hola {{ user.username }}, ¿en qué te puedo ayudar hoy?
+            </div>
+        {% endfor %}
+    </div>
+    
+    <div class="input-pane">
+        <input type="text" id="chat-input" placeholder="Escribe tu mensaje aquí..." onkeypress="handleKeyPress(event)">
+        <button id="send-btn" class="btn" onclick="sendMessage()">Enviar</button>
+    </div>
+</div>
+
+<script>
+    const threadId = {{ thread.id }};
+    const messagesPane = document.getElementById('messages-pane');
+    const chatInput = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-btn');
+    
+    // Función para obtener el CSRF token de las cookies
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    function scrollToBottom() {
+        messagesPane.scrollTop = messagesPane.scrollHeight;
+    }
+    scrollToBottom();
+
+    function handleKeyPress(e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    }
+
+    async function sendMessage() {
+        const text = chatInput.value.trim();
+        if (!text) return;
+        
+        chatInput.value = '';
+        chatInput.disabled = true;
+        sendBtn.disabled = true;
+        
+        // Agregar mensaje del usuario a la UI
+        const userMsg = document.createElement('div');
+        userMsg.className = 'message user';
+        userMsg.innerText = text;
+        messagesPane.appendChild(userMsg);
+        scrollToBottom();
+        
+        // Burbuja temporal del asistente
+        const asstMsg = document.createElement('div');
+        asstMsg.className = 'message assistant';
+        asstMsg.innerHTML = '<span class="blinking-cursor">▋</span>';
+        messagesPane.appendChild(asstMsg);
+        scrollToBottom();
+
+        // Enviar vía SSE
+        try {
+            const response = await fetch(`/chat/${threadId}/stream/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ message: text })
+            });
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let assistantResponse = "";
+            let buffer = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                
+                buffer += decoder.decode(value, { stream: true });
+                
+                let lines = buffer.split('\n\n');
+                buffer = lines.pop(); // Mantener el fragmento incompleto
+                
+                for (let line of lines) {
+                    if (line.startsWith('data: ')) {
+                        const dataStr = line.substring(6);
+                        try {
+                            const data = JSON.parse(dataStr);
+                            if (data.token) {
+                                assistantResponse += data.token;
+                                asstMsg.innerHTML = escapeHtml(assistantResponse) + '<span class="blinking-cursor">▋</span>';
+                                scrollToBottom();
+                            }
+                            if (data.done) {
+                                asstMsg.innerHTML = escapeHtml(assistantResponse);
+                            }
+                        } catch (e) {
+                            console.error('Error parseando JSON de SSE', e, dataStr);
+                        }
+                    }
+                }
+            }
+        } catch (err) {
+            console.error('Error in request:', err);
+            asstMsg.innerText = "Ocurrió un error al conectar con el motor local.";
+        } finally {
+            chatInput.disabled = false;
+            sendBtn.disabled = false;
+            chatInput.focus();
+        }
+    }
+    
+    function escapeHtml(text) {
+        return text.replace(/[&<>"']/g, function(m) {
+            switch (m) {
+                case '&': return '&amp;';
+                case '<': return '&lt;';
+                case '>': return '&gt;';
+                case '"': return '&quot;';
+                case "'": return '&#039;';
+                default: return m;
+            }
+        });
+    }
+</script>
+{% endblock %}

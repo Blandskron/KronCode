@@ -1,0 +1,16 @@
+
+# Modelos locales de IA
+models/*.gguf
+*.gguf
+
+# Cache Python
+__pycache__/
+*.py[cod]
+
+# Entornos virtuales
+venv/
+.venv/
+
+# Variables locales
+.env
+.env.*

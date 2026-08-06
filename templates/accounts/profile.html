@@ -1,0 +1,21 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Perfil - Blandskron AI{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Bienvenido a Blandskron AI</h2>
+    <p>Has iniciado sesión exitosamente como <strong>{{ user.username }}</strong>.</p>
+    <p>El núcleo de Django y la autenticación están funcionando correctamente (Sprint 1.1 y 1.2).</p>
+    
+    <div style="margin-top: 2rem;">
+        <h3>Estado del Sistema</h3>
+        <ul style="list-style-type: none; padding-left: 0;">
+            <li>✅ Base de datos inicializada (SQLite)</li>
+            <li>✅ Modelos de Auth configurados</li>
+            <li>✅ App Core y Health Check activos</li>
+        </ul>
+        <a href="{% url 'health_check' %}" class="btn" target="_blank" style="margin-top: 1rem;">Ver Health Check</a>
+    </div>
+</div>
+{% endblock %}

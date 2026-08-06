@@ -1,0 +1,55 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Agente - Blandskron AI{% endblock %}
+
+{% block content %}
+<div class="agent-list">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2>Sesiones de Agente Autónomo</h2>
+    </div>
+
+    <div class="card">
+        <h3>Iniciar Nueva Tarea</h3>
+        <form action="{% url 'session_create' %}" method="post" style="display: flex; flex-direction: column; gap: 1rem;">
+            {% csrf_token %}
+            <div>
+                <label>Selecciona el Workspace Objetivo</label>
+                <select name="workspace_id" required style="width: 100%; padding: 0.5rem; background: var(--bg-color); color: white; border: 1px solid var(--border-color);">
+                    {% for ws in user.workspaces.all %}
+                        <option value="{{ ws.id }}">{{ ws.name }} ({{ ws.root_path }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label>Instrucciones para el Agente</label>
+                <textarea name="task_description" rows="3" required placeholder="Ej: Investiga cuántos modelos hay en mi base de datos..." style="width: 100%; padding: 0.5rem; background: var(--bg-color); color: white; border: 1px solid var(--border-color);"></textarea>
+            </div>
+            <div>
+                <button type="submit" class="btn">Desplegar Agente</button>
+            </div>
+        </form>
+    </div>
+    
+    <h3>Sesiones Recientes</h3>
+    {% if sessions %}
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+            {% for session in sessions %}
+                <div class="card" style="margin-bottom: 0; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h4>{{ session.workspace.name }}</h4>
+                        <p style="margin: 0.2rem 0; font-size: 0.9em; color: #bbb;">{{ session.task_description|truncatechars:100 }}</p>
+                        <span style="font-size: 0.8em; padding: 0.2rem 0.5rem; border-radius: 4px; background: {% if session.status == 'running' %}#17a2b8{% elif session.status == 'completed' %}#28a745{% elif session.status == 'waiting_approval' %}#ffc107; color: black;{% else %}#dc3545{% endif %}">
+                            {{ session.status|upper }}
+                        </span>
+                    </div>
+                    <a href="{% url 'session_detail' session.id %}" class="btn">Ver Detalles</a>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card" style="text-align: center; padding: 2rem;">
+            <p>No hay sesiones activas. Crea una nueva tarea para el agente.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

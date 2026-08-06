@@ -1,0 +1,62 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Workspaces - Blandskron AI{% endblock %}
+
+{% block content %}
+<div class="projects-list">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2>Tus Workspaces Locales</h2>
+    </div>
+
+    {% if messages %}
+    <div class="messages" style="margin-bottom: 1rem;">
+        {% for message in messages %}
+        <div style="padding: 1rem; border-radius: 4px; background: #333; color: white;">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <h3>Añadir Nuevo Workspace</h3>
+        <form method="post" style="display: flex; gap: 1rem; align-items: flex-end;">
+            {% csrf_token %}
+            <div style="flex: 1;">
+                <label>Nombre del Proyecto</label>
+                <input type="text" name="name" required placeholder="Ej: Mi Proyecto Web">
+            </div>
+            <div style="flex: 2;">
+                <label>Ruta Absoluta (Ej: C:\Users\TuUsuario\Documents\repo)</label>
+                <input type="text" name="root_path" required placeholder="Ruta local...">
+            </div>
+            <div>
+                <button type="submit" class="btn">Registrar</button>
+            </div>
+        </form>
+    </div>
+    
+    <h3>Workspaces Registrados</h3>
+    {% if workspaces %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+            {% for ws in workspaces %}
+                <div class="card" style="margin-bottom: 0;">
+                    <h4>{{ ws.name }}</h4>
+                    <p style="font-size: 0.8em; color: #888; word-break: break-all;">{{ ws.root_path }}</p>
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                        <a href="{% url 'project_detail' ws.id %}" class="btn">Explorar</a>
+                        <form action="{% url 'project_delete' ws.id %}" method="post" onsubmit="return confirm('¿Seguro que deseas eliminar este workspace de Blandskron? No se borrarán los archivos reales.');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn" style="background-color: #dc3545;">Eliminar</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card" style="text-align: center; padding: 2rem;">
+            <p>No tienes repositorios vinculados.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Sesión de Agente - Blandskron AI{% endblock %}
+
+{% block content %}
+<div class="agent-detail">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2>Supervisión del Agente</h2>
+        <a href="{% url 'session_list' %}" class="btn" style="background-color: #555;">Volver</a>
+    </div>
+
+    <div class="card" style="border-left: 4px solid var(--accent-color);">
+        <p style="margin: 0;"><strong>Objetivo:</strong> {{ session.task_description }}</p>
+        <p style="margin: 0.5rem 0 0 0; font-size: 0.9em; color: #888;">
+            Workspace: {{ session.workspace.name }} | Iteraciones: {{ session.iterations }}/{{ session.budget }} | Estado: {{ session.status|upper }}
+        </p>
+    </div>
+
+    <h3>Cadena de Pensamiento (Agent Steps)</h3>
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {% for step in session.steps.all %}
+            <div class="card" style="margin-bottom: 0; {% if not step.is_approved %}border: 1px solid #ffc107;{% endif %}">
+                {% if step.thought %}
+                    <div style="margin-bottom: 0.5rem;">
+                        <strong>🤔 Pensamiento:</strong>
+                        <pre style="margin: 0.2rem 0; white-space: pre-wrap; font-family: sans-serif;">{{ step.thought }}</pre>
+                    </div>
+                {% endif %}
+                
+                {% if step.tool_name %}
+                    <div style="margin-bottom: 0.5rem; padding: 0.5rem; background: #222; border-radius: 4px;">
+                        <span style="color: var(--accent-color);">🔧 Ejecutando herramienta: <strong>{{ step.tool_name }}</strong></span>
+                        <pre style="margin: 0.2rem 0; font-size: 0.85em; color: #aaa;">Args: {{ step.tool_args }}</pre>
+                    </div>
+                {% endif %}
+
+                {% if step.tool_result %}
+                    <div style="padding: 0.5rem; background: #1a1a1a; border-left: 3px solid #28a745; max-height: 200px; overflow-y: auto;">
+                        <pre style="margin: 0; font-size: 0.85em; color: #ddd;">{{ step.tool_result }}</pre>
+                    </div>
+                {% endif %}
+
+                {% if not step.is_approved and session.status == 'waiting_approval' %}
+                    <div style="margin-top: 1rem; padding: 1rem; background: rgba(255,193,7, 0.1); border-radius: 4px; text-align: center;">
+                        <p style="color: #ffc107; margin-top: 0;"><strong>⚠️ El Agente requiere aprobación para continuar.</strong></p>
+                        <form action="{% url 'session_approve' session.id %}" method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="btn" style="background-color: #28a745;">Aprobar Siguiente Paso</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p>El agente aún no ha generado pasos.</p>
+        {% endfor %}
+    </div>
+    
+    {% if session.status == 'running' %}
+        <div style="text-align: center; padding: 2rem;">
+            <p>El agente está procesando en background...</p>
+            <p><small>(Nota: Para la demo actual, el orquestador corre sincrónicamente un paso y se detiene. Refresca la página o presiona F5 para simular otro tick del motor).</small></p>
+            <form action="{% url 'session_approve' session.id %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn">Ejecutar siguiente iteración</button>
+            </form>
+        </div>
+    {% elif session.status == 'completed' %}
+        <div class="card" style="text-align: center; border-color: #28a745; margin-top: 1rem;">
+            <h3 style="color: #28a745;">✅ Tarea Completada</h3>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    // Simple script to colorize diff outputs inside pre tags
+    document.addEventListener("DOMContentLoaded", function() {
+        const pres = document.querySelectorAll('pre');
+        pres.forEach(pre => {
+            if (pre.textContent.includes('--- a/') && pre.textContent.includes('+++ b/')) {
+                const lines = pre.innerHTML.split('\n');
+                const styledLines = lines.map(line => {
+                    if (line.startsWith('+') && !line.startsWith('+++')) {
+                        return `<span style="color: #28a745; display: block; width: 100%; background: rgba(40,167,69,0.1);">${line}</span>`;
+                    } else if (line.startsWith('-') && !line.startsWith('---')) {
+                        return `<span style="color: #dc3545; display: block; width: 100%; background: rgba(220,53,69,0.1);">${line}</span>`;
+                    } else if (line.startsWith('@@')) {
+                        return `<span style="color: #17a2b8;">${line}</span>`;
+                    }
+                    return line;
+                });
+                pre.innerHTML = styledLines.join('\n');
+            }
+        });
+    });
+</script>
+{% endblock %}
