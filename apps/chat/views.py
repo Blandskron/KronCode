@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from .models import ChatThread, ChatMessage
 from django.conf import settings
 from apps.inference.registry import registry
-from apps.inference.contracts import GenerationRequest
+from apps.inference.contracts import ChatRequest
 
 @login_required
 def chat_list(request):
@@ -65,27 +65,27 @@ def chat_stream(request, thread_id):
         except Exception as e:
             return JsonResponse({'error': f'Failed to load model: {str(e)}'}, status=500)
 
-    # 3. Construir el prompt con historial (últimos 10 mensajes)
+    # 3. Construir el historial como turnos con rol (últimos 10 mensajes).
+    # El formateo lo hace el backend con la plantilla de chat del modelo: armar
+    # aquí un transcript de texto plano hacía que el modelo completase el guion
+    # en lugar de responder, inventando turnos de usuario que nadie escribió.
     history_msgs = thread.messages.all().order_by('-created_at')[:10]
-    
+
     system_instruction = thread.system_prompt if thread.system_prompt else "Eres un asistente útil. Responde en español."
-    full_prompt = f"Instrucciones: {system_instruction}\n\n"
-    
+    turns = [{'role': 'system', 'content': system_instruction}]
+
     for msg in reversed(history_msgs):
-        role = "Usuario" if msg.role == 'user' else "Asistente"
-        full_prompt += f"{role}: {msg.content}\n\n"
-        
-    full_prompt += "Asistente:"
+        turns.append({'role': msg.role, 'content': msg.content})
 
     def event_stream():
         if new_title:
             yield f"data: {json.dumps({'title': new_title})}\n\n"
 
-        req = GenerationRequest(prompt=full_prompt, stream=True)
+        req = ChatRequest(messages=turns, stream=True)
         full_response = ""
-        
+
         # 3. Stream tokens
-        for token in backend.stream(req):
+        for token in backend.chat_stream(req):
             full_response += token
             # Formato SSE: data: <json>\n\n
             yield f"data: {json.dumps({'token': token})}\n\n"

@@ -137,6 +137,81 @@ histórico de trabajos.
 
 ## Ciclo 14 — Completar la experiencia conversacional
 
+### Sprint 14.0 — Formato de prompt y parada de la generación · P0 · RESUELTO
+
+**Síntoma reportado:** el usuario escribe `hola` y el modelo responde con el
+saludo correcto y **luego sigue escribiendo**: inventa turnos completos de
+`Usuario:` / `Asistente:`, repite literalmente `Instrucciones: Eres un asistente
+útil. Responde en español.` y fabrica diálogos de ejemplo sobre el clima de
+Madrid o cuánto es 2+2, hasta agotar el límite de tokens.
+
+**Causa raíz — son dos defectos encadenados, ninguno de diseño:**
+
+1. **El prompt no usa la plantilla del modelo.** `chat_stream` arma a mano un
+   transcript en texto plano (`apps/chat/views.py:70-78`):
+   `"Instrucciones: ...\n\nUsuario: ...\n\nAsistente:"`. Pero el modelo
+   configurado es `Meta-Llama-3-8B-Instruct`
+   (`.env`, `LLM_MODEL_PATH`), un modelo *instruct* que espera su propio formato
+   con tokens especiales. El GGUF **ya trae la plantilla embebida** en
+   `tokenizer.chat_template`:
+   `<|start_header_id|>{role}<|end_header_id|>\n\n{content}<|eot_id|>`.
+   Al alimentarlo con un formato que nunca vio en entrenamiento, el modelo deja
+   de comportarse como asistente y pasa a **completar el patrón de texto**: ve un
+   guion de conversación y sigue escribiéndolo. Eso es exactamente lo que se
+   observa.
+2. **Nada detiene la generación.** `GenerationRequest.stop_sequences` es
+   `default_factory=list` (`apps/inference/contracts.py:8`) y **ningún llamador
+   la rellena**: ni `chat_stream` (`apps/chat/views.py:84`) ni el orquestador
+   (`apps/agents/orchestrator.py`). El backend pasa esa lista vacía tal cual a
+   llama.cpp (`apps/inference/backends/llamacpp.py:61` y `:81`), así que no hay
+   ninguna cadena de corte. Y como se usa la API de *completion* cruda
+   (`self.llm(prompt, ...)`) en lugar de `create_chat_completion`, llama.cpp
+   vigila `eos_token_id = 128001` (`<|end_of_text|>`) cuando el token que de
+   verdad cierra un turno de Llama 3 es `<|eot_id|>` (128009). Resultado: la
+   generación solo termina al llegar a `max_tokens = 1024`.
+
+**Verificado:** `llama_cpp` 0.3.34 instalado, `Llama.create_chat_completion`
+disponible, plantilla de chat presente en el GGUF, `eos_token_id = 128001`.
+
+**Impacto en el front:** ninguno que el diseño pueda arreglar. La interfaz
+renderiza fielmente lo que llega por SSE; el problema es que llega basura. El
+botón de detener solo aborta en el navegador (ver Sprint 14.3), así que el
+usuario no puede cortarlo del lado del servidor.
+
+**Arreglo aplicado:**
+
+- [x] `InferenceBackend` gana un camino conversacional: `chat()` y
+      `chat_stream()` reciben turnos con rol (`ChatRequest` / `ChatTurn` en
+      `apps/inference/contracts.py`) en lugar de una cadena ya formateada.
+- [x] `LlamaCppBackend` los implementa con `create_chat_completion`, de modo que
+      llama-cpp-python aplica la plantilla embebida en el GGUF y añade los tokens
+      de fin de turno del modelo al conjunto de parada.
+- [x] `chat_stream` de la vista deja de concatenar `"Usuario:"` / `"Asistente:"`:
+      pasa el `system_prompt` del hilo como turno `system` y el historial como
+      turnos `user` / `assistant`.
+- [x] El camino de *completion* cruda añade `RAW_COMPLETION_STOPS`
+      (`<|eot_id|>`, `<|end_of_text|>`, `<|start_header_id|>`) a las paradas que
+      pida el llamador, y `finish_reason` se normaliza a los valores que admite
+      `GenerationResult`.
+- [x] `apps/agents/orchestrator.py` migrado al camino conversacional: rol y
+      catálogo de herramientas como turno `system`, tarea e historial como turno
+      `user`.
+- [x] `MockBackend` implementa el nuevo contrato de forma coherente.
+- [x] Regresión cubierta en `apps/chat/tests.py`: turnos con rol, orden
+      cronológico del historial, `system_prompt` como turno de sistema, ausencia
+      de marcadores de turno en la respuesta guardada, y unión de paradas sin
+      duplicados.
+
+**Verificado contra el modelo real** (`Meta-Llama-3-8B-Instruct-Q4_K_M.gguf`,
+llamacpp, CPU):
+
+| Caso | Antes | Después |
+|---|---|---|
+| `hola` | saludo + turnos inventados hasta `max_tokens` | `Hola! ¿En qué puedo ayudarte hoy?` — 33 caracteres, una línea |
+| `finish_reason` | `length` (agotaba el presupuesto) | `stop` (el modelo cierra su turno) |
+| Multiturno | — | recuerda el historial y responde `Tú te llamas Ana.` con uso 59+7=66 tokens |
+| Fugas de `Usuario:` / `Instrucciones:` / `<\|eot_id\|>` | sí | ninguna |
+
 ### Sprint 14.1 — Herramientas dentro del chat · P0
 
 - [ ] El panel muestra 9 herramientas reales leídas del registro en ejecución,
@@ -157,9 +232,11 @@ histórico de trabajos.
 - [ ] `ChatMessage` solo guarda `role`, `content` y `created_at`
       (`apps/chat/models.py`). No hay tokens de entrada/salida, modelo usado,
       duración, ni `finish_reason`.
-- [ ] `GenerationResult` ya trae `prompt_tokens`, `completion_tokens`,
-      `total_tokens` y `finish_reason`, pero `stream()` los descarta: solo emite
-      texto (`apps/inference/backends/llamacpp.py`).
+- [ ] `chat()` ya devuelve `prompt_tokens`, `completion_tokens`, `total_tokens` y
+      `finish_reason` reales (verificado: 59+7=66 en una conversación de cuatro
+      turnos), pero `chat_stream()` solo emite texto y descarta las métricas
+      (`apps/inference/backends/llamacpp.py`). El chat usa el camino de streaming,
+      así que hoy no llegan a la vista.
 - [ ] **Impacto en el front:** no se puede mostrar consumo, velocidad, coste de
       contexto ni por qué se cortó una respuesta.
 - [ ] **Criterio de aceptación:** campos nuevos en `ChatMessage`; el stream emite
@@ -201,6 +278,11 @@ histórico de trabajos.
       (`apps/chat/views.py:69`), pese a que el roadmap declara el Sprint 3.2
       ("gestión de ventana de contexto") como parte de la v1.0.
 - [ ] `count_tokens()` existe en el contrato del backend pero no se usa en el chat.
+- [ ] `load()` fija `n_ctx = 2048` por defecto
+      (`apps/inference/backends/llamacpp.py`), cuando Llama 3 se entrenó con 8192.
+      Con diez mensajes de historial y un `system_prompt` largo se puede desbordar
+      el contexto y `create_chat_completion` lanzará excepción a mitad del stream
+      (ver Sprint 14.3, que aún no convierte esa excepción en un evento `error`).
 - [ ] **Criterio de aceptación:** el prompt se recorta por presupuesto de tokens
       real y el front recibe el dato para avisar de que hay historial fuera de
       contexto.

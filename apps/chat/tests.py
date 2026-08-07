@@ -1,3 +1,164 @@
-from django.test import TestCase
+import json
+from unittest.mock import patch
 
-# Create your tests here.
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from apps.inference.contracts import ChatRequest, GenerationResult, HealthResult
+from apps.inference.backends.base import InferenceBackend
+
+from .models import ChatMessage, ChatThread
+
+
+class RecordingBackend(InferenceBackend):
+    """
+    Backend de prueba que captura la petición recibida y emite un guion de
+    conversación falso, imitando lo que hacía un modelo instruct cuando se le
+    pasaba un transcript de texto plano en lugar de turnos con rol.
+    """
+    last_request = None
+
+    def load(self, model_path, **kwargs):
+        pass
+
+    def unload(self):
+        pass
+
+    def health(self):
+        return HealthResult(status='ok', model_name='recording')
+
+    def generate(self, request):
+        return GenerationResult(text='', finish_reason='stop')
+
+    def stream(self, request):
+        yield ''
+
+    def chat(self, request: ChatRequest) -> GenerationResult:
+        RecordingBackend.last_request = request
+        return GenerationResult(text='Hola, ¿en qué puedo ayudarte?', finish_reason='stop')
+
+    def chat_stream(self, request: ChatRequest):
+        RecordingBackend.last_request = request
+        for piece in ['Hola, ', '¿en qué ', 'puedo ayudarte?']:
+            yield piece
+
+    def count_tokens(self, text):
+        return len(text.split())
+
+
+class ChatPromptFormatTests(TestCase):
+    """
+    Regresión del bug en el que un simple "hola" devolvía la respuesta correcta
+    y a continuación varios turnos inventados de `Usuario:` / `Asistente:`.
+    """
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='prompt_tester', password='clave-de-prueba-123'
+        )
+        self.client.force_login(self.user)
+        self.thread = ChatThread.objects.create(user=self.user, title='Hilo de prueba')
+        RecordingBackend.last_request = None
+
+    def _stream(self, message='hola'):
+        with patch('apps.chat.views.registry') as registry:
+            registry.get_backend.return_value = RecordingBackend
+            response = self.client.post(
+                reverse('chat_stream', args=[self.thread.id]),
+                data=json.dumps({'message': message}),
+                content_type='application/json',
+            )
+            body = b''.join(response.streaming_content).decode('utf-8')
+        return response, body
+
+    def test_el_backend_recibe_turnos_con_rol_y_no_un_transcript(self):
+        self._stream('hola')
+
+        request = RecordingBackend.last_request
+        self.assertIsNotNone(request, 'La vista no llegó a invocar el camino de chat.')
+        self.assertIsInstance(request, ChatRequest)
+
+        roles = [turn.role for turn in request.messages]
+        self.assertEqual(roles, ['system', 'user'])
+        self.assertEqual(request.messages[1].content, 'hola')
+
+        # Ningún turno debe llevar el diálogo formateado a mano: eso es lo que
+        # empujaba al modelo a completar el guion.
+        for turn in request.messages:
+            self.assertNotIn('Usuario:', turn.content)
+            self.assertNotIn('Asistente:', turn.content)
+            self.assertNotIn('Instrucciones:', turn.content)
+
+    def test_el_system_prompt_del_hilo_viaja_como_turno_de_sistema(self):
+        self.thread.system_prompt = 'Responde siempre en gallego.'
+        self.thread.save()
+
+        self._stream('hola')
+
+        first = RecordingBackend.last_request.messages[0]
+        self.assertEqual(first.role, 'system')
+        self.assertEqual(first.content, 'Responde siempre en gallego.')
+
+    def test_el_historial_se_envia_en_orden_cronologico(self):
+        ChatMessage.objects.create(thread=self.thread, role='user', content='primero')
+        ChatMessage.objects.create(thread=self.thread, role='assistant', content='segundo')
+
+        self._stream('tercero')
+
+        turns = RecordingBackend.last_request.messages
+        self.assertEqual(
+            [(t.role, t.content) for t in turns],
+            [
+                ('system', 'Eres un asistente útil. Responde en español.'),
+                ('user', 'primero'),
+                ('assistant', 'segundo'),
+                ('user', 'tercero'),
+            ],
+        )
+
+    def test_la_respuesta_guardada_no_contiene_turnos_inventados(self):
+        self._stream('hola')
+
+        answer = ChatMessage.objects.filter(thread=self.thread, role='assistant').latest('created_at')
+        self.assertNotIn('Usuario:', answer.content)
+        self.assertNotIn('Instrucciones:', answer.content)
+        self.assertEqual(answer.content, 'Hola, ¿en qué puedo ayudarte?')
+
+    def test_el_stream_sse_emite_los_tokens_y_cierra_con_done(self):
+        response, body = self._stream('hola')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/event-stream')
+        self.assertIn('"token"', body)
+        self.assertTrue(body.rstrip().endswith('data: {"done": true}'))
+
+
+class LlamaCppStopSequenceTests(TestCase):
+    """
+    El camino de completion cruda debe cortar en los tokens de fin de turno de
+    Llama 3, que llama.cpp no trata como EOS por sí solo.
+    """
+
+    def test_las_paradas_del_motor_se_anaden_sin_duplicar(self):
+        from apps.inference.backends.llamacpp import LlamaCppBackend, RAW_COMPLETION_STOPS
+
+        stops = LlamaCppBackend._stops(['Usuario:'], RAW_COMPLETION_STOPS)
+        self.assertEqual(stops[0], 'Usuario:')
+        for token in RAW_COMPLETION_STOPS:
+            self.assertIn(token, stops)
+
+        repetido = LlamaCppBackend._stops(['<|eot_id|>'], RAW_COMPLETION_STOPS)
+        self.assertEqual(repetido.count('<|eot_id|>'), 1)
+
+    def test_sin_paradas_devuelve_none_y_no_una_lista_vacia(self):
+        from apps.inference.backends.llamacpp import LlamaCppBackend
+
+        self.assertIsNone(LlamaCppBackend._stops([]))
+
+    def test_finish_reason_desconocido_se_normaliza(self):
+        from apps.inference.backends.llamacpp import LlamaCppBackend
+
+        self.assertEqual(LlamaCppBackend._finish_reason('length'), 'length')
+        self.assertEqual(LlamaCppBackend._finish_reason(None), 'stop')
+        self.assertEqual(LlamaCppBackend._finish_reason('vaya'), 'stop')

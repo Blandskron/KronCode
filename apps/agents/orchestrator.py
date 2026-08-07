@@ -3,7 +3,7 @@ from django.conf import settings
 from apps.agents.models import AgentSession, AgentStep
 from apps.tools.registry import registry as tools_registry
 from apps.inference.registry import registry as inference_registry
-from apps.inference.contracts import GenerationRequest
+from apps.inference.contracts import ChatRequest
 
 class AgentOrchestrator:
     def __init__(self, session: AgentSession):
@@ -40,20 +40,30 @@ class AgentOrchestrator:
                 history += f"Acción previa: Llamada a {step.tool_name} con {step.tool_args}\n"
                 history += f"Resultado previo: {step.tool_result}\n"
 
-        prompt = f"""Eres un Agente Autónomo de Código seguro.
-Tarea del usuario: {self.session.task_description}
+        # El rol y las herramientas van como mensaje de sistema, y la tarea con su
+        # historial como turno de usuario: es el backend quien aplica la plantilla
+        # de chat del modelo. Concatenar el diálogo a mano hacía que el modelo
+        # continuase el guion en lugar de decidir el siguiente paso.
+        system_instruction = f"""Eres un Agente Autónomo de Código seguro.
 
 Herramientas disponibles:
 {schemas_str}
 
-Historial:
-{history}
+Instrucciones: Si necesitas información, devuelve un bloque JSON exacto con "tool_name" y "tool_args". Si has terminado, devuelve "TERMINADO: " seguido de tu conclusión. Si necesitas permiso para algo crítico, devuelve "ESPERANDO: " seguido de la explicación."""
 
-Instrucciones: Si necesitas información, devuelve un bloque JSON exacto con "tool_name" y "tool_args". Si has terminado, devuelve "TERMINADO: " seguido de tu conclusión. Si necesitas permiso para algo crítico, devuelve "ESPERANDO: " seguido de la explicación.
-"""
-        
-        req = GenerationRequest(prompt=prompt, max_tokens=500)
-        result = self.backend.generate(req)
+        user_instruction = f"""Tarea del usuario: {self.session.task_description}
+
+Historial:
+{history if history else '(sin pasos previos)'}"""
+
+        req = ChatRequest(
+            messages=[
+                {'role': 'system', 'content': system_instruction},
+                {'role': 'user', 'content': user_instruction},
+            ],
+            max_tokens=500,
+        )
+        result = self.backend.chat(req)
         response_text = result.text.strip()
         
         # Parsear respuesta simulada (el MockBackend no generará JSON real, pero orquestador lo intentará)

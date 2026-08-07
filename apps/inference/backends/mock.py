@@ -1,7 +1,7 @@
 import time
 from typing import Generator
 from .base import InferenceBackend
-from ..contracts import GenerationRequest, GenerationResult, HealthResult
+from ..contracts import ChatRequest, GenerationRequest, GenerationResult, HealthResult
 
 class MockBackend(InferenceBackend):
     """
@@ -52,6 +52,36 @@ class MockBackend(InferenceBackend):
         for word in words:
             yield word + " "
             time.sleep(0.1) # Simular latencia de tokens
+
+    def chat(self, request: ChatRequest) -> GenerationResult:
+        if not self.is_loaded:
+            return GenerationResult(
+                text="", finish_reason='error', error_message="Model not loaded"
+            )
+
+        last_user = next(
+            (t.content for t in reversed(request.messages) if t.role == 'user'), ""
+        )
+        response = f"Respuesta simulada a: '{last_user[:40]}'"
+        completion_tokens = self.count_tokens(response)
+        prompt_tokens = sum(self.count_tokens(t.content) for t in request.messages)
+
+        return GenerationResult(
+            text=response,
+            finish_reason='stop',
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=prompt_tokens + completion_tokens,
+        )
+
+    def chat_stream(self, request: ChatRequest) -> Generator[str, None, None]:
+        if not self.is_loaded:
+            yield "Error: Model not loaded."
+            return
+
+        for word in self.chat(request).text.split(' '):
+            yield word + " "
+            time.sleep(0.05) # Simular latencia de tokens
 
     def count_tokens(self, text: str) -> int:
         return len(text.split()) # Aproximación burda por palabras
