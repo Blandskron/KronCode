@@ -1,33 +1,48 @@
-{% extends 'base/base.html' %}
+{% extends 'base/auth.html' %}
 
-{% block title %}Iniciar Sesión - Blandskron AI{% endblock %}
+{% block title %}Iniciar sesión · Blandskron AI{% endblock %}
 
 {% block content %}
-<div style="display: flex; justify-content: center; align-items: center; min-height: 70vh;">
-    <div class="card" style="width: 100%; max-width: 420px; text-align: center;">
-        <div style="margin-bottom: 2rem;">
-            <h2 style="margin: 0; font-size: 2rem; color: var(--text-color);">Bienvenido de vuelta</h2>
-            <p style="color: #888; margin-top: 0.5rem;">Ingresa tus credenciales para continuar</p>
+<h1 class="auth__title">Iniciar sesión</h1>
+<p class="auth__sub">Tu asistente se ejecuta en este equipo. Nada sale de aquí.</p>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="toast toast--error mb-4" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+            <div class="toast__text">
+                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+            </div>
         </div>
-        
-        <form method="post" style="text-align: left;">
-            {% csrf_token %}
-            <div>
-                <label for="id_username" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Usuario</label>
-                {{ form.username }}
-            </div>
-            <div>
-                <label for="id_password" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Contraseña</label>
-                {{ form.password }}
-            </div>
-            {% if form.errors %}
-                <p style="color: #ff6b6b; font-size: 0.9rem; background: rgba(255, 107, 107, 0.1); padding: 0.5rem; border-radius: 4px;">Usuario o contraseña incorrectos.</p>
-            {% endif %}
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.8rem; font-size: 1.1rem; border-radius: 8px;">Entrar</button>
-        </form>
-        <p style="text-align: center; margin-top: 2rem; font-size: 0.95rem;">
-            ¿No tienes cuenta? <a href="{% url 'register' %}" style="color: var(--accent-color); text-decoration: none; font-weight: bold;">Regístrate aquí</a>
-        </p>
+    {% endif %}
+
+    <div class="field">
+        <label for="{{ form.username.id_for_label }}">Usuario</label>
+        {{ form.username }}
+        {% for error in form.username.errors %}
+            <p class="field__error">{{ error }}</p>
+        {% endfor %}
     </div>
-</div>
+
+    <div class="field">
+        <label for="{{ form.password.id_for_label }}">Contraseña</label>
+        {{ form.password }}
+        {% for error in form.password.errors %}
+            <p class="field__error">{{ error }}</p>
+        {% endfor %}
+    </div>
+
+    <button type="submit" class="btn btn--primary btn--block btn--lg mt-4">
+        <svg class="icon" aria-hidden="true"><use href="#i-log-in"></use></svg>
+        Entrar
+    </button>
+</form>
+{% endblock %}
+
+{% block below %}
+<p class="auth__alt">
+    ¿Aún no tienes cuenta? <a href="{% url 'register' %}">Crear una cuenta local</a>
+</p>
 {% endblock %}

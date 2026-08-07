@@ -4,6 +4,7 @@ from django.conf import settings
 class ChatThread(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='threads')
     title = models.CharField(max_length=255, default="Nuevo Chat")
+    system_prompt = models.TextField(blank=True, null=True, help_text="Instrucciones del sistema para este chat")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

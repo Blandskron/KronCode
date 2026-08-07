@@ -1,33 +1,103 @@
 {% extends 'base/base.html' %}
 
-{% block title %}Mis Chats - Blandskron AI{% endblock %}
+{% block title %}Conversaciones · Blandskron AI{% endblock %}
+
+{% block topbar_title %}Conversaciones{% endblock %}
+
+{% block topbar_actions %}
+    <button type="button" class="btn btn--sm btn--primary" data-dialog-open="new-chat-dialog">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
+        Nueva conversación
+    </button>
+{% endblock %}
 
 {% block content %}
-<div class="chat-list">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h2>Historial de Conversaciones</h2>
-        <form action="{% url 'create_thread' %}" method="post">
-            {% csrf_token %}
-            <button type="submit" class="btn">+ Nuevo Chat</button>
-        </form>
+<div class="page-head">
+    <div class="page-head__text">
+        <h2>Historial</h2>
+        <p>
+            {% with total=threads|length %}
+                {{ total }} conversación{{ total|pluralize:"es" }} almacenada{{ total|pluralize }}
+                en la base de datos local.
+            {% endwith %}
+        </p>
     </div>
-    
-    {% if threads %}
-        <ul style="list-style: none; padding: 0;">
-            {% for thread in threads %}
-                <li class="card" style="margin-bottom: 0.5rem; padding: 1rem;">
-                    <a href="{% url 'chat_room' thread.id %}" style="color: var(--text-color); text-decoration: none; display: flex; justify-content: space-between;">
-                        <strong>{{ thread.title }}</strong>
-                        <span style="color: #888; font-size: 0.9em;">{{ thread.updated_at|date:"M d, H:i" }}</span>
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <div class="card" style="text-align: center; padding: 3rem;">
-            <p>No tienes conversaciones aún.</p>
-            <p>¡Inicia un nuevo chat para interactuar con la IA local!</p>
-        </div>
-    {% endif %}
 </div>
+
+{% if threads %}
+    <div class="search mb-4" style="max-width: 22rem;">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input type="search" placeholder="Buscar por título" aria-label="Buscar conversaciones"
+               data-filter-target="#thread-table" data-filter-empty="#thread-table-empty">
+    </div>
+
+    <div class="card card--flush">
+        <div class="list" id="thread-table">
+            {% for thread in threads %}
+                <div class="list__item" data-filter-key="{{ thread.title }}">
+                    <svg class="icon" aria-hidden="true"><use href="#i-message"></use></svg>
+                    <a class="list__main" href="{% url 'chat_room' thread.id %}">
+                        <div class="list__title">{{ thread.title }}</div>
+                        <div class="list__sub">
+                            {{ thread.messages.count }} mensaje{{ thread.messages.count|pluralize }}
+                            {% if thread.system_prompt %} · con instrucciones de sistema{% endif %}
+                        </div>
+                    </a>
+                    <time class="list__meta hide-mobile" datetime="{{ thread.updated_at|date:'c' }}"
+                          data-relative="{{ thread.updated_at|date:'c' }}">{{ thread.updated_at|date:"d M Y, H:i" }}</time>
+                    <form action="{% url 'delete_thread' thread.id %}" method="post"
+                          data-confirm="Se eliminarán la conversación «{{ thread.title }}» y todos sus mensajes. Esta acción no se puede deshacer."
+                          data-confirm-title="Eliminar conversación"
+                          data-confirm-ok="Eliminar">
+                        {% csrf_token %}
+                        <button type="submit" class="icon-btn icon-btn--danger"
+                                aria-label="Eliminar {{ thread.title }}">
+                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"></use></svg>
+                        </button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <p id="thread-table-empty" class="muted center mt-6" hidden>
+        Ninguna conversación coincide con la búsqueda.
+    </p>
+{% else %}
+    <div class="card">
+        <div class="empty">
+            <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-messages"></use></svg></span>
+            <h3>Todavía no hay conversaciones</h3>
+            <p>Cuando inicies una conversación aparecerá aquí, junto con todo su historial.</p>
+            <button type="button" class="btn btn--primary mt-4" data-dialog-open="new-chat-dialog">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
+                Nueva conversación
+            </button>
+        </div>
+    </div>
+{% endif %}
+
+<dialog id="new-chat-dialog">
+    <div class="dialog__head">
+        <h2>Nueva conversación</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+    </div>
+    <form action="{% url 'create_thread' %}" method="post">
+        {% csrf_token %}
+        <div class="dialog__body">
+            <p>Puedes fijar instrucciones de sistema para esta conversación. Si lo dejas
+               vacío se usará el comportamiento por defecto del asistente.</p>
+            <div class="field">
+                <label for="system-prompt">Instrucciones de sistema <span class="faint">(opcional)</span></label>
+                <textarea id="system-prompt" name="system_prompt" rows="5" data-autofocus
+                          placeholder="Describe cómo debe comportarse el asistente en esta conversación…"></textarea>
+            </div>
+        </div>
+        <div class="dialog__foot">
+            <button type="button" class="btn" data-dialog-close>Cancelar</button>
+            <button type="submit" class="btn btn--primary">Crear conversación</button>
+        </div>
+    </form>
+</dialog>
 {% endblock %}

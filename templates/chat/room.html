@@ -1,443 +1,163 @@
-<!DOCTYPE html>
-<html lang="es" data-theme="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat - Blandskron AI</title>
-    <!-- Librerías de Markdown y Syntax Highlighting -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark-dimmed.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+{% extends 'base/base.html' %}
+{% load static %}
 
-    <script>
-        const savedTheme = localStorage.getItem('theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', savedTheme);
-        
-        function toggleTheme() {
-            const html = document.documentElement;
-            const currentTheme = html.getAttribute('data-theme');
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-        }
-    </script>
+{% block title %}{{ thread.title }} · Blandskron AI{% endblock %}
 
-    <style>
-        :root {
-            --bg-color: #131314;
-            --sidebar-bg: #1e1f20;
-            --text-color: #e3e3e3;
-            --accent-color: #a8c7fa;
-            --input-bg: #1e1f20;
-            --border-color: #444746;
-            --hover-bg: #444746;
-            --user-msg-bg: #303134;
-        }
-        
-        [data-theme="light"] {
-            --bg-color: #f0f4f9;
-            --sidebar-bg: #ffffff;
-            --text-color: #1f1f1f;
-            --accent-color: #0b57d0;
-            --input-bg: #ffffff;
-            --border-color: #e0e0e0;
-            --hover-bg: #f0f4f9;
-            --user-msg-bg: #e3e3e3;
-        }
+{% block head %}
+    <link rel="stylesheet" href="{% static 'css/chat.css' %}">
+{% endblock %}
 
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            font-family: system-ui, -apple-system, sans-serif;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-        }
+{% block sidebar_extra %}
+    <div class="nav-group">
+        <p class="nav-group__label">Conversaciones</p>
+        {% if threads %}
+            <div class="search search--quiet mb-2">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" placeholder="Filtrar" aria-label="Filtrar conversaciones"
+                       data-filter-target="#thread-list" data-filter-empty="#thread-list-empty">
+            </div>
+            <div id="thread-list" class="stack">
+                {% for t in threads %}
+                    <div class="thread-row" data-filter-key="{{ t.title }}"
+                         data-active="{% if t.id == thread.id %}true{% else %}false{% endif %}">
+                        <a class="nav-item" href="{% url 'chat_room' t.id %}"
+                           {% if t.id == thread.id %}aria-current="page"{% endif %}>
+                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-message"></use></svg>
+                            <span class="nav-item__text"
+                                  {% if t.id == thread.id %}id="active-thread-title"{% endif %}>{{ t.title }}</span>
+                        </a>
+                        <form action="{% url 'delete_thread' t.id %}" method="post"
+                              data-confirm="Se eliminarán la conversación «{{ t.title }}» y todos sus mensajes. Esta acción no se puede deshacer."
+                              data-confirm-title="Eliminar conversación"
+                              data-confirm-ok="Eliminar">
+                            {% csrf_token %}
+                            <button type="submit" class="icon-btn icon-btn--danger thread-row__action"
+                                    aria-label="Eliminar {{ t.title }}">
+                                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"></use></svg>
+                            </button>
+                        </form>
+                    </div>
+                {% endfor %}
+            </div>
+            <p id="thread-list-empty" class="small faint center mt-4" hidden>Sin coincidencias.</p>
+        {% endif %}
+    </div>
+{% endblock %}
 
-        /* Sidebar */
-        .sidebar {
-            width: 280px;
-            background-color: var(--sidebar-bg);
-            display: flex;
-            flex-direction: column;
-            padding: 1rem;
-            box-sizing: border-box;
-            border-right: 1px solid var(--border-color);
-        }
+{% block topbar_title %}<span id="topbar-thread-title">{{ thread.title }}</span>{% endblock %}
 
-        .new-chat-btn {
-            background-color: var(--user-msg-bg);
-            color: var(--text-color);
-            border: 1px solid var(--border-color);
-            padding: 0.8rem;
-            border-radius: 20px;
-            cursor: pointer;
-            font-weight: 500;
-            text-align: left;
-            margin-bottom: 2rem;
-            transition: background-color 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            text-decoration: none;
-        }
-        .new-chat-btn:hover {
-            background-color: var(--hover-bg);
-        }
+{% block topbar_actions %}
+    {% if thread.system_prompt %}
+        <span class="badge badge--accent" title="Esta conversación usa instrucciones de sistema propias">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-sliders"></use></svg>
+            Instrucciones propias
+        </span>
+    {% endif %}
+    <button type="button" class="btn btn--sm" data-dialog-open="new-chat-dialog">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
+        <span class="hide-mobile">Nueva</span>
+    </button>
+    <form action="{% url 'delete_thread' thread.id %}" method="post"
+          data-confirm="Se eliminarán esta conversación y todos sus mensajes. Esta acción no se puede deshacer."
+          data-confirm-title="Eliminar conversación"
+          data-confirm-ok="Eliminar">
+        {% csrf_token %}
+        <button type="submit" class="icon-btn icon-btn--danger" aria-label="Eliminar esta conversación">
+            <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+        </button>
+    </form>
+{% endblock %}
 
-        .history-list {
-            flex: 1;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 0.2rem;
-        }
-
-        .history-item {
-            padding: 0.8rem;
-            border-radius: 8px;
-            color: var(--text-color);
-            text-decoration: none;
-            font-size: 0.9rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .history-item:hover {
-            background-color: var(--hover-bg);
-        }
-        .history-item.active {
-            background-color: #3b4043;
-            color: var(--accent-color);
-        }
-
-        .sidebar-footer {
-            margin-top: auto;
-            padding-top: 1rem;
-            border-top: 1px solid var(--border-color);
-        }
-        .sidebar-footer a {
-            color: var(--text-color);
-            text-decoration: none;
-            font-size: 0.9rem;
-        }
-
-        /* Main Area */
-        .main-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-
-        .messages-pane {
-            flex: 1;
-            overflow-y: auto;
-            padding: 2rem;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .message-row {
-            width: 100%;
-            max-width: 800px;
-            margin-bottom: 2rem;
-            display: flex;
-        }
-        .message-row.user {
-            justify-content: flex-end;
-        }
-        .message-row.assistant {
-            justify-content: flex-start;
-        }
-
-        .message {
-            max-width: 80%;
-            line-height: 1.6;
-            font-size: 1rem;
-        }
-        .message.user {
-            background-color: var(--user-msg-bg);
-            padding: 1rem 1.5rem;
-            border-radius: 24px;
-        }
-        .message.assistant {
-            padding: 0 1rem;
-        }
-
-        /* Markdown Styles */
-        .message pre {
-            background-color: #000;
-            padding: 1rem;
-            border-radius: 8px;
-            overflow-x: auto;
-            border: 1px solid #333;
-        }
-        .message code {
-            font-family: Consolas, Monaco, monospace;
-            font-size: 0.9em;
-            background: rgba(255,255,255,0.1);
-            padding: 0.2em 0.4em;
-            border-radius: 4px;
-        }
-        .message pre code {
-            background: none;
-            padding: 0;
-        }
-        .message p:first-child { margin-top: 0; }
-        .message p:last-child { margin-bottom: 0; }
-
-        .blinking-cursor {
-            animation: blink 1s step-end infinite;
-        }
-        @keyframes blink { 50% { opacity: 0; } }
-
-        /* Input Area */
-        .input-container {
-            padding: 1rem 2rem 2rem 2rem;
-            display: flex;
-            justify-content: center;
-        }
-
-        .input-wrapper {
-            width: 100%;
-            max-width: 800px;
-            background-color: var(--input-bg);
-            border-radius: 24px;
-            padding: 0.5rem 1rem;
-            display: flex;
-            align-items: center;
-            border: 1px solid var(--border-color);
-        }
-
-        .input-wrapper input {
-            flex: 1;
-            background: transparent;
-            border: none;
-            color: var(--text-color);
-            padding: 1rem;
-            font-size: 1rem;
-            outline: none;
-        }
-
-        .send-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-color);
-            cursor: pointer;
-            padding: 0.5rem;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .send-btn:hover {
-            background-color: var(--hover-bg);
-        }
-        .send-btn svg {
-            width: 24px;
-            height: 24px;
-            fill: currentColor;
-        }
-    </style>
-</head>
-<body>
-
-    <div class="sidebar">
-        <form action="{% url 'create_thread' %}" method="post" style="margin: 0;">
-            {% csrf_token %}
-            <button type="submit" class="new-chat-btn" style="width: 100%;">➕ Nuevo Chat</button>
-        </form>
-
-        <div class="history-list">
-            <h4 style="margin: 0 0 1rem 0; color: #888; font-size: 0.8rem; text-transform: uppercase;">Recientes</h4>
-            {% for t in threads %}
-                <a href="{% url 'chat_room' t.id %}" class="history-item {% if t.id == thread.id %}active{% endif %}">
-                    💬 {{ t.title }}
-                </a>
+{% block main %}
+<div class="chat">
+    <div class="transcript" id="transcript">
+        <div class="transcript__inner" id="turns">
+            {% for msg in thread.messages.all %}
+                <article class="turn turn--{{ msg.role }}">
+                    {% if msg.role != 'user' %}
+                        <div class="turn__head">
+                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-spark"></use></svg>
+                            <span>{% if msg.role == 'assistant' %}Blandskron{% else %}Sistema{% endif %}</span>
+                            <time class="faint" style="text-transform:none;letter-spacing:0"
+                                  datetime="{{ msg.created_at|date:'c' }}"
+                                  data-relative="{{ msg.created_at|date:'c' }}">{{ msg.created_at|date:"d M H:i" }}</time>
+                        </div>
+                    {% endif %}
+                    <div class="turn__body prose" data-md="{{ msg.content }}"></div>
+                    <div class="turn__tools">
+                        <button type="button" class="icon-btn" data-copy-turn
+                                aria-label="Copiar mensaje" title="Copiar mensaje">
+                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"></use></svg>
+                        </button>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="opener" id="opener">
+                    <h2 class="opener__title">Hola, {{ user.username }}</h2>
+                    <p class="opener__sub">¿En qué trabajamos hoy?</p>
+                    {% if thread.system_prompt %}
+                        <div class="opener__prompt">
+                            <div class="opener__prompt-label">
+                                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-sliders"></use></svg>
+                                Instrucciones de sistema de esta conversación
+                            </div>
+                            <p>{{ thread.system_prompt }}</p>
+                        </div>
+                    {% endif %}
+                </div>
             {% endfor %}
-        </div>
-
-        <div class="sidebar-footer" style="display: flex; justify-content: space-between; align-items: center;">
-            <a href="{% url 'profile' %}">← Volver al Dashboard</a>
-            <button onclick="toggleTheme()" style="background: none; border: none; cursor: pointer; font-size: 1.2rem;" title="Alternar tema">🌓</button>
         </div>
     </div>
 
-    <div class="main-area">
-        <div class="messages-pane" id="messages-pane">
-            {% for msg in thread.messages.all %}
-                <div class="message-row {{ msg.role }}">
-                    <div class="message {{ msg.role }} markdown-content" data-raw="{{ msg.content|escape }}"></div>
-                </div>
-            {% empty %}
-                <div style="margin: auto; text-align: center; color: #888;">
-                    <h2 style="color: #e3e3e3; font-weight: 400;">Hola, {{ user.username }}</h2>
-                    <p>¿En qué te puedo ayudar hoy?</p>
-                </div>
-            {% endfor %}
-        </div>
-        
-        <div class="input-container">
-            <div class="input-wrapper">
-                <input type="text" id="chat-input" placeholder="Escribe un prompt aquí..." onkeypress="handleKeyPress(event)" autocomplete="off">
-                <button id="send-btn" class="send-btn" onclick="sendMessage()">
-                    <svg viewBox="0 0 24 24"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"></path></svg>
+    <div class="composer">
+        <div class="composer__inner">
+            <form class="composer__box" id="composer" autocomplete="off">
+                <label class="sr-only" for="composer-input">Mensaje</label>
+                <textarea class="composer__input" id="composer-input" rows="1"
+                          placeholder="Escribe un mensaje…" spellcheck="true"></textarea>
+                <button type="submit" class="composer__send" id="send-btn" disabled
+                        aria-label="Enviar mensaje" title="Enviar">
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
                 </button>
+            </form>
+            <p class="composer__hint" id="composer-hint">
+                <kbd>Enter</kbd> para enviar · <kbd>Shift</kbd>+<kbd>Enter</kbd> para salto de línea
+            </p>
+        </div>
+    </div>
+</div>
+
+<dialog id="new-chat-dialog">
+    <div class="dialog__head">
+        <h2>Nueva conversación</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+    </div>
+    <form action="{% url 'create_thread' %}" method="post">
+        {% csrf_token %}
+        <div class="dialog__body">
+            <p>Puedes fijar instrucciones de sistema para esta conversación. Si lo dejas
+               vacío se usará el comportamiento por defecto del asistente.</p>
+            <div class="field">
+                <label for="system-prompt">Instrucciones de sistema <span class="faint">(opcional)</span></label>
+                <textarea id="system-prompt" name="system_prompt" rows="5" data-autofocus
+                          placeholder="Describe cómo debe comportarse el asistente en esta conversación…"></textarea>
             </div>
         </div>
-    </div>
+        <div class="dialog__foot">
+            <button type="button" class="btn" data-dialog-close>Cancelar</button>
+            <button type="submit" class="btn btn--primary">Crear conversación</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
 
-    <script>
-        const threadId = {{ thread.id }};
-        const messagesPane = document.getElementById('messages-pane');
-        const chatInput = document.getElementById('chat-input');
-        const sendBtn = document.getElementById('send-btn');
-        
-        function getCookie(name) {
-            let cookieValue = null;
-            if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
-                for (let i = 0; i < cookies.length; i++) {
-                    const cookie = cookies[i].trim();
-                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                        break;
-                    }
-                }
-            }
-            return cookieValue;
-        }
-        
-        marked.setOptions({
-            highlight: function(code, lang) {
-                const language = hljs.getLanguage(lang) ? lang : 'plaintext';
-                return hljs.highlight(code, { language }).value;
-            },
-            breaks: true
-        });
-
-        // Render existing
-        document.querySelectorAll('.markdown-content').forEach(el => {
-            const rawText = el.getAttribute('data-raw');
-            const txt = document.createElement("textarea");
-            txt.innerHTML = rawText;
-            el.innerHTML = marked.parse(txt.value);
-        });
-        
-        function scrollToBottom() {
-            messagesPane.scrollTop = messagesPane.scrollHeight;
-        }
-        scrollToBottom();
-
-        function handleKeyPress(e) {
-            if (e.key === 'Enter') sendMessage();
-        }
-
-        async function sendMessage() {
-            const text = chatInput.value.trim();
-            if (!text) return;
-            
-            chatInput.value = '';
-            chatInput.disabled = true;
-            
-            // Borrar saludo inicial si existe
-            const emptyGreeting = messagesPane.querySelector('h2');
-            if (emptyGreeting) emptyGreeting.parentElement.remove();
-            
-            // Usuario
-            const userRow = document.createElement('div');
-            userRow.className = 'message-row user';
-            const userMsg = document.createElement('div');
-            userMsg.className = 'message user';
-            userMsg.innerHTML = marked.parse(text);
-            userRow.appendChild(userMsg);
-            messagesPane.appendChild(userRow);
-            scrollToBottom();
-            
-            // Asistente
-            const asstRow = document.createElement('div');
-            asstRow.className = 'message-row assistant';
-            const asstMsg = document.createElement('div');
-            asstMsg.className = 'message assistant';
-            asstMsg.innerHTML = '<span class="blinking-cursor">▋</span>';
-            asstRow.appendChild(asstMsg);
-            messagesPane.appendChild(asstRow);
-            scrollToBottom();
-
-            try {
-                const response = await fetch(`/chat/${threadId}/stream/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': getCookie('csrftoken')
-                    },
-                    body: JSON.stringify({ message: text })
-                });
-
-                const reader = response.body.getReader();
-                const decoder = new TextDecoder("utf-8");
-                let assistantResponse = "";
-                let buffer = "";
-
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    
-                    buffer += decoder.decode(value, { stream: true });
-                    let lines = buffer.split('\n\n');
-                    buffer = lines.pop();
-                    
-                    for (let line of lines) {
-                        if (line.startsWith('data: ')) {
-                            const dataStr = line.substring(6);
-                            try {
-                                const data = JSON.parse(dataStr);
-                                if (data.title) {
-                                    // Actualizar el título en la UI si el backend lo generó
-                                    const activeThreadLink = document.querySelector('.history-item.active');
-                                    if (activeThreadLink) {
-                                        activeThreadLink.innerHTML = '💬 ' + escapeHtml(data.title);
-                                    }
-                                }
-                                if (data.token) {
-                                    assistantResponse += data.token;
-                                    asstMsg.innerHTML = marked.parse(assistantResponse) + '<span class="blinking-cursor">▋</span>';
-                                    scrollToBottom();
-                                }
-                                if (data.done) {
-                                    asstMsg.innerHTML = marked.parse(assistantResponse);
-                                }
-                            } catch (e) {
-                                console.error('Error parseando JSON de SSE', e, dataStr);
-                            }
-                        }
-                    }
-                }
-            } catch (err) {
-                console.error('Error:', err);
-                asstMsg.innerText = "Error de conexión.";
-            } finally {
-                chatInput.disabled = false;
-                chatInput.focus();
-            }
-        }
-        
-        function escapeHtml(text) {
-            return text.replace(/[&<>"']/g, function(m) {
-                switch (m) {
-                    case '&': return '&amp;';
-                    case '<': return '&lt;';
-                    case '>': return '&gt;';
-                    case '"': return '&quot;';
-                    case "'": return '&#039;';
-                    default: return m;
-                }
-            });
-        }
+{% block scripts %}
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" defer></script>
+    <script src="{% static 'js/chat.js' %}" defer></script>
+    <script id="chat-config" type="application/json">
+        {"streamUrl": "{% url 'chat_stream' thread.id %}"}
     </script>
-</body>
-</html>
+{% endblock %}

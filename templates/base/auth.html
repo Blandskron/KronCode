@@ -1,0 +1,60 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{% block title %}Blandskron AI{% endblock %}</title>
+
+    <script>
+        (function () {
+            try {
+                var p = localStorage.getItem('blandskron.theme') || 'system';
+                var dark = p === 'dark' || (p === 'system' &&
+                    window.matchMedia('(prefers-color-scheme: dark)').matches);
+                var r = document.documentElement;
+                r.setAttribute('data-theme', dark ? 'dark' : 'light');
+                r.setAttribute('data-theme-pref', p);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+</head>
+<body>
+{% include 'base/_icons.html' %}
+
+<div class="auth__theme">{% include 'base/_theme_switch.html' %}</div>
+
+<main class="auth">
+    <div class="auth__panel">
+        <div class="auth__brand">
+            <span class="brand__mark" aria-hidden="true">
+                <svg class="icon"><use href="#i-spark"></use></svg>
+            </span>
+            <span>Blandskron AI</span>
+        </div>
+
+        <div class="card">
+            {% block content %}{% endblock %}
+        </div>
+
+        {% block below %}{% endblock %}
+    </div>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite">
+    {% for message in messages %}
+        <div class="toast toast--{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %}" role="status">
+            <svg class="icon" aria-hidden="true"><use href="#{% if message.tags == 'error' or message.tags == 'warning' %}i-alert{% elif message.tags == 'success' %}i-check-circle{% else %}i-info{% endif %}"></use></svg>
+            <div class="toast__text">{{ message }}</div>
+        </div>
+    {% endfor %}
+</div>
+
+<script src="{% static 'js/theme.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

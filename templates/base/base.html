@@ -1,166 +1,168 @@
-<!DOCTYPE html>
-<html lang="es" data-theme="dark">
+{% load static %}<!DOCTYPE html>
+<html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title>{% block title %}Blandskron AI{% endblock %}</title>
+
+    {# Resolver el tema antes del primer pintado evita el destello de color. #}
     <script>
-        const savedTheme = localStorage.getItem('theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', savedTheme);
+        (function () {
+            try {
+                var p = localStorage.getItem('blandskron.theme') || 'system';
+                var dark = p === 'dark' || (p === 'system' &&
+                    window.matchMedia('(prefers-color-scheme: dark)').matches);
+                var r = document.documentElement;
+                r.setAttribute('data-theme', dark ? 'dark' : 'light');
+                r.setAttribute('data-theme-pref', p);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
     </script>
-    <style>
-        :root {
-            --bg-color: #0f0f11;
-            --text-color: #e3e3e3;
-            --accent-color: #a8c7fa;
-            --panel-bg: rgba(30, 31, 32, 0.7);
-            --border-color: rgba(255, 255, 255, 0.1);
-            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
-            --btn-bg: #303134;
-        }
-        
-        [data-theme="light"] {
-            --bg-color: #f0f4f9;
-            --text-color: #1f1f1f;
-            --accent-color: #0b57d0;
-            --panel-bg: rgba(255, 255, 255, 0.7);
-            --border-color: rgba(0, 0, 0, 0.1);
-            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
-            --btn-bg: #e3e3e3;
-        }
 
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            font-family: system-ui, -apple-system, sans-serif;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-        }
-
-        .navbar {
-            background-color: var(--panel-bg);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border-bottom: 1px solid var(--border-color);
-            padding: 1rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .container {
-            flex: 1;
-            padding: 2rem;
-            max-width: 1200px;
-            margin: 0 auto;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        .btn {
-            background-color: var(--btn-bg);
-            color: var(--text-color);
-            border: 1px solid var(--border-color);
-            padding: 0.6rem 1.2rem;
-            border-radius: 24px;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 500;
-            transition: all 0.2s ease;
-        }
-        .btn:hover {
-            background-color: var(--accent-color);
-            color: #fff;
-            border-color: var(--accent-color);
-        }
-        
-        .btn-primary {
-            background-color: var(--accent-color);
-            color: #fff;
-            border: none;
-        }
-        .btn-primary:hover {
-            opacity: 0.9;
-        }
-
-        .card {
-            background-color: var(--panel-bg);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 2.5rem;
-            box-shadow: var(--glass-shadow);
-            margin-bottom: 1rem;
-        }
-        
-        input {
-            width: 100%;
-            padding: 0.8rem 1rem;
-            margin-bottom: 1.5rem;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            background-color: rgba(0,0,0,0.1);
-            color: var(--text-color);
-            box-sizing: border-box;
-            font-size: 1rem;
-            transition: border-color 0.2s;
-        }
-        [data-theme="light"] input {
-            background-color: rgba(255,255,255,0.5);
-        }
-        input:focus {
-            outline: none;
-            border-color: var(--accent-color);
-        }
-        
-        .theme-toggle {
-            background: none;
-            border: none;
-            color: var(--text-color);
-            cursor: pointer;
-            font-size: 1.2rem;
-            margin-right: 1rem;
-        }
-    </style>
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/code-theme.css' %}">
+    {% block head %}{% endblock %}
 </head>
 <body>
-    <nav class="navbar">
-        <div class="logo"><a href="{% url 'profile' %}" style="text-decoration: none; color: var(--text-color); font-size: 1.2rem; font-weight: bold;">✨ Blandskron AI</a></div>
-        <div class="auth-links" style="display: flex; align-items: center;">
-            <button class="theme-toggle" onclick="toggleTheme()" title="Alternar tema">🌓</button>
-            {% if user.is_authenticated %}
-                <span style="margin-right: 1rem; font-weight: 500;">Hola, {{ user.username }}</span>
-                <form action="{% url 'logout' %}" method="post" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn">Cerrar Sesión</button>
-                </form>
-            {% else %}
-                <a href="{% url 'login' %}" class="btn btn-primary">Iniciar Sesión</a>
-            {% endif %}
+{% include 'base/_icons.html' %}
+
+<div class="app" id="app" data-sidebar="expanded">
+
+    <div class="sidebar-scrim" data-sidebar-scrim></div>
+
+    <aside class="sidebar" aria-label="Navegación principal">
+        <div class="sidebar__head">
+            <a class="brand" href="{% url 'profile' %}">
+                <span class="brand__mark" aria-hidden="true">
+                    <svg class="icon"><use href="#i-spark"></use></svg>
+                </span>
+                <span>Blandskron AI</span>
+            </a>
+            <button type="button" class="icon-btn" data-sidebar-toggle
+                    aria-expanded="true" aria-label="Ocultar panel lateral">
+                <svg class="icon" aria-hidden="true"><use href="#i-panel-left"></use></svg>
+            </button>
         </div>
-    </nav>
-    <div class="container">
-        {% block content %}{% endblock %}
+
+        <div class="sidebar__body">
+            <form action="{% url 'create_thread' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--block">
+                    <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+                    Nueva conversación
+                </button>
+            </form>
+
+            <nav class="nav-group" aria-label="Secciones">
+                {% with url_name=request.resolver_match.url_name %}
+                <a class="nav-item" href="{% url 'profile' %}"
+                   {% if url_name == 'profile' %}aria-current="page"{% endif %}>
+                    <svg class="icon" aria-hidden="true"><use href="#i-layout"></use></svg>
+                    <span class="nav-item__text">Panel</span>
+                </a>
+                <a class="nav-item" href="{% url 'chat_list' %}"
+                   {% if url_name == 'chat_list' %}aria-current="page"{% endif %}>
+                    <svg class="icon" aria-hidden="true"><use href="#i-messages"></use></svg>
+                    <span class="nav-item__text">Conversaciones</span>
+                </a>
+                <a class="nav-item" href="{% url 'project_list' %}"
+                   {% if url_name == 'project_list' or url_name == 'project_detail' %}aria-current="page"{% endif %}>
+                    <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg>
+                    <span class="nav-item__text">Workspaces</span>
+                </a>
+                <a class="nav-item" href="{% url 'session_list' %}"
+                   {% if url_name == 'session_list' or url_name == 'session_detail' %}aria-current="page"{% endif %}>
+                    <svg class="icon" aria-hidden="true"><use href="#i-bot"></use></svg>
+                    <span class="nav-item__text">Agente de código</span>
+                </a>
+                {% endwith %}
+            </nav>
+
+            {% block sidebar_extra %}
+                {% if threads %}
+                <nav class="nav-group" aria-label="Conversaciones recientes">
+                    <p class="nav-group__label">Recientes</p>
+                    {% for t in threads %}
+                        <a class="nav-item" href="{% url 'chat_room' t.id %}"
+                           {% if t.id == thread.id %}aria-current="page"{% endif %}>
+                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-message"></use></svg>
+                            <span class="nav-item__text">{{ t.title }}</span>
+                        </a>
+                    {% endfor %}
+                </nav>
+                {% endif %}
+            {% endblock %}
+        </div>
+
+        <div class="sidebar__foot">
+            <div class="row">
+                <span class="avatar" aria-hidden="true">{{ user.username|slice:":1" }}</span>
+                <span class="truncate small strong">{{ user.username }}</span>
+                <form class="push" action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="icon-btn" title="Cerrar sesión"
+                            aria-label="Cerrar sesión">
+                        <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
+                    </button>
+                </form>
+            </div>
+            {% include 'base/_theme_switch.html' %}
+        </div>
+    </aside>
+
+    <div class="main">
+        {% block topbar %}
+        <header class="topbar">
+            <button type="button" class="icon-btn" data-sidebar-toggle
+                    aria-label="Mostrar u ocultar panel lateral">
+                <svg class="icon" aria-hidden="true"><use href="#i-panel-left"></use></svg>
+            </button>
+            <h1 class="topbar__title">{% block topbar_title %}{% endblock %}</h1>
+            <div class="topbar__actions">{% block topbar_actions %}{% endblock %}</div>
+        </header>
+        {% endblock %}
+
+        {% block main %}
+        <div class="content">
+            <div class="content__inner">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+        {% endblock %}
     </div>
-    
-    <script>
-        function toggleTheme() {
-            const html = document.documentElement;
-            const currentTheme = html.getAttribute('data-theme');
-            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-        }
-    </script>
+</div>
+
+{# Mensajes del framework de Django, renderizados como toasts reales #}
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false">
+    {% for message in messages %}
+        <div class="toast toast--{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %}" role="status">
+            <svg class="icon" aria-hidden="true"><use href="#{% if message.tags == 'error' or message.tags == 'warning' %}i-alert{% elif message.tags == 'success' %}i-check-circle{% else %}i-info{% endif %}"></use></svg>
+            <div class="toast__text">{{ message }}</div>
+        </div>
+    {% endfor %}
+</div>
+
+<dialog id="confirm-dialog">
+    <div class="dialog__head">
+        <h2 data-confirm-title>Confirmar acción</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+    </div>
+    <div class="dialog__body">
+        <p data-confirm-body class="mb-4"></p>
+    </div>
+    <div class="dialog__foot">
+        <button type="button" class="btn" data-dialog-close>Cancelar</button>
+        <button type="button" class="btn btn--danger-solid" data-confirm-ok>Confirmar</button>
+    </div>
+</dialog>
+
+<script src="{% static 'js/theme.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

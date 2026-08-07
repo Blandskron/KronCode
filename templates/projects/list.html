@@ -1,62 +1,108 @@
 {% extends 'base/base.html' %}
 
-{% block title %}Workspaces - Blandskron AI{% endblock %}
+{% block title %}Workspaces · Blandskron AI{% endblock %}
+
+{% block topbar_title %}Workspaces{% endblock %}
+
+{% block topbar_actions %}
+    <button type="button" class="btn btn--sm btn--primary" data-dialog-open="new-workspace-dialog">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
+        Registrar workspace
+    </button>
+{% endblock %}
 
 {% block content %}
-<div class="projects-list">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h2>Tus Workspaces Locales</h2>
+<div class="page-head">
+    <div class="page-head__text">
+        <h2>Repositorios locales</h2>
+        <p>
+            Un workspace es una carpeta de este equipo que el asistente puede leer.
+            La ruta se valida contra el sistema de archivos antes de guardarse.
+        </p>
     </div>
+</div>
 
-    {% if messages %}
-    <div class="messages" style="margin-bottom: 1rem;">
-        {% for message in messages %}
-        <div style="padding: 1rem; border-radius: 4px; background: #333; color: white;">
-            {{ message }}
-        </div>
+{% if workspaces %}
+    <div class="grid grid--3">
+        {% for ws in workspaces %}
+            <article class="card">
+                <div class="row mb-2">
+                    <svg class="icon icon--lg" style="color: var(--text-faint)" aria-hidden="true">
+                        <use href="#i-folder"></use>
+                    </svg>
+                    <h3 class="truncate">{{ ws.name }}</h3>
+                </div>
+                <p class="path mb-4">{{ ws.root_path }}</p>
+                <div class="row small faint mb-4">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"></use></svg>
+                    <span data-relative="{{ ws.created_at|date:'c' }}">
+                        Registrado el {{ ws.created_at|date:"d M Y" }}
+                    </span>
+                </div>
+                <div class="row" style="gap: var(--s-2)">
+                    <a class="btn btn--sm" href="{% url 'project_detail' ws.id %}">
+                        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder-open"></use></svg>
+                        Explorar
+                    </a>
+                    <form class="push" action="{% url 'project_delete' ws.id %}" method="post"
+                          data-confirm="Se quitará «{{ ws.name }}» de Blandskron AI. Los archivos en disco no se modifican."
+                          data-confirm-title="Quitar workspace"
+                          data-confirm-ok="Quitar">
+                        {% csrf_token %}
+                        <button type="submit" class="icon-btn icon-btn--danger"
+                                aria-label="Quitar {{ ws.name }}">
+                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"></use></svg>
+                        </button>
+                    </form>
+                </div>
+            </article>
         {% endfor %}
     </div>
-    {% endif %}
-
+{% else %}
     <div class="card">
-        <h3>Añadir Nuevo Workspace</h3>
-        <form method="post" style="display: flex; gap: 1rem; align-items: flex-end;">
-            {% csrf_token %}
-            <div style="flex: 1;">
-                <label>Nombre del Proyecto</label>
-                <input type="text" name="name" required placeholder="Ej: Mi Proyecto Web">
-            </div>
-            <div style="flex: 2;">
-                <label>Ruta Absoluta (Ej: C:\Users\TuUsuario\Documents\repo)</label>
-                <input type="text" name="root_path" required placeholder="Ruta local...">
-            </div>
-            <div>
-                <button type="submit" class="btn">Registrar</button>
-            </div>
-        </form>
+        <div class="empty">
+            <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-folder"></use></svg></span>
+            <h3>Ningún repositorio vinculado</h3>
+            <p>
+                Registra la ruta absoluta de una carpeta local para que el explorador
+                y el agente de código puedan trabajar sobre ella.
+            </p>
+            <button type="button" class="btn btn--primary mt-4" data-dialog-open="new-workspace-dialog">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
+                Registrar workspace
+            </button>
+        </div>
     </div>
-    
-    <h3>Workspaces Registrados</h3>
-    {% if workspaces %}
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
-            {% for ws in workspaces %}
-                <div class="card" style="margin-bottom: 0;">
-                    <h4>{{ ws.name }}</h4>
-                    <p style="font-size: 0.8em; color: #888; word-break: break-all;">{{ ws.root_path }}</p>
-                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
-                        <a href="{% url 'project_detail' ws.id %}" class="btn">Explorar</a>
-                        <form action="{% url 'project_delete' ws.id %}" method="post" onsubmit="return confirm('¿Seguro que deseas eliminar este workspace de Blandskron? No se borrarán los archivos reales.');">
-                            {% csrf_token %}
-                            <button type="submit" class="btn" style="background-color: #dc3545;">Eliminar</button>
-                        </form>
-                    </div>
+{% endif %}
+
+<dialog id="new-workspace-dialog">
+    <div class="dialog__head">
+        <h2>Registrar workspace</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+    </div>
+    <form method="post" action="{% url 'project_list' %}">
+        {% csrf_token %}
+        <div class="dialog__body">
+            <div class="field">
+                <label for="ws-name">Nombre</label>
+                <input type="text" id="ws-name" name="name" required data-autofocus
+                       placeholder="Cómo quieres llamarlo">
+            </div>
+            <div class="field">
+                <label for="ws-path">Ruta absoluta</label>
+                <input type="text" id="ws-path" name="root_path" required
+                       placeholder="C:\ruta\a\tu\repositorio" spellcheck="false">
+                <div class="field__hint">
+                    Debe existir, ser un directorio y tener permisos de lectura.
                 </div>
-            {% endfor %}
+            </div>
         </div>
-    {% else %}
-        <div class="card" style="text-align: center; padding: 2rem;">
-            <p>No tienes repositorios vinculados.</p>
+        <div class="dialog__foot">
+            <button type="button" class="btn" data-dialog-close>Cancelar</button>
+            <button type="submit" class="btn btn--primary">Registrar</button>
         </div>
-    {% endif %}
-</div>
+    </form>
+</dialog>
 {% endblock %}

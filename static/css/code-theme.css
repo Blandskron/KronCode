@@ -1,0 +1,117 @@
+/* ==========================================================================
+   Blandskron AI — Tema de resaltado de sintaxis
+   Compatible con las clases que emite highlight.js, pero derivado de los
+   tokens de la app: funciona igual en modo claro y oscuro sin recargar.
+   ========================================================================== */
+
+:root {
+  --hl-comment: #8a8a94;
+  --hl-keyword: #8b3ec2;
+  --hl-string: #1f7a4d;
+  --hl-number: #b45309;
+  --hl-function: #1d63b8;
+  --hl-type: #0e7490;
+  --hl-variable: #c2410c;
+  --hl-attr: #6d28d9;
+  --hl-deleted: #c62828;
+  --hl-added: #15803d;
+}
+
+:root[data-theme="dark"] {
+  --hl-comment: #6d6d78;
+  --hl-keyword: #c792ea;
+  --hl-string: #7ddba0;
+  --hl-number: #f7bd6d;
+  --hl-function: #82aaff;
+  --hl-type: #67e8f9;
+  --hl-variable: #fca07a;
+  --hl-attr: #b3a4f8;
+  --hl-deleted: #f87171;
+  --hl-added: #4ade80;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --hl-comment: #6d6d78;
+    --hl-keyword: #c792ea;
+    --hl-string: #7ddba0;
+    --hl-number: #f7bd6d;
+    --hl-function: #82aaff;
+    --hl-type: #67e8f9;
+    --hl-variable: #fca07a;
+    --hl-attr: #b3a4f8;
+    --hl-deleted: #f87171;
+    --hl-added: #4ade80;
+  }
+}
+
+.hljs {
+  color: var(--text);
+  background: transparent;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--hl-comment);
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-name,
+.hljs-meta .hljs-keyword {
+  color: var(--hl-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute,
+.hljs-meta .hljs-string {
+  color: var(--hl-string);
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  color: var(--hl-number);
+}
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-section,
+.hljs-selector-id {
+  color: var(--hl-function);
+}
+
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-title.class_,
+.hljs-built_in,
+.hljs-builtin-name {
+  color: var(--hl-type);
+}
+
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params,
+.hljs-selector-attr,
+.hljs-selector-pseudo {
+  color: var(--hl-variable);
+}
+
+.hljs-attr,
+.hljs-property,
+.hljs-meta,
+.hljs-tag {
+  color: var(--hl-attr);
+}
+
+.hljs-deletion { color: var(--hl-deleted); }
+.hljs-addition { color: var(--hl-added); }
+
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 600; }

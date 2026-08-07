@@ -15,9 +15,17 @@ def chat_list(request):
 @login_required
 def create_thread(request):
     if request.method == 'POST':
-        thread = ChatThread.objects.create(user=request.user, title="Nuevo Chat")
+        system_prompt = request.POST.get('system_prompt', '')
+        thread = ChatThread.objects.create(user=request.user, title="Nuevo Chat", system_prompt=system_prompt)
         return redirect('chat_room', thread_id=thread.id)
     return redirect('chat_list')
+
+@login_required
+def delete_thread(request, thread_id):
+    if request.method == 'POST':
+        thread = get_object_or_404(ChatThread, id=thread_id, user=request.user)
+        thread.delete()
+    return redirect('profile')
 
 @login_required
 def chat_room(request, thread_id):
@@ -60,7 +68,9 @@ def chat_stream(request, thread_id):
     # 3. Construir el prompt con historial (últimos 10 mensajes)
     history_msgs = thread.messages.all().order_by('-created_at')[:10]
     
-    full_prompt = "Instrucciones: Eres un asistente útil. Responde en español.\n\n"
+    system_instruction = thread.system_prompt if thread.system_prompt else "Eres un asistente útil. Responde en español."
+    full_prompt = f"Instrucciones: {system_instruction}\n\n"
+    
     for msg in reversed(history_msgs):
         role = "Usuario" if msg.role == 'user' else "Asistente"
         full_prompt += f"{role}: {msg.content}\n\n"

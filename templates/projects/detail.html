@@ -1,82 +1,188 @@
 {% extends 'base/base.html' %}
 
-{% block title %}{{ workspace.name }} - Blandskron AI{% endblock %}
+{% block title %}{{ workspace.name }} · Blandskron AI{% endblock %}
+
+{% block topbar_title %}{{ workspace.name }}{% endblock %}
+
+{% block topbar_actions %}
+    <a class="btn btn--sm btn--ghost" href="{% url 'project_list' %}">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+        <span class="hide-mobile">Workspaces</span>
+    </a>
+{% endblock %}
 
 {% block content %}
-<div class="project-detail">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
+<div class="page-head">
+    <div class="page-head__text">
         <h2>{{ workspace.name }}</h2>
-        <a href="{% url 'project_list' %}" class="btn" style="background-color: #555;">Volver</a>
+        <p class="path">{{ workspace.root_path }}</p>
     </div>
-    <p style="color: #888;">{{ workspace.root_path }}</p>
+</div>
 
-    {% if messages %}
-    <div class="messages" style="margin-bottom: 1rem;">
-        {% for message in messages %}
-        <div style="padding: 1rem; border-radius: 4px; background: #dc3545; color: white;">
-            {{ message }}
+<form class="card mb-6" method="get" style="padding: var(--s-4)">
+    <div class="field-row">
+        <div class="field">
+            <label for="q">Buscar texto exacto en los archivos del workspace</label>
+            <div class="search">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" id="q" name="q" value="{{ query }}" spellcheck="false"
+                       placeholder="Cadena a buscar">
+            </div>
         </div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <div class="card" style="margin-bottom: 1rem; padding: 1rem;">
-        <form method="get" style="display: flex; gap: 1rem;">
-            <input type="text" name="q" value="{{ query }}" placeholder="Buscar texto exacto en todos los archivos..." style="flex: 1; margin: 0;">
-            <button type="submit" class="btn">Buscar (Grep)</button>
+        <div class="row" style="gap: var(--s-2)">
+            <button type="submit" class="btn btn--primary">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"></use></svg>
+                Buscar
+            </button>
             {% if query %}
-                <a href="{% url 'project_detail' workspace.id %}" class="btn" style="background-color: #555;">Limpiar</a>
+                <a class="btn" href="{% url 'project_detail' workspace.id %}">Limpiar</a>
             {% endif %}
-        </form>
-    </div>
-
-    <div style="display: flex; gap: 1rem;">
-        <!-- Panel Izquierdo: Árbol -->
-        <div class="card" style="flex: 1; min-height: 50vh;">
-            <h3 style="margin-top: 0;">Explorador</h3>
-            {% if current_path %}
-                <a href="?path=" style="color: var(--accent-color); text-decoration: none;">🏠 Raíz</a> / {{ current_path }}
-                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0.5rem 0;">
-            {% endif %}
-
-            <ul style="list-style: none; padding-left: 0;">
-                {% for item in tree %}
-                    <li style="padding: 0.2rem 0;">
-                        {% if item.is_dir %}
-                            📁 <a href="?path={{ item.rel_path }}" style="color: var(--text-color); text-decoration: none;">{{ item.name }}</a>
-                        {% else %}
-                            📄 <span style="color: #bbb;">{{ item.name }}</span>
-                        {% endif %}
-                    </li>
-                {% empty %}
-                    <p>Directorio vacío o ilegible.</p>
-                {% endfor %}
-            </ul>
         </div>
+    </div>
+</form>
 
-        <!-- Panel Derecho: Búsqueda / Resultados -->
-        <div class="card" style="flex: 2;">
-            <h3 style="margin-top: 0;">Resultados</h3>
-            {% if query %}
-                <p>Mostrando resultados para: <strong>{{ query }}</strong></p>
-                {% if search_results %}
-                    <div style="display: flex; flex-direction: column; gap: 1rem;">
-                        {% for res in search_results %}
-                            <div style="background: var(--bg-color); border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 4px;">
-                                <div style="font-family: monospace; font-size: 0.9em; color: var(--accent-color); margin-bottom: 0.2rem;">
-                                    {{ res.file }}:{{ res.line_number }}
+<div class="grid grid--split">
+    <section class="card card--flush">
+        <div class="card__head">
+            <svg class="icon" aria-hidden="true"><use href="#i-folder-open"></use></svg>
+            <h3>Explorador</h3>
+        </div>
+        <div class="card__body" style="padding: var(--s-3)">
+            <nav class="crumbs mb-2" aria-label="Ruta actual"
+                 data-crumbs="{{ current_path }}"
+                 data-crumbs-base="{% url 'project_detail' workspace.id %}">
+                <a href="{% url 'project_detail' workspace.id %}">raíz</a>
+                {% if current_path %}
+                    <span class="crumbs__sep">/</span>
+                    <span class="crumbs__current">{{ current_path }}</span>
+                {% endif %}
+            </nav>
+
+            {% if tree %}
+                <ul class="tree">
+                    {% for item in tree %}
+                        <li>
+                            {% if item.is_dir %}
+                                <a class="tree__row" href="?path={{ item.rel_path|urlencode }}">
+                                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder"></use></svg>
+                                    <span class="tree__name">{{ item.name }}</span>
+                                    <svg class="icon icon--sm push" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                                </a>
+                            {% else %}
+                                <div class="tree__row tree__row--file">
+                                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-file"></use></svg>
+                                    <span class="tree__name">{{ item.name }}</span>
                                 </div>
-                                <pre style="margin: 0; overflow-x: auto; font-size: 0.85em; color: var(--text-color);">{{ res.content }}</pre>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% elif not query %}
+                <div class="empty" style="padding: var(--s-8) var(--s-4)">
+                    <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-folder"></use></svg></span>
+                    <p>Directorio vacío o sin permisos de lectura.</p>
+                </div>
+            {% else %}
+                <p class="small faint center" style="padding: var(--s-6) 0">
+                    Limpia la búsqueda para volver al explorador.
+                </p>
+            {% endif %}
+        </div>
+        <div class="card__foot faint xs">
+            Se omiten <code>.git</code>, <code>__pycache__</code>, <code>venv</code> y
+            <code>node_modules</code>.
+        </div>
+    </section>
+
+    <section class="card card--flush">
+        <div class="card__head">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <h3>Resultados de búsqueda</h3>
+            {% if query and search_results %}
+                <div class="card__head-actions">
+                    <span class="badge badge--mono">{{ search_results|length }}</span>
+                </div>
+            {% endif %}
+        </div>
+        <div class="card__body">
+            {% if query %}
+                {% if search_results %}
+                    <p class="small muted mb-4">
+                        Coincidencias de <code>{{ query }}</code>. El motor de búsqueda devuelve
+                        como máximo 5 líneas por archivo y 50 en total.
+                    </p>
+                    <div class="stack stack-3">
+                        {% for res in search_results %}
+                            <div class="hit">
+                                <div class="hit__head">
+                                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-file-text"></use></svg>
+                                    <span class="hit__file">{{ res.file }}</span>
+                                    <span class="hit__line">línea {{ res.line_number }}</span>
+                                </div>
+                                <pre><code>{{ res.content }}</code></pre>
                             </div>
                         {% endfor %}
                     </div>
                 {% else %}
-                    <p>No se encontraron coincidencias locales.</p>
+                    <div class="empty">
+                        <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-search"></use></svg></span>
+                        <h3>Sin coincidencias</h3>
+                        <p>Ningún archivo legible del workspace contiene <code>{{ query }}</code>.</p>
+                    </div>
                 {% endif %}
             {% else %}
-                <p style="color: #888;">Selecciona un archivo o usa el buscador para ver el contenido.</p>
+                <div class="empty">
+                    <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-search"></use></svg></span>
+                    <h3>Busca dentro del workspace</h3>
+                    <p>
+                        Escribe una cadena en el campo de arriba para recorrer los archivos de texto
+                        de este repositorio y ver las líneas que coinciden.
+                    </p>
+                </div>
             {% endif %}
         </div>
-    </div>
+    </section>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    /* Migas de ruta navegables construidas desde la ruta real del explorador. */
+    (function () {
+        var nav = document.querySelector('[data-crumbs]');
+        if (!nav) return;
+        var path = nav.dataset.crumbs;
+        if (!path) return;
+
+        var base = nav.dataset.crumbsBase;
+        var parts = path.split('/').filter(Boolean);
+        nav.textContent = '';
+
+        var root = document.createElement('a');
+        root.href = base;
+        root.textContent = 'raíz';
+        nav.appendChild(root);
+
+        var acc = [];
+        parts.forEach(function (part, i) {
+            var sep = document.createElement('span');
+            sep.className = 'crumbs__sep';
+            sep.textContent = '/';
+            nav.appendChild(sep);
+
+            acc.push(part);
+            if (i === parts.length - 1) {
+                var current = document.createElement('span');
+                current.className = 'crumbs__current';
+                current.textContent = part;
+                nav.appendChild(current);
+            } else {
+                var link = document.createElement('a');
+                link.href = base + '?path=' + encodeURIComponent(acc.join('/'));
+                link.textContent = part;
+                nav.appendChild(link);
+            }
+        });
+    })();
+</script>
 {% endblock %}

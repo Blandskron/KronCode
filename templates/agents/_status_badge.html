@@ -1,0 +1,11 @@
+{% comment %}
+Indicador de estado de una sesión de agente.
+Espera `status` en el contexto (el valor crudo del modelo, no su etiqueta).
+Las etiquetas del modelo están en inglés; aquí se traducen 1:1 sin inventar
+estados: cualquier valor desconocido se muestra tal cual.
+{% endcomment %}{% if status == 'running' %}<span class="badge badge--info"><span class="dot dot--pulse"></span>En ejecución</span>
+{% elif status == 'waiting_approval' %}<span class="badge badge--warning"><span class="dot dot--pulse"></span>Esperando aprobación</span>
+{% elif status == 'completed' %}<span class="badge badge--success"><span class="dot"></span>Completada</span>
+{% elif status == 'failed' %}<span class="badge badge--danger"><span class="dot"></span>Detenida</span>
+{% elif status == 'cancelled' %}<span class="badge"><span class="dot"></span>Cancelada</span>
+{% else %}<span class="badge"><span class="dot"></span>{{ status }}</span>{% endif %}
