@@ -1,0 +1,153 @@
+# Arquitectura del Motor Universal de Inteligencia Artificial, Modelos y Hardware — KronCode
+
+> **Documento:** Diseño del Inference Gateway, Adaptadores BYOM/BYOK/BYOE, KronCode Model Manager y Hardware Manager
+> **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
+> **Fecha:** 2026-12-10
+
+---
+
+## 1. Filosofía: BYOM · BYOK · BYOE sin Lock-in
+
+KronCode desacopla por completo la lógica del IDE y de los agentes respecto al motor que genera los tokens:
+- **Bring Your Own Model (BYOM):** Archivos `.gguf` locales descargados desde Hugging Face o importados desde cualquier carpeta del usuario.
+- **Bring Your Own Key (BYOK):** Claves propias del usuario almacenadas en el llavero nativo del SO (`keyring`) para proveedores en la nube, sin intermediarios ni recargos.
+- **Bring Your Own Endpoint (BYOE):** Conexión a servidores locales (`Ollama`, `LM Studio`, `vLLM`, `llama-server` externo) o gateways corporativos compatibles con OpenAI.
+
+> [!IMPORTANT]
+> **Regla de Oro de Privacidad:** Jamás existirá *fallback* automático ni silencioso desde un proveedor local hacia un proveedor remoto. Si un modelo local falla, se queda sin memoria o no está cargado, el `InferenceGateway` devuelve un error tipado local y ofrece soluciones locales (ajustar `n_ctx` / `n_gpu_layers` o cambiar de modelo explícitamente).
+
+---
+
+## 2. Arquitectura del `Inference Gateway` y Adaptadores
+
+```mermaid
+flowchart LR
+    subgraph Consumers["Consumidores Internos (Desacoplados)"]
+        Chat["Chat & Ask Mode"]
+        Agent["Agentic Core\n(Plan / Agent / Autonomous)"]
+        CtxEmb["Context Engine\n(Embeddings / Summaries)"]
+        EditorAI["Editor Engine\n(Inline Assist)"]
+    end
+
+    subgraph GatewayLayer["apps/inference — Universal Inference Gateway"]
+        Router["Task & Role Router\n(chat | coding | fast | embeddings)"]
+        CapEngine["Capability Adapter\n(Native Tools vs GBNF/XML Fallback)"]
+        CancelMgr["Cancellation & Budget Registry\n(request_id -> CancellationToken)"]
+        CostMeter["Token, Latency & Cost Tracker\n(TTFT, tok/s, USD est.)"]
+    end
+
+    subgraph Adapters["Adaptadores Ligeros Tipados (Pydantic + httpx, Sin LiteLLM Bloat)"]
+        A_LlamaSrv["LlamaServerAdapter\n(Subproceso supervisado GGUF)"]
+        A_LlamaPy["LlamaCppPythonAdapter\n(In-process dev/fallback)"]
+        A_OAI["OpenAICompatibleAdapter\n(Ollama, LM Studio, OpenAI, Groq,\nDeepSeek, OpenRouter, Azure, Custom)"]
+        A_Anth["AnthropicMessagesAdapter\n(Claude /v1/messages)"]
+        A_Gem["GeminiAdapter\n(Google Gemini API)"]
+        A_Mock["DeterministicMockAdapter\n(Testing & CI)"]
+    end
+
+    Consumers --> Router
+    Router --> CapEngine
+    CapEngine --> CancelMgr
+    CancelMgr --> CostMeter
+    CostMeter --> A_LlamaSrv
+    CostMeter --> A_LlamaPy
+    CostMeter --> A_OAI
+    CostMeter --> A_Anth
+    CostMeter --> A_Gem
+    CostMeter --> A_Mock
+```
+
+### 2.1 Matriz de Proveedores Soportados
+
+| Proveedor | Categoría | Adaptador Técnico | Autenticación | Detección de Capacidades |
+|---|---|---|---|---|
+| **Archivos GGUF (`llama-server`)** | Local Nativo | `LlamaServerAdapter` (`127.0.0.1:<port>`) | Token efímero local | Lectura directa de cabecera binaria GGUF + `/props` |
+| **`llama-cpp-python`** | Local Embebido | `LlamaCppPythonAdapter` | N/A (en memoria) | Lectura directa de cabecera GGUF + metadatos `Llama` |
+| **Ollama** | Local Servidor | `OpenAICompatibleAdapter` + `/api/tags` & `/api/show` | Opcional | Consulta dinámica a `/api/show` (template, tools, vision, ctx) |
+| **LM Studio** | Local Servidor | `OpenAICompatibleAdapter` (`:1234/v1`) | Opcional | `/v1/models` + perfil configurable por modelo |
+| **Local OpenAI-Compatible** | Local / LAN | `OpenAICompatibleAdapter` (`vLLM`, `LocalAI`, etc.) | Opcional (`keyring`) | `/v1/models` + prueba de capacidades (*capability probe*) |
+| **OpenAI** | Remoto Cloud | `OpenAICompatibleAdapter` | API Key (`keyring`) | Catálogo verificado de familias (`gpt-4.1`, `o3`, `o4-mini`, etc.) + override |
+| **Anthropic** | Remoto Cloud | `AnthropicMessagesAdapter` | `x-api-key` (`keyring`) | Soporte nativo `tool_use`, `thinking`, `vision`, `cache_control` |
+| **Google Gemini** | Remoto Cloud | `GeminiAdapter` | API Key (`keyring`) | `/v1beta/models` (devuelve `inputTokenLimit`, `supportedGenerationMethods`) |
+| **Groq / DeepSeek / OpenRouter** | Remoto Cloud | `OpenAICompatibleAdapter` | Bearer (`keyring`) | `/v1/models` (OpenRouter expone `context_length`, `pricing` y `supported_parameters`) |
+| **Azure OpenAI** | Remoto Enterprise | `OpenAICompatibleAdapter` (`api-version` + `api-key`) | `api-key` (`keyring`) | Perfil por deployment configurado |
+| **Custom Endpoint** | BYOE Universal | `OpenAICompatibleAdapter` | Configurable (`keyring`) | Declarativo por usuario + botón *"Probar capacidades"* |
+
+---
+
+## 3. Contratos Unificados de Inferencia (`apps/inference/contracts.py`)
+
+Evolución retrocompatible de los contratos Pydantic existentes para cubrir los **13 requisitos de contrato**:
+
+1. **Chat Completion & Multimodal (`ChatRequest`, `ChatMessagePayload`, `ContentPart`):** Soporta roles `system`, `user`, `assistant`, `tool`; contenido textual o lista multimodal (`TextPart`, `ImagePart` base64/local validada solo si `capabilities.supports_vision == True`).
+2. **Streaming Tipado (`StreamEvent`):** En lugar de emitir `str` plano (que hoy impide enviar métricas o tool-calls en `chat_stream`), el generador emite eventos discriminados:
+   - `TextDeltaEvent(delta: str)`
+   - `ReasoningDeltaEvent(delta: str)` (para bloques `<think>` de modelos tipo DeepSeek-R1/QwQ o thinking nativo)
+   - `ToolCallDeltaEvent` / `ToolCallCompleteEvent(id, name, arguments_dict)`
+   - `UsageMetricsEvent(prompt_tokens, completion_tokens, ttft_ms, tokens_per_sec, estimated_cost_usd)`
+   - `StreamEndEvent(finish_reason: Literal['stop', 'length', 'tool_calls', 'cancelled', 'error'])`
+   - `StreamErrorEvent(code, message, retryable: bool)`
+3. **Tool Calling Adaptativo (`ToolDefinition`, `ToolCallingStrategy`):**
+   - **Nivel A (`NATIVE_TOOLS`):** Modelos remotos u Ollama/`llama-server` con plantilla de tools verificada usan el campo `tools` nativo del protocolo.
+   - **Nivel B (`GRAMMAR_CONSTRAINED`):** Modelos GGUF en `llama-server`/`llama-cpp-python` cuya plantilla Jinja no soporta `tools` nativos reciben un esquema compacto y restricción `json_schema` / gramática GBNF opcional cuando se fuerza acción estructurada.
+   - **Nivel C (`STRUCTURED_XML_JSON_FALLBACK`):** Extractor tolerante multi-formato (bloques ```` ```json ```` o etiquetas `<tool_call>{...}</tool_call>`) con bucle de autorreparación de argumentos Pydantic (máx. 2 reintentos de formato) para modelos locales pequeños (3B–8B).
+4. **Structured Output (`ResponseSchema`):** Permite solicitar salida validada contra un modelo `pydantic.BaseModel` (usado en `Plan Mode` para planes estructurados).
+5. **Embeddings (`EmbeddingRequest`, `EmbeddingResult`):** Lotes de texto hacia vectores `list[float]` normalizados con dimensión declarada para `sqlite-vec`.
+6. **Conteo de Tokens & Context Window (`count_tokens`, `ContextWindowSpec`):** Tokenizador exacto vía `/tokenize` en `llama-server` / `llama_cpp`, conteo nativo API cuando exista, o estimador BPE calibrado offline (`tiktoken` o heurística conservadora por byte/carácter sin requerir descargas en runtime), respetando siempre `effective_context_window` (menor o igual al `n_ctx` realmente cargado en RAM/VRAM).
+7. **Cancelación Cooperativa (`CancellationToken`):** Cada petición recibe un `request_id` registrado en `CancellationRegistry`. Al invocar `cancel(request_id)`, se aborta el `httpx.AsyncClient` stream (deteniendo de inmediato la generación en `llama-server` o en la API remota) o se activa el *abort callback* en `llama-cpp-python`.
+8. **Health Checks, Gestión de Errores, Rate Limits y Costos:**
+   - Excepciones normalizadas: `ModelNotLoadedError`, `OutOfMemoryInferenceError`, `AuthenticationProviderError`, `RateLimitProviderError(retry_after_sec)`, `ContextOverflowError`, `ProviderUnreachableError`.
+   - Backoff exponencial con *jitter* respetando cabecera `Retry-After` únicamente en errores `429`/`503` transitorios.
+
+---
+
+## 4. Diseño de `KronCode Model Manager` (`apps/models_registry`)
+
+### 4.1 Capacidades y Almacenamiento
+- **Ubicación segura:** Todos los modelos descargados se almacenan en `platformdirs.user_data_dir("KronCode") / "models" / <publisher> / <repo>/` (o en carpetas personalizadas por el usuario), **jamás dentro de la carpeta del repositorio Git ni del directorio de instalación**.
+- **Parser nativo de cabeceras binarias GGUF (`gguf_inspector.py`):** Lector ligero en Python puro (`struct` / `mmap`) que lee únicamente los primeros kilobytes de cualquier archivo `.gguf` en < 20 ms sin cargar tensores:
+  - Verifica *magic bytes* `GGUF` y versión (v2/v3).
+  - Extrae `general.architecture`, `general.name`, `general.license`, `<arch>.context_length`, `<arch>.embedding_length`, `<arch>.block_count`, tipo de cuantización, `tokenizer.chat_template` y metadatos de *splits* (`split.no`, `split.count`) para modelos divididos en múltiples partes (`*-00001-of-00003.gguf`).
+  - **Inspección de seguridad pre-carga:** Escanea `tokenizer.chat_template` en busca de patrones sospechosos de SSTI Jinja (`__subclasses__`, `__builtins__`, `popen`, `import`) antes de permitir su carga.
+
+### 4.2 Exploración, Descarga e Integridad
+- **Buscador Hugging Face integrado:** Consulta la API REST de Hugging Face (`https://huggingface.co/api/models?filter=gguf&search=...`), soporta token opcional de usuario (guardado en `keyring`) para modelos *gated* o privados (ej. repositorios con aceptación de licencia Llama/Gemma), muestra árbol de archivos `.gguf`, cuantizaciones (`Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`, `IQ4_XS`), tamaño exacto, licencia y **semáforo de compatibilidad con el hardware real del equipo** (*"Óptimo en tu GPU"*, *"Híbrido GPU+RAM"*, *"Excede tu memoria disponible"*).
+- **Gestor de descargas resiliente (`Download Manager`):**
+  - Verifica espacio libre en disco (`shutil.disk_usage`) antes de iniciar (exigiendo margen de seguridad de +500 MB).
+  - Descarga a archivo temporal `.gguf.part` con peticiones HTTP `Range: bytes=<offset>-`, permitiendo **pausar, reanudar** (incluso tras cerrar y volver a abrir KronCode) y **cancelar** limpiando el temporal.
+  - Calcula `SHA-256` incremental durante la escritura en disco y lo compara contra el hash LFS oficial publicado por Hugging Face (`x-linked-etag` / `oid sha256`) antes de renombrar a `.gguf` y marcar como `verified=True`.
+- **Hot-Swap y Roles de Modelos:**
+  - Cambio de modelo activo en caliente (ordena `unload` limpio del proceso `llama-server` anterior y levanta el nuevo sin reiniciar KronCode).
+  - Asignación independiente por tarea: **Modelo Principal (Chat/Plan)**, **Modelo Agente de Código**, **Modelo Rápido (Resúmenes/Edición corta)** y **Modelo de Embeddings**.
+  - **Micro-Benchmark Local integrado:** Ejecuta una prueba reproducible controlada (prompt de código fijo de 256 tokens + generación de 128 tokens con `seed=42`) midiendo tiempo de carga, `TTFT (ms)`, `Prompt Processing (tok/s)`, `Token Generation (tok/s)` y pico de RAM/VRAM.
+
+---
+
+## 5. Diseño de `Hardware Manager` (`apps/core/hardware.py`)
+
+### 5.1 Detección Multiplataforma Sin Dependencias Pesadas (Sin PyTorch)
+KronCode detecta el hardware en < 300 ms sin instalar PyTorch:
+- **SO, Arquitectura y CPU:** `platform`, `os.cpu_count()`, `psutil.cpu_count(logical=False)` (diferenciando núcleos físicos de hilos lógicos SMT/HyperThreading, crítico porque `llama.cpp` rinde mejor con `n_threads = physical_cores`) y detección de extensiones SIMD (`AVX`, `AVX2`, `AVX512`, `ARM NEON`) vía `/proc/cpuinfo`, `sysctl` o `ctypes`.
+- **Memoria RAM y Disco:** `psutil.virtual_memory()` (total y disponible real) y `shutil.disk_usage()`.
+- **GPU, VRAM y Motores de Aceleración:**
+  - **NVIDIA CUDA:** Sondeo por `ctypes` de `nvcuda` / `nvml` (`nvmlInit` / `nvidia-smi --query-gpu=name,memory.total,memory.free,driver_version --format=csv,noheader` con `shell=False`).
+  - **AMD ROCm:** Sondeo de `rocm-smi` / `amd-smi` (`shell=False`) y nodos `/dev/kfd` en Linux.
+  - **Apple Silicon (Metal + Memoria Unificada):** `sysctl hw.memsize`, `machdep.cpu.brand_string` y `system_profiler SPDisplaysDataType` (`shell=False`), identificando el presupuesto máximo recomendado de memoria unificada (~70–75 % de RAM total libre del sistema).
+  - **Vulkan (Universal NVIDIA / AMD / Intel Arc / iGPU):** `vulkaninfo --summary` (`shell=False`) o enumeración del propio binario `llama-server --list-devices`.
+  - **Intel SYCL:** Evaluado como backend experimental solo cuando el usuario disponga de runtime Intel oneAPI validado localmente; para GPUs Intel integradas/Arc en Windows y Linux se prioriza **Vulkan** por no exigir gigabytes de librerías oneAPI y ofrecer compatibilidad verificable inmediata.
+
+### 5.2 Algoritmo de Autoconfiguración Anti-OOM y Fallback a CPU
+
+Antes de cargar cualquier GGUF, el `HardwareManager` estima la huella real de memoria:
+
+$$\text{Memoria Requerida} \approx \text{Tamaño}_{\text{GGUF}} + \text{Memoria}_{\text{KV Cache}}(n_{\text{ctx}}, n_{\text{layers}}, d_{\text{head}}) + \text{Overhead}_{\text{Compute Buffer}} (\approx 350\text{–}600\text{ MB})$$
+
+1. **`n_threads`:** $\max(1, \text{núcleos\_físicos} - 1)$ para generación interactiva fluida sin congelar la UI del escritorio.
+2. **`n_gpu_layers`:**
+   - Si $\text{Memoria Requerida} \le 0.88 \times \text{VRAM Libre}$: `n_gpu_layers = all` (100 % GPU offload).
+   - Si excede la VRAM pero cabe en $\text{VRAM Libre} + 0.75 \times \text{RAM Disponible}$: calcula proporcionalmente las capas que caben en VRAM (`partial offloading` híbrido GPU+CPU).
+   - Si no hay GPU compatible: `n_gpu_layers = 0` (CPU pura con `mmap=True`).
+3. **`n_ctx` y Caché KV:** Ajusta `n_ctx` entre `4096` y `32768` según el entrenamiento del modelo y la memoria sobrante (permitiendo cuantización de caché KV `q8_0` en `llama-server` cuando el usuario necesita contextos largos en poca VRAM), nunca ocultando el valor real al `Context Engine`.
+4. **Bloqueo preventivo y Fallback automático a CPU:**
+   - Si el modelo supera la suma segura de memoria disponible, muestra advertencia explícita antes de cargar para evitar que el SO congele la máquina (*swap thrashing*).
+   - Si el arranque de `llama-server` con aceleración GPU (`CUDA`/`Vulkan`/`ROCm`) devuelve código de fallo de driver o asignación VRAM, el supervisor registra el evento, notifica con un toast claro en la interfaz y **reintenta automáticamente en modo seguro CPU (`n_gpu_layers=0`, `n_ctx=4096`)** garantizando continuidad operativa.

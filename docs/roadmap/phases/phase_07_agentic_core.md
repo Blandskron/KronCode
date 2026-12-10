@@ -1,0 +1,154 @@
+# Etapa 7 — Secure Agentic Core
+
+> **Estado de la Etapa:** `Por hacer` (`42 SP` · 7 tareas · Hito objetivo: `v0.7.0-beta.2`)
+> **Objetivo de la Etapa:** Construir el motor agéntico autónomo y supervisable de KronCode (`ADR-0010`), implementando el `PermissionEngine` determinista en código, los **4 modos de operación** (`Ask`, `Plan`, `Agent`, `Autonomous`), el ciclo asíncrono completo de 7 fases fuera del hilo HTTP, herramientas de parcheo precisas, `CheckpointManager` con rollback no destructivo, presupuestos duros y sandboxing honesto de procesos por sistema operativo.
+
+---
+
+## Épica E7.1 — Gobernanza en Código, Herramientas Precisas y Checkpoints Seguros
+### Historia Técnica H7.1 — Permission Engine, Catálogo Expandido de Tools y Rollback No Destructivo
+
+#### `KC-07-T01` — Construir `PermissionEngine` determinista en código y enforcement estricto de los 4 modos (`Ask`, `Plan`, `Agent`, `Autonomous`)
+- **Identificador único:** `KC-07-T01`
+- **Título:** Construir `PermissionEngine` determinista en código y enforcement estricto de los 4 modos (`Ask`, `Plan`, `Agent`, `Autonomous`)
+- **Descripción:** Implementar `apps/tools/permissions.py` (`PermissionEngine`, `OperationMode`, `PermissionPolicy`, `PermissionDecision`) según `docs/security/permission_model.md`: evalúa en Python cada invocación `(session_mode, workspace_policy, tool_risk_level, canonical_paths, executable_argv, network_flag)` devolviendo `ALLOW`, `REQUIRE_APPROVAL` o `DENY` inapelable. Bloquea por código toda escritura/ejecución en `Ask Mode` y `Plan Mode` (permitiendo en `Plan Mode` únicamente persistir el artefacto estructurado `AgentPlan`), gobierna aprobaciones granulares por workspace/herramienta en `Agent Mode` y verifica elegibilidad de aislamiento antes de permitir `Autonomous Mode`.
+- **Objetivo:** Garantizar que la seguridad y los modos de operación sean leyes verificables en Python y jamás sugerencias vulnerables en el prompt.
+- **Justificación técnica:** Cumple las Secciones 12, 13 y 17 (`ADR-0010`).
+- **Estado inicial:** `Por hacer`
+- **Dependencias:** `KC-01-T01`, `KC-01-T02`.
+- **Archivos o componentes afectados:** `apps/tools/permissions.py`, `apps/tools/registry.py`, `apps/projects/models.py` (política de permisos por workspace), `tests/security/test_permission_engine.py`.
+- **Cambios requeridos:** Integración obligatoria dentro de `ToolRegistry.execute_tool()`; registro en `AuditEngine` de toda decisión (`ALLOWED`, `APPROVAL_REQUESTED`, `DENIED`).
+- **Riesgos:** Ninguno funcional si la matriz de herramientas está tipada con su `RiskLevel` (`R0` a `R5`).
+- **Consideraciones de seguridad:** `Fail-closed` estricto: cualquier herramienta no registrada o sin clasificación de riesgo explícita recibe `DENY` automático.
+- **Criterios de aceptación:** `100 %` de herramientas mutantes o de comandos son rechazadas con `PermissionDeniedError` auditado en `Ask` y `Plan`; comandos envolventes de shell (`cmd /c`, `powershell -c`, `sh -c`) y escrituras en `.git/hooks` son bloqueados según matriz `R4`/`R5`.
+- **Pruebas requeridas:** Matriz exhaustiva de pruebas combinando los 4 modos × niveles `R0..R5` × rutas válidas/inválidas/sensibles.
+- **Evidencias esperadas:** `pytest tests/security/test_permission_engine.py` al 100 %.
+- **Definition of Done:** Cumple `RF-AGT-02`, `ADR-0010` y `DoD-01` a `DoD-10`.
+- **Prioridad:** `P0`
+- **Story Points:** `8` (`XL`)
+- **Skills requeridas:** `Cybersecurity Engineer`, `Agentic AI Architect`, `Python/Django Engineer`.
+
+#### `KC-07-T02` — Ampliar catálogo seguro de herramientas tipadas (`create_file`, `apply_patch`, `delete_file`, `glob_files`, `search_symbols`, `diagnostics`)
+- **Identificador único:** `KC-07-T02`
+- **Título:** Ampliar catálogo seguro de herramientas tipadas (`create_file`, `apply_patch`, `delete_file`, `glob_files`, `search_symbols`, `diagnostics`)
+- **Descripción:** Expandir `apps/tools/builtins.py` organizándolo modularmente en `apps/tools/catalog/` (`filesystem.py`, `code_intel.py`, `execution.py`, `planning.py`): lectura por rangos de líneas (`start_line`/`end_line`), `glob_files`, `search_symbols` y `get_file_outline` (conectados al `Context Engine`), `create_file` atómico, `apply_patch` multi-bloque con tolerancia controlada de indentación y previsualización unified diff (`dry_run`), `delete_file` (siempre `R4 REQUIRE_APPROVAL`), `install_dependencies` (`R4 REQUIRE_APPROVAL`, detectando `venv` del proyecto con `shell=False`), `run_linter_or_build` y `write_plan`.
+- **Objetivo:** Dotar al agente de herramientas quirúrgicas para comprender, planificar, refactorizar, compilar y validar software real sin recurrir a comandos arbitrarios de consola.
+- **Justificación técnica:** Con solo 9 herramientas básicas (sin `create_file`, sin `search_symbols` ni `apply_patch` multi-hunk), el agente actual falla en refactorizaciones medianas.
+- **Estado inicial:** `Por hacer`
+- **Dependencias:** `KC-05-T02`, `KC-06-T03`.
+- **Archivos o componentes afectados:** `apps/tools/catalog/*.py`, `apps/tools/builtins.py` (re-export retrocompatible), `apps/tools/tests/test_catalog_tools.py`.
+- **Cambios requeridos:** Esquemas Pydantic v2 claros y concisos (optimizados en tokens para modelos locales), previsualización de diff unificado en toda mutación de archivos y límites de tamaño de salida para no saturar el contexto.
+- **Riesgos:** Parches con líneas de contexto ligeramente desplazadas por modelos locales 7B (implementar búsqueda difusa acotada por líneas cercanas solo si la coincidencia sigue siendo única e inequívoca; si es ambigua, devolver error claro con las líneas actuales reales).
+- **Consideraciones de seguridad:** Todas las herramientas usan `CanonicalPathGuard`, `shell=False`, timeouts duros y clasificación `RiskLevel`.
+- **Criterios de aceptación:** El catálogo completo genera JSON Schemas válidos, ejecuta `dry_run` produciendo diffs exactos sin tocar el disco y aplica mutaciones atómicas verificadas.
+- **Pruebas requeridas:** Tests unitarios para cada herramienta nueva (casos felices, ambigüedad de parche, archivos binarios, timeouts y validación Pydantic).
+- **Evidencias esperadas:** `pytest apps/tools/tests/test_catalog_tools.py` en verde.
+- **Definition of Done:** Cumple `DoD-01` a `DoD-10`.
+- **Prioridad:** `P0`
+- **Story Points:** `5` (`L`)
+- **Skills requeridas:** `Agentic AI Architect`, `Python/Django Engineer`.
+
+#### `KC-07-T03` — Construir `CheckpointManager` no destructivo (índice Git sombra por archivo + `git worktree` aislado) con rollback atómico
+- **Identificador único:** `KC-07-T03`
+- **Título:** Construir `CheckpointManager` no destructivo (índice Git sombra por archivo + `git worktree` aislado) con rollback atómico
+- **Descripción:** Implementar `apps/agents/checkpoints.py` y modelo `SessionCheckpoint`: antes de aplicar cualquier creación, edición o eliminación de archivo por el agente, almacena de forma direccionada por contenido (`SHA-256` blob store comprimido en `user_data_dir/checkpoints/<ws_uuid>/` o árbol Git sombra) el estado previo exacto de cada ruta afectada; permite **revertir un paso individual o toda la sesión** restaurando únicamente los archivos modificados por el agente **sin tocar ni destruir ediciones locales previas no confirmadas (*unstaged*) del desarrollador humano**, advirtiendo si el humano editó posteriormente esas mismas líneas; e incluye creación/limpieza de `git worktree` aislado para `Autonomous Mode`.
+- **Objetivo:** Garantizar reversibilidad 100 % segura ante cualquier error del agente (`RF-AGT-03`, `RSK-07`).
+- **Justificación técnica:** Ejecutar `git restore .` destruye el trabajo previo del desarrollador; el `CheckpointManager` por blobs previos funciona incluso en carpetas que aún no han inicializado Git y jamás borra archivos ajenos a la sesión del agente.
+- **Estado inicial:** `Por hacer`
+- **Dependencias:** `KC-05-T02`.
+- **Archivos o componentes afectados:** `apps/agents/checkpoints.py`, `apps/agents/models.py`, `apps/agents/migrations/0002_*.py`, `apps/agents/tests/test_checkpoints.py`.
+- **Cambios requeridos:** Captura pre-imagen (`existed_before: bool`, `sha256_before`, `mode_before`) y post-imagen (`sha256_after`), restauración atómica en orden inverso y gestor de `git worktree` efímero.
+- **Riesgos:** Si el agente creó un archivo nuevo (`existed_before=False`), el rollback debe eliminarlo limpiamente (y limpiar directorios padres vacíos creados en ese paso) únicamente si su hash coincide con `sha256_after` (o tras confirmación si el usuario lo editó después).
+- **Consideraciones de seguridad:** Los blobs de checkpoint se guardan en `user_data_dir/checkpoints/` con permisos `0o700` y se purgan según política de retención configurable.
+- **Criterios de aceptación:** Dado un workspace con `archivo_usuario.py` modificado sin commit por el humano, si el agente modifica `archivo_agente.py`, crea `nuevo.py` y edita otro bloque, hacer Rollback de la sesión deja `archivo_agente.py` en su estado original, borra `nuevo.py` y conserva **intacto** `archivo_usuario.py`.
+- **Pruebas requeridas:** Pruebas con árbol Git sucio (*dirty working tree*), workspace sin Git, rollback parcial de un paso, rollback completo de sesión y detección de edición humana posterior.
+- **Evidencias esperadas:** `pytest apps/agents/tests/test_checkpoints.py` pasando al 100 %.
+- **Definition of Done:** Cumple `RF-AGT-03`, `ADR-0010` y `DoD-01` a `DoD-10`.
+- **Prioridad:** `P0`
+- **Story Points:** `8` (`XL`)
+- **Skills requeridas:** `Software Architect`, `Python/Django Engineer`, `Cybersecurity Engineer`.
+
+---
+
+## Épica E7.2 — Máquina de Estados Asíncrona, Presupuestos, Sandboxing y Panel UI
+### Historia Técnica H7.2 — Ciclo Agéntico de 7 Fases en Segundo Plano y Supervisión Interactiva
+
+#### `KC-07-T04` — Rediseñar `AgentOrchestrator` asíncrono en worker con máquina de estados de 7 fases, persistencia y reanudación de sesiones
+- **Identificador único:** `KC-07-T04`
+- **Título:** Rediseñar `AgentOrchestrator` asíncrono en worker con máquina de estados de 7 fases, persistencia y reanudación de sesiones
+- **Descripción:** Reescribir `apps/agents/orchestrator.py` (cerrando Sprints 14.1, 15.1 y 15.2) como un motor asíncrono ejecutado fuera de la petición HTTP por el `Runtime Manager`: implementa la máquina de estados `COMPRENDER → EXPLORAR → PLANIFICAR → EJECUTAR → VALIDAR → CORREGIR → PRESENTAR`, consume `ContextEngine` + `InferenceGateway` + `PermissionEngine` + `CheckpointManager`, emite eventos SSE en tiempo real (`phase_changed`, `thought_delta`, `plan_updated`, `tool_proposed`, `tool_executed`, `validation_result`, `session_completed`), soporta **aprobar o rechazar individualmente cada paso** (re-planificando con el motivo del rechazo del usuario) y permite reanudar sesiones interrumpidas tras reiniciar KronCode. Unifica además el uso opcional de herramientas en conversaciones de chat según el modo elegido (`Ask` / `Plan` / `Agent`).
+- **Objetivo:** Convertir al agente en un ingeniero colaborador autónomo, fluido, no bloqueante y auditable.
+- **Justificación técnica:** El bucle síncrono actual congela las peticiones HTTP, carece de fases de validación/corrección y no permite rechazar un paso sin abortar todo.
+- **Estado inicial:** `Por hacer`
+- **Dependencias:** `KC-03-T05`, `KC-06-T06`, `KC-07-T01`, `KC-07-T02`, `KC-07-T03`.
+- **Archivos o componentes afectados:** `apps/agents/orchestrator.py`, `apps/agents/state_machine.py`, `apps/agents/models.py`, `apps/agents/views.py`, `apps/agents/urls.py`, `apps/agents/tests/test_orchestrator_async.py`.
+- **Cambios requeridos:** Modelos `AgentPlan` y enriquecimiento de `AgentStep` (`phase`, `status`, `rejection_feedback`, `duration_ms`, `tokens_used`, `checkpoint_id`, `error_code`); cola asíncrona con control de concurrencia por workspace (evita que dos sesiones mutantes pisen el mismo workspace a la vez).
+- **Riesgos:** Condiciones de carrera al aprobar/cancelar mientras el worker escribe (usar transiciones atómicas de estado en SQLite WAL).
+- **Consideraciones de seguridad:** Ningún paso rechazado se aplica en disco; al iniciar la aplicación, cualquier sesión que hubiera quedado en `running` por apagado súbito pasa limpiamente a `paused_recoverable` sin auto-ejecutar acciones mutantes sin confirmación.
+- **Criterios de aceptación:** El agente completa de forma asíncrona el ciclo completo (explora → genera plan → edita archivo con checkpoint → ejecuta `run_tests` → detecta fallo simulado → corrige → vuelve a pasar tests → presenta evidencias) transmitiendo progreso en vivo sin recargar la página; soporta rechazo de paso con replanificación y reanudación tras reinicio.
+- **Pruebas requeridas:** Pruebas de integración extremo a extremo con `DeterministicMockAdapter` simulando éxito directo, ciclo fallo-corrección de test, rechazo humano de un paso y recuperación post-reinicio.
+- **Evidencias esperadas:** `pytest apps/agents/tests/test_orchestrator_async.py` en verde.
+- **Definition of Done:** Cumple `RF-AGT-01` a `RF-AGT-03` y `DoD-01` a `DoD-10`.
+- **Prioridad:** `P0`
+- **Story Points:** `8` (`XL`)
+- **Skills requeridas:** `Agentic AI Architect`, `Python/Django Engineer`, `AI Engineer`.
+
+#### `KC-07-T05` — Controles de presupuestos duros (tokens, iteraciones, USD), timeouts, cancelación cooperativa y detector de bucles
+- **Identificador único:** `KC-07-T05`
+- **Título:** Controles de presupuestos duros (tokens, iteraciones, USD), timeouts, cancelación cooperativa y detector de bucles
+- **Descripción:** Implementar `apps/agents/budgets.py`: verificación previa a cada paso de `max_iterations`, `max_tokens_budget`, `max_cost_usd` y `session_timeout_sec`; endpoint de cancelación inmediata `POST /api/agents/sessions/<id>/cancel/` que propaga `CancellationToken` tanto al `InferenceGateway` como al subproceso de herramienta activo; y `LoopDetector` que identifica repeticiones estériles de llamadas/errores idénticos para frenar desperdicio de cómputo o dinero.
+- **Objetivo:** Evitar agentes desbocados quemando batería, GPU o saldo de API keys del usuario (`RF-AGT-04`).
+- **Justificación técnica:** Esencial especialmente cuando se usan modelos locales pequeños propensos a repetir una llamada fallida o modelos remotos de pago por token.
+- **Estado inicial:** `Por hacer`
+- **Dependencias:** `KC-07-T04`.
+- **Archivos o componentes afectados:** `apps/agents/budgets.py`, `apps/agents/orchestrator.py`, `apps/agents/views.py`, `apps/agents/tests/test_budgets_and_loops.py`.
+- **Cambios requeridos:** Contadores acumulados en `AgentSession`, transición a `paused_budget` con opción en UI de *"Ampliar presupuesto y reanudar"* o *"Revertir y cerrar"*, y cancelación limpia.
+- **Riesgos:** Estimación de costo USD desactualizada en modelos nuevos (permitir tabla de precios editable en `ProviderConnection` y basarse siempre además en el techo duro de `max_tokens_budget`).
+- **Consideraciones de seguridad:** Garantizar que un timeout en una herramienta termine todo su subárbol de procesos vía `ProcessSupervisor`.
+- **Criterios de aceptación:** La sesión se pausa con precisión antes de superar `max_iterations`, `max_tokens_budget` o `max_cost_usd`, frena al 3.er intento repetitivo idéntico y se cancela en < 500 ms ante orden del usuario.
+- **Pruebas requeridas:** Tests unitarios y de integración para los 4 topes (iteraciones, tokens, USD, timeout), detector de bucle y cancelación en vuelo.
+- **Evidencias esperadas:** `pytest apps/agents/tests/test_budgets_and_loops.py` en verde.
+- **Definition of Done:** Cumple `RF-AGT-04` y `DoD-01` a `DoD-10`.
+- **Prioridad:** `P0`
+- **Story Points:** `3` (`M`)
+- **Skills requeridas:** `Agentic AI Architect`, `QA Engineer`.
+
+#### `KC-07-T06` — Adaptadores honestos de sandboxing de procesos por SO (`bubblewrap`/Landlock Linux, `sandbox-exec` macOS, Job Objects Windows + autotest)
+- **Identificador único:** `KC-07-T06`
+- **Título:** Adaptadores honestos de sandboxing de procesos por SO (`bubblewrap`/Landlock Linux, `sandbox-exec` macOS, Job Objects Windows + autotest)
+- **Descripción:** Implementar `apps/runtime/sandbox.py` siguiendo estrictamente el diseño de `docs/security/permission_model.md`: wrappers de ejecución aislada para `Autonomous Mode` (`BwrapLinuxSandbox` con `--ro-bind / /`, `--bind <worktree> <worktree>`, `--unshare-net`; `SeatbeltMacOSSandbox` negando red y escrituras externas; `WindowsJobWorktreeGuard` con límites de RAM/procesos + restricción explícita de comandos no aprobados) junto con `run_sandbox_selftest()` al arranque que verifica empíricamente si el sandbox bloquea de verdad escribir fuera del worktree y abrir red; si el autotest falla o la plataforma no soporta aislamiento completo, **deshabilita la ejecución autónoma libre de comandos** e informa la limitación con total honestidad en la UI.
+- **Objetivo:** Cumplir la exigencia de seguridad de la Sección 17: jamás confundir `cwd` con un sandbox real y restringir capacidades autónomas cuando el SO no garantice aislamiento.
+- **Justificación técnica:** Previene daños catastróficos en `Autonomous Mode` (`TM-20`, `ADR-0010`).
+- **Estado inicial:** `Por hacer`
+- **Dependencias:** `KC-02-T03`, `KC-07-T01`.
+- **Archivos o componentes afectados:** `apps/runtime/sandbox.py`, `apps/tools/permissions.py`, `tests/security/test_os_sandbox.py`.
+- **Cambios requeridos:** Generadores de perfiles `bwrap` y `Seatbelt`, autotest real de intento de escritura en carpeta temporal externa prohibida y intento de socket saliente, e integración de capacidades verificadas en `PermissionEngine`.
+- **Riesgos:** `bwrap` no instalado en algunas distros Linux o bloqueado por `apparmor_restrict_unprivileged_userns` en Ubuntu 24.04 (el autotest lo detecta limpiamente en 50 ms y degrada la política de comandos de `Autonomous Mode` a `REQUIRE_APPROVAL` explicando cómo instalar/habilitar o continuar en `Agent Mode`).
+- **Consideraciones de seguridad:** Prohibido simular o reportar `sandbox_active=True` si `run_sandbox_selftest()` no verificó empíricamente el bloqueo.
+- **Criterios de aceptación:** El autotest reporta con veracidad el nivel real de aislamiento del host (`FULL_FS_NET_SANDBOX`, `WORKTREE_PROCESS_GUARD` o `UNAVAILABLE`) y `PermissionEngine` restringe automáticamente `Autonomous Mode` acorde al resultado real.
+- **Pruebas requeridas:** Tests del autotest, verificación de bloqueo real cuando el mecanismo está disponible y verificación de degradación segura a `REQUIRE_APPROVAL` cuando no lo está.
+- **Evidencias esperadas:** `pytest tests/security/test_os_sandbox.py` en verde.
+- **Definition of Done:** Cumple `ADR-0010` y `DoD-01` a `DoD-10`.
+- **Prioridad:** `P1`
+- **Story Points:** `5` (`L`)
+- **Skills requeridas:** `Cybersecurity Engineer`, `Desktop Application Engineer`.
+
+#### `KC-07-T07` — Panel Agéntico e interfaz de Planificación en el IDE: streaming de pasos, revisión de planes, aprobar/rechazar por paso y botón Rollback
+- **Identificador único:** `KC-07-T07`
+- **Título:** Panel Agéntico e interfaz de Planificación en el IDE: streaming de pasos, revisión de planes, aprobar/rechazar por paso y botón Rollback
+- **Descripción:** Construir `static/js/ide/agent-panel.js`, `static/js/ide/plan-viewer.js` y las plantillas parciales del Panel Agéntico dentro del IDE: selector visual de los 4 modos (`Ask`, `Plan`, `Agent`, `Autonomous` con indicador de nivel de sandbox verificado), barra en vivo de fases (`COMPRENDER → ... → PRESENTAR`), medidor de presupuesto (iteraciones, tokens, USD), visor editable/comentable de `AgentPlan`, tarjetas plegables de herramientas en streaming, apertura con 1 clic del cambio propuesto en el **Monaco Diff Editor**, botones **Aprobar paso**, **Rechazar con comentario**, **Detener ahora** y **Restaurar hasta este Checkpoint**.
+- **Objetivo:** Ofrecer una experiencia de colaboración humano-agente transparente, ergonómica y bajo control total del desarrollador.
+- **Justificación técnica:** Reemplaza el botón manual *"Ejecutar siguiente iteración"* de la vista antigua por supervisión en tiempo real integrada al editor de código.
+- **Estado inicial:** `Por hacer`
+- **Dependencias:** `KC-05-T04`, `KC-07-T04`, `KC-07-T05`.
+- **Archivos o componentes afectados:** `static/js/ide/agent-panel.js`, `static/js/ide/plan-viewer.js`, `templates/ide/partials/_agent_panel.html`, `templates/agents/detail.html`, `tests/e2e/test_agent_ide_flow.py`.
+- **Cambios requeridos:** Cliente SSE del flujo agéntico, sincronización automática con pestañas abiertas de Monaco cuando el agente edita o revierte un archivo en disco y diálogos de confirmación para Rollback.
+- **Riesgos:** Desincronización si un archivo estaba abierto en Monaco mientras el agente aplica un parche aprobado (recargar modelo limpio en Monaco o bloquear edición simultánea si la pestaña tenía cambios sucios no guardados).
+- **Consideraciones de seguridad:** Todo texto emitido por el agente o salida de herramienta en el panel pasa por `DOMPurify` / `textContent`.
+- **Criterios de aceptación:** El usuario puede alternar modos, revisar un plan en `Plan Mode`, aprobar/rechazar pasos viendo el diff en Monaco, cancelar en vivo y revertir un checkpoint viendo el archivo restaurarse inmediatamente en el editor.
+- **Pruebas requeridas:** Test E2E completo del flujo `Plan → Agent → Diff Review → Approve → Rollback` en modo offline con `DeterministicMockAdapter`.
+- **Evidencias esperadas:** `pytest tests/e2e/test_agent_ide_flow.py` en verde.
+- **Definition of Done:** Cumple `DoD-01` a `DoD-10`.
+- **Prioridad:** `P0`
+- **Story Points:** `5` (`L`)
+- **Skills requeridas:** `UX/UI Engineer`, `Agentic AI Architect`.

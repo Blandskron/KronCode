@@ -1,0 +1,19 @@
+# ADR 0007: Arquitectura de Escritorio Nativa con pywebview, Uvicorn ASGI, platformdirs, Keyring y PyInstaller
+
+## Estado
+Aceptado (Etapa 0 — Evolución a KronCode, 2026-12-10)
+
+## Contexto
+Blandskron AI v1.0 requiere que el usuario instale Python 3.12+, abra una consola y ejecute scripts PowerShell/Bash (`setup.ps1`, `start.ps1`) basados en `manage.py runserver`. Para posicionar a **KronCode** como un entorno de desarrollo agéntico de escritorio competitivo frente a Cursor, Antigravity o LM Studio, el usuario final no debe necesitar Python preinstalado ni ejecutar comandos manuales, pero se debe preservar obligatoriamente a **Django + Django Templates + SQLite** como núcleo del sistema (`ADR-0001`).
+
+Asimismo, actualmente `requirements.txt` incluye `channels` y `daphne` sin estar configurados ni usados, mientras que `db.sqlite3` reside dentro del directorio de código (`BASE_DIR`), lo cual falla por permisos de escritura al instalar en rutas protegidas del sistema operativo.
+
+## Decisión
+1. **Desktop Shell y Servidor Local:** Construir un `Desktop Launcher` en Python (`desktop/`) que asigne un puerto libre en `127.0.0.1`, inicie programáticamente **`Uvicorn`** sirviendo la aplicación **Django ASGI**, valide su disponibilidad y abra una ventana nativa multiplataforma usando **`pywebview`** (WebView2 en Windows, WKWebView en macOS, WebKitGTK en Linux).
+2. **Eliminación de `daphne`:** Retirar `daphne` (y evitar dependencia de Redis) utilizando `Uvicorn` directamente para HTTP, SSE asíncrono y WebSockets ASGI locales (terminal PTY y eventos en tiempo real).
+3. **Separación de Datos y Secretos:** Utilizar **`platformdirs`** para ubicar `kroncode.sqlite3` (configurado en modo `WAL`), logs, índices y modelos GGUF en el directorio de datos del usuario, y **`keyring`** para almacenar `SECRET_KEY` única por instalación y credenciales/API keys en el llavero seguro del SO.
+4. **Empaquetado y Supervisión de Procesos:** Distribuir mediante **`PyInstaller` en modo `--onedir`** empaquetado en instaladores nativos (**Inno Setup `.exe`**, **`.AppImage` / `.deb`**, **`.dmg`**), garantizando cero procesos huérfanos mediante **Windows Job Objects** (`KILL_ON_JOB_CLOSE`) y grupos de procesos POSIX.
+
+## Consecuencias
+- **Positivas:** Instalación limpia de doble clic sin Python previo; instalador ~150 MB más ligero que Electron al usar el WebView nativo del SO; conservación íntegra del monolito Django y de los datos/modelos del usuario durante actualizaciones.
+- **Negativas:** Requiere mantener una matriz de compilación CI por sistema operativo (GitHub Actions en Windows, Linux y macOS) y gestionar particularidades de WebKitGTK en Linux y firma/notarización en macOS.
