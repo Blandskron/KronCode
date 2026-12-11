@@ -1,6 +1,6 @@
 {% extends 'base/base.html' %}
 
-{% block title %}Workspaces · Blandskron AI{% endblock %}
+{% block title %}Workspaces · KronCode{% endblock %}
 
 {% block topbar_title %}Workspaces{% endblock %}
 
@@ -45,7 +45,7 @@
                         Explorar
                     </a>
                     <form class="push" action="{% url 'project_delete' ws.id %}" method="post"
-                          data-confirm="Se quitará «{{ ws.name }}» de Blandskron AI. Los archivos en disco no se modifican."
+                          data-confirm="Se quitará «{{ ws.name }}» de KronCode. Los archivos en disco no se modifican."
                           data-confirm-title="Quitar workspace"
                           data-confirm-ok="Quitar">
                         {% csrf_token %}

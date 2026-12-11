@@ -1,7 +1,7 @@
 {% extends 'base/base.html' %}
 {% load static %}
 
-{% block title %}{{ thread.title }} · Blandskron AI{% endblock %}
+{% block title %}{{ thread.title }} · KronCode{% endblock %}
 
 {% block head %}
     <link rel="stylesheet" href="{% static 'css/chat.css' %}">
@@ -83,7 +83,7 @@
                     {% if msg.role != 'user' %}
                         <div class="turn__head">
                             <svg class="icon icon--sm" aria-hidden="true"><use href="#i-spark"></use></svg>
-                            <span>{% if msg.role == 'assistant' %}Blandskron{% else %}Sistema{% endif %}</span>
+                            <span>{% if msg.role == 'assistant' %}KronCode{% else %}Sistema{% endif %}</span>
                             <time class="faint" style="text-transform:none;letter-spacing:0"
                                   datetime="{{ msg.created_at|date:'c' }}"
                                   data-relative="{{ msg.created_at|date:'c' }}">{{ msg.created_at|date:"d M H:i" }}</time>

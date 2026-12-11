@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Blandskron AI — Comportamiento compartido del shell
+   KronCode — Comportamiento compartido del shell
    Sidebar, diálogos, toasts, copiado, filtros y coloreado de diffs.
    Todo es progresivo: sin JS la app sigue navegable.
    ========================================================================== */
 (function () {
   'use strict';
 
-  var SIDEBAR_KEY = 'blandskron.sidebar';
+  var SIDEBAR_KEY = 'kroncode.sidebar';
 
   /* ---------------------------------------------------------------- Sidebar */
   var app = document.getElementById('app');
@@ -40,9 +40,11 @@
   if (app) {
     var saved = 'expanded';
     try {
-      saved = localStorage.getItem(SIDEBAR_KEY) || 'expanded';
+      var current = localStorage.getItem(SIDEBAR_KEY);
+      saved = current === 'expanded' || current === 'collapsed'
+        ? current : localStorage.getItem('blandskron.sidebar');
     } catch (e) { /* sin persistencia */ }
-    app.dataset.sidebar = isCompact() ? 'closed' : saved;
+    app.dataset.sidebar = isCompact() ? 'closed' : (saved === 'collapsed' ? 'collapsed' : 'expanded');
   }
 
   /* ---------------------------------------------------------------- Diálogos */
@@ -392,12 +394,13 @@
     paintDiffs();
   });
 
-  window.Blandskron = {
+  window.KronCode = Object.assign(window.KronCode || {}, {
     toast: toast,
     copyText: copyText,
     openDialog: openDialog,
     closeDialog: closeDialog,
     paintDiffs: paintDiffs,
     relativeTime: relativeTime
-  };
+  });
+  window.Blandskron = window.KronCode;
 })();

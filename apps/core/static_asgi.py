@@ -6,6 +6,14 @@ from pathlib import Path
 from django.conf import settings
 
 
+_CONTENT_TYPES = {
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".webmanifest": "application/manifest+json",
+}
+
+
 def _open_static(relative):
     parts = relative.split("/")
     if any(not part or part.startswith(".") or "\\" in part or ":" in part for part in parts):
@@ -43,9 +51,8 @@ def serve_local_static(application):
         file, path = opened
         try:
             size = os.fstat(file.fileno()).st_size
-            if path.suffix.lower() in {".js", ".mjs"}:
-                content_type = "text/javascript; charset=utf-8"
-            else:
+            content_type = _CONTENT_TYPES.get(path.suffix.lower())
+            if content_type is None:
                 content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
             await send({
                 "type": "http.response.start", "status": 200,

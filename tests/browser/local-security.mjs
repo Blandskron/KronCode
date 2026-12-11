@@ -74,12 +74,27 @@ try {
     return evaluation.exceptionDetails ? undefined : evaluation.result.value;
   }
 
+  await command('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false });
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
   await command('Page.navigate', { url: origin + '/accounts/login/' });
   await waitFor(() => value(
     'location.pathname === "/accounts/login/" && document.readyState === "complete"'
   ), 'Login page did not load under CSP.');
   assert.equal(await value('document.documentElement.dataset.theme'), 'dark');
+  assert.equal(await value('document.title'), 'Iniciar sesión · KronCode');
+  assert.equal(await value('document.querySelector(\'link[rel="icon"]\').getAttribute("href")'), '/static/img/kroncode-icon.svg');
+  const manifest = await command('Page.getAppManifest');
+  assert.equal(manifest.url, origin + '/static/manifest.webmanifest');
+  assert.equal(JSON.parse(manifest.data).name, 'KronCode');
+  await value('localStorage.setItem("blandskron.theme", "light"); localStorage.setItem("blandskron.sidebar", "collapsed")');
+  await command('Page.reload');
+  await waitFor(() => value('document.readyState === "complete" && document.documentElement.dataset.theme === "light"'),
+    'The previous browser theme was lost.');
+  assert(await value('Array.from(document.querySelectorAll("[data-theme-color]")).every((meta) => meta.content === "#ffffff")'));
+  await value('localStorage.setItem("kroncode.theme", "dark")');
+  await command('Page.reload');
+  await waitFor(() => value('document.readyState === "complete" && document.documentElement.dataset.theme === "dark"'),
+    'The new browser key did not take precedence over the old key.');
   assert(await value(`(() => {
     const form = document.querySelector('input[name="username"]').form;
     form.elements.username.value = 'smoke-user';
@@ -88,11 +103,16 @@ try {
     return true;
   })()`));
   await waitFor(() => value('!!document.querySelector("[data-health-url]")'), 'Browser login did not reach the panel.');
+  assert(await value('window.KronCode === window.Blandskron && window.KronCode.theme === window.BlandskronTheme'));
+  assert.equal(await value('document.getElementById("app").dataset.sidebar'), 'collapsed');
+  await value('document.querySelector("[data-sidebar-toggle]").click()');
+  assert.equal(await value('localStorage.getItem("kroncode.sidebar")'), 'expanded');
 
   await value('document.querySelector(\'[data-theme-set="light"]\').click()');
   await waitFor(() => value('document.documentElement.dataset.accountTheme === "light"'),
     'The theme switch did not save the account preference.');
-  await value('localStorage.setItem("blandskron.theme", "dark")');
+  assert.equal(await value('localStorage.getItem("kroncode.theme")'), 'light');
+  await value('localStorage.setItem("kroncode.theme", "dark")');
   await command('Page.navigate', { url: origin + '/accounts/settings/' });
   await waitFor(() => value(
     'document.querySelector("#id_theme")?.value === "light" && document.documentElement.dataset.theme === "light"'
@@ -101,6 +121,12 @@ try {
   await waitFor(() => value(
     'document.documentElement.dataset.accountTheme === "system" && document.documentElement.dataset.theme === "dark"'
   ), 'The system theme did not follow the emulated color scheme.');
+  assert(await value('Array.from(document.querySelectorAll("[data-theme-color]")).every((meta) => meta.content === "#0d0d0f")'));
+  await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+  await waitFor(() => value(
+    'document.documentElement.dataset.theme === "light" && ' +
+    'Array.from(document.querySelectorAll("[data-theme-color]")).every((meta) => meta.content === "#ffffff")'
+  ), 'The browser color did not follow the live system theme change.');
 
   await command('Page.navigate', { url: origin + '/chat/1/' });
   await waitFor(() => value(
@@ -154,7 +180,7 @@ try {
     'document.querySelector(".crumbs__current")?.textContent === "deep"'
   ), 'Project breadcrumbs did not render under CSP.');
   assert(await value('Array.from(document.querySelectorAll("[data-crumbs] a")).some((link) => link.textContent === "nested")'));
-  process.stdout.write('Chrome: login, persistent theme, chat editing and deletion, Markdown and workspaces passed under CSP.\n');
+  process.stdout.write('Chrome: KronCode identity, manifest, compatible themes and sidebar, chat and workspaces passed under CSP.\n');
 } finally {
   socket?.close();
   if (browser.exitCode === null) browser.kill();

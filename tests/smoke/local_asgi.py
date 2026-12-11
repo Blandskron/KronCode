@@ -40,6 +40,14 @@ def verify_http(origin, password):
         login_page = client.get("/accounts/login/").raise_for_status()
         assert "script-src 'self'" in login_page.headers["Content-Security-Policy"]
         assert "/static/js/theme-boot.js" in login_page.text
+        assert "<title>Iniciar sesión · KronCode</title>" in login_page.text
+        manifest = client.get("/static/manifest.webmanifest").raise_for_status()
+        assert manifest.headers["content-type"] == "application/manifest+json"
+        assert manifest.json()["name"] == "KronCode"
+        icon = client.head("/static/img/kroncode-icon.svg").raise_for_status()
+        assert icon.headers["content-type"] == "image/svg+xml" and not icon.content
+        missing = client.get("/pagina-que-no-existe/")
+        assert missing.status_code == 404 and "Página no encontrada · KronCode" in missing.text
         assert client.post("/accounts/login/", headers={"Origin": "http://example.invalid"}).status_code == 403
         login = client.post("/accounts/login/", data={
             "username": "smoke-user", "password": password, "csrfmiddlewaretoken": client.cookies["csrftoken"],

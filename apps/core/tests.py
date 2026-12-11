@@ -14,14 +14,62 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.db import connections
 from django.db.backends.sqlite3.base import DatabaseWrapper
+from django.http import HttpRequest
 from django.test import Client, SimpleTestCase, TestCase, override_settings
-from django.urls import reverse
+from django.urls import path, reverse
+from django.views.defaults import server_error
 
 from .db import persistent_journal_mode
 from .middleware import guard_local_asgi
 from .paths import LocalPaths, local_paths, model_path
 from .secrets import django_secret_key
 from .static_asgi import serve_local_static
+
+
+def fail_request(request):
+    raise RuntimeError("Private diagnostic only")
+
+
+urlpatterns = [path("test-error/", fail_request)]
+
+
+@override_settings(DEBUG=False)
+class ErrorPageTests(SimpleTestCase):
+    def setUp(self):
+        self.client = Client(headers={"host": "localhost"}, raise_request_exception=False)
+
+    def test_404_uses_local_brand_and_returns_to_the_app(self):
+        response = self.client.get("/pagina-que-no-existe/")
+        self.assertContains(response, "<title>Página no encontrada · KronCode</title>", status_code=404)
+        self.assertContains(response, 'href="/">Volver al inicio', status_code=404)
+        self.assertContains(response, 'href="/static/img/kroncode-icon.svg"', status_code=404)
+        self.assertContains(response, 'href="/static/manifest.webmanifest"', status_code=404)
+        self.assertIn("script-src 'self'", response.headers["Content-Security-Policy"])
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_500_uses_brand_without_request_context_or_database(self):
+        response = self.client.get("/test-error/")
+        self.assertContains(response, "<title>Error interno · KronCode</title>", status_code=500)
+        self.assertContains(response, 'href="/">Volver al inicio', status_code=500)
+        self.assertNotContains(response, "Private diagnostic only", status_code=500)
+        self.assertIn("script-src 'self'", response.headers["Content-Security-Policy"])
+        standalone = server_error(HttpRequest())
+        self.assertEqual(standalone.content, response.content)
+
+
+class MainViewBrandTests(TestCase):
+    def test_account_and_primary_views_share_local_identity(self):
+        client = Client(headers={"host": "localhost"})
+        for name in ("login", "register"):
+            with self.subTest(view=name):
+                self.assertContains(client.get(reverse(name)), "· KronCode</title>")
+        client.force_login(get_user_model().objects.create_user(username="brand-test"))
+        for name in ("profile", "account_settings", "chat_list", "project_list", "session_list", "audit_list"):
+            with self.subTest(view=name):
+                response = client.get(reverse(name))
+                self.assertContains(response, "· KronCode</title>")
+                self.assertContains(response, 'href="/static/img/kroncode-icon.svg"')
+                self.assertContains(response, 'href="/static/manifest.webmanifest"')
 
 
 class LocalDataTests(SimpleTestCase):

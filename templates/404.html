@@ -1,0 +1,6 @@
+{% extends 'base/error.html' %}
+
+{% block account_theme %}{% if user.preferences.theme %} data-account-theme="{{ user.preferences.theme }}"{% endif %}{% endblock %}
+{% block title %}Página no encontrada{% endblock %}
+{% block heading %}Página no encontrada{% endblock %}
+{% block message %}Comprueba la dirección o vuelve al inicio para buscar otra página.{% endblock %}

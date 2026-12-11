@@ -16,7 +16,7 @@ def health_check(request):
         return JsonResponse({"detail": "Se requiere iniciar sesión."}, status=401)
     return JsonResponse({
         'status': 'ok',
-        'service': 'Blandskron AI Web',
+        'service': 'KronCode',
         'metrics': {
             'cpu_percent': psutil.cpu_percent(),
             'ram_percent': psutil.virtual_memory().percent,

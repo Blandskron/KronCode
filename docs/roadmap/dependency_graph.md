@@ -46,7 +46,7 @@ Cuando operen dos o más agentes autónomos (o desarrolladores humanos) simultá
 
 ### Ventana de paralelización A — Cierre de la Etapa 1
 
-El [backlog de Foundation](backlog.md#etapa-1--kroncode-foundation-31-sp--en-progreso) registra la disponibilidad de cada tarea. Coordina los cambios de tema y plantillas entre `KC-01-T06` y `KC-01-T07`, y la sincronización documental con el generador de `KC-01-T08`.
+El [backlog de Foundation](backlog.md#etapa-1--kroncode-foundation-31-sp--en-progreso) registra la disponibilidad de cada tarea. Con `KC-01-T06` y `KC-01-T07` terminadas, queda `KC-01-T08` para automatizar el catálogo y cerrar la etapa.
 
 ### Ventana de Paralelización B — Tras Cerrar la Etapa 1 (3 Etapas Completas en Paralelo)
 Una vez completada la **Etapa 1**, **tres flujos mayores no tienen conflicto de archivos entre sí**:

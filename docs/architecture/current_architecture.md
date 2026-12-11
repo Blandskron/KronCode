@@ -1,6 +1,6 @@
-# Arquitectura Actual Documentada — Blandskron AI (Baseline v1.0 / Ciclo 12)
+# Arquitectura actual de KronCode
 
-> **Documento:** Arquitectura operativa de Blandskron AI durante la transición a KronCode
+> **Documento:** Arquitectura operativa de KronCode durante la etapa Foundation
 > **Última actualización:** 2026-12-11 (`KC-01-T05`)
 > **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**, diferenciándolo explícitamente de las intenciones no conectadas de `ARCHITECTURE.md` inicial.
 
@@ -9,6 +9,8 @@
 ## 1. Vista General del Estado Real
 
 El sistema usa **Django 5.2 LTS**, Uvicorn en loopback y SQLite en el directorio de datos del usuario que resuelve `platformdirs`. `KRONCODE_DATA_DIR` permite elegir otra ubicación. La interfaz usa tokens CSS propios (`static/css/base.css`) y temas claro, oscuro y del sistema. Sus secciones son **Panel** (`/accounts/profile/`), **Conversaciones** (`/chat/`), **Workspaces** (`/projects/`), **Agente de código** (`/agents/`) y **Auditoría** (`/audit/`).
+
+Las pantallas de aplicación, autenticación y error comparten el isotipo, el favicon y el manifiesto locales. La página 500 se renderiza sin contexto de petición y toma el tema del navegador. En las vistas con sesión, el tema de la cuenta prevalece sobre `kroncode.theme`. El navegador conserva la lectura de `blandskron.theme` y `blandskron.sidebar` como respaldo.
 
 ```mermaid
 flowchart TD

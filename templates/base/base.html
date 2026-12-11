@@ -3,11 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <title>{% block title %}Blandskron AI{% endblock %}</title>
-
-    {# Resolver el tema antes del primer pintado evita el destello de color. #}
-    <script src="{% static 'js/theme-boot.js' %}"></script>
+    <title>{% block title %}KronCode{% endblock %}</title>
+    {% include 'base/_brand_head.html' %}
 
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/code-theme.css' %}">
@@ -23,10 +20,7 @@
     <aside class="sidebar" aria-label="Navegación principal">
         <div class="sidebar__head">
             <a class="brand" href="{% url 'profile' %}">
-                <span class="brand__mark" aria-hidden="true">
-                    <svg class="icon"><use href="#i-spark"></use></svg>
-                </span>
-                <span>Blandskron AI</span>
+                {% include 'base/_brand.html' %}
             </a>
             <button type="button" class="icon-btn" data-sidebar-toggle
                     aria-expanded="true" aria-label="Ocultar panel lateral">

@@ -55,5 +55,5 @@ def project_delete(request, pk):
     workspace = get_object_or_404(Workspace, pk=pk, user=request.user)
     if request.method == 'POST':
         workspace.delete()
-        messages.success(request, 'Workspace eliminado de Blandskron.')
+        messages.success(request, 'Workspace eliminado de KronCode.')
     return redirect('project_list')

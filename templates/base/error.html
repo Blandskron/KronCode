@@ -1,0 +1,23 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es"{% block account_theme %}{% endblock %}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} · KronCode</title>
+    {% include 'base/_brand_head.html' %}
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+</head>
+<body>
+<main class="auth">
+    <div class="auth__panel">
+        <div class="auth__brand">{% include 'base/_brand.html' %}</div>
+        <section class="card" aria-labelledby="error-title">
+            <h1 id="error-title" class="auth__title">{% block heading %}{% endblock %}</h1>
+            <p class="auth__sub">{% block message %}{% endblock %}</p>
+            <a class="btn btn--primary" href="/">Volver al inicio</a>
+        </section>
+    </div>
+</main>
+<script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

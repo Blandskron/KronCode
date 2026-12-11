@@ -4,7 +4,7 @@
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
 > **Fecha de consolidación:** 2026-12-10
 > **Etapa Actual:** **Etapa 1 — KronCode Foundation (`En progreso`)**. La Etapa 0 — Discovery & Architecture está `Terminada`.
-> **Siguiente tarea ejecutable:** **`KC-01-T07`** (*Identidad visual de KronCode y páginas de error*, ver [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md))
+> **Siguiente tarea ejecutable:** **`KC-01-T08`** (*Generador del catálogo de activos y verificación AST de `shell=True`*, ver [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md))
 > **Registro histórico:** [Roadmap inicial de Blandskron AI (ciclos 0–11)](legacy_roadmap_v1.md) y [trazabilidad de los sprints posteriores](../discovery/gap_analysis.md).
 
 ---

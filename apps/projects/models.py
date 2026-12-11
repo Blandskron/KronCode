@@ -17,7 +17,7 @@ class Workspace(models.Model):
         except FileSystemException as exc:
             raise ValidationError({'root_path': str(exc)}) from exc
         if not os.access(path, os.R_OK):
-            raise ValidationError({'root_path': 'Blandskron AI no tiene permisos de lectura para esta ruta.'})
+            raise ValidationError({'root_path': 'KronCode no tiene permisos de lectura para esta ruta.'})
         self.root_path = str(path)
 
     def save(self, *args, **kwargs):

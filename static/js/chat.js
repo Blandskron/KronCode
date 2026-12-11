@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Blandskron AI — Superficie conversacional
+   KronCode — Superficie conversacional
    Render de Markdown, streaming SSE, autocrecimiento del composer y
    herramientas por mensaje. Degrada a texto plano si no se puede sanear.
    ========================================================================== */
@@ -173,7 +173,7 @@
       head.className = 'turn__head';
       head.innerHTML =
         '<svg class="icon icon--sm" aria-hidden="true"><use href="#i-spark"></use></svg>' +
-        '<span>Blandskron</span>';
+        '<span>KronCode</span>';
       article.appendChild(head);
     }
 
@@ -237,7 +237,7 @@
       if (field.value === field.defaultValue) field.value = title;
       field.defaultValue = title;
     }
-    document.title = title + ' · Blandskron AI';
+    document.title = title + ' · KronCode';
   }
 
   function enableMessageDeletion(turn, messageId) {
@@ -393,7 +393,7 @@
     var btn = e.target.closest('[data-copy-turn]');
     if (!btn) return;
     var body = btn.closest('.turn').querySelector('.turn__body');
-    window.Blandskron.copyText(body.dataset.md || body.innerText, btn);
+    window.KronCode.copyText(body.dataset.md || body.innerText, btn);
   });
 
   /* Enfocar el composer desde cualquier parte con "/" */

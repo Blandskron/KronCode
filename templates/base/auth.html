@@ -3,10 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <title>{% block title %}Blandskron AI{% endblock %}</title>
-
-    <script src="{% static 'js/theme-boot.js' %}"></script>
+    <title>{% block title %}KronCode{% endblock %}</title>
+    {% include 'base/_brand_head.html' %}
 
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
 </head>
@@ -18,11 +16,9 @@
 <main class="auth">
     <div class="auth__panel">
         <div class="auth__brand">
-            <span class="brand__mark" aria-hidden="true">
-                <svg class="icon"><use href="#i-spark"></use></svg>
-            </span>
-            <span>Blandskron AI</span>
+            {% include 'base/_brand.html' %}
         </div>
+        <p class="muted center mb-4" lang="en">Your Code. Your Models. Your Agents.</p>
 
         <div class="card">
             {% block content %}{% endblock %}

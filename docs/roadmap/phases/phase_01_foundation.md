@@ -2,7 +2,7 @@
 
 > **Estado de la Etapa:** `En progreso` (`31 SP` · 8 tareas · Hito objetivo: `v0.2.0-proto`)
 > **Objetivo de la Etapa:** Cerrar todas las vulnerabilidades críticas heredadas (`shell=True`, escape por symlinks, XSS, CDN online, `admin/admin`), actualizar la base tecnológica a **Django 5.2 LTS + Uvicorn ASGI + SQLite WAL + `platformdirs`**, realizar el rebranding integral a **KronCode** y dejar automatizado el catálogo de activos.
-> **Siguiente tarea ejecutable:** **`KC-01-T07`**
+> **Siguiente tarea ejecutable:** **`KC-01-T08`**
 
 ---
 
@@ -174,11 +174,11 @@
 
 #### `KC-01-T07` — Rebranding integral de interfaz, plantillas `404`/`500` e identidad SVG a KronCode
 - **Identificador único:** `KC-01-T07`
-- **Título:** Rebranding integral de interfaz, plantillas `404`/`504`/`500` e identidad SVG a KronCode
+- **Título:** Rebranding integral de interfaz, plantillas `404`/`500` e identidad SVG a KronCode
 - **Descripción:** Actualizar de manera coherente la identidad visual del producto desde *Blandskron AI* hacia **KronCode** (*Your Code. Your Models. Your Agents.*), respetando y manteniendo intacto el sistema de diseño de tokens BLANDSKRON (`static/css/base.css`); incorporar isotipo/favicon SVG local, `manifest.webmanifest`, `meta[name=theme-color]` para claro/oscuro (Sprint 17.8), páginas `templates/404.html` y `templates/500.html` con el shell del producto (Sprint 17.7) y migración compatible de claves `localStorage` (`kroncode.theme` con lectura de respaldo `blandskron.theme`).
 - **Objetivo:** Establecer la identidad oficial de **KronCode** sin regresiones visuales ni pérdida de preferencias previas.
 - **Justificación técnica:** Unificar marca, títulos, namespace JS (`window.KronCode` con alias retrocompatible `window.Blandskron`) y páginas de error para modo `DEBUG=False`.
-- **Estado inicial:** `Por hacer`
+- **Estado actual:** `Terminado`
 - **Dependencias:** `KC-01-T03`.
 - **Archivos o componentes afectados:** `templates/base/base.html`, `templates/base/auth.html`, `templates/404.html`, `templates/500.html`, `templates/*/*.html`, `static/img/kroncode-icon.svg`, `static/manifest.webmanifest`, `static/js/theme.js`, `static/js/app.js`, `static/js/chat.js`, `README.md`.
 - **Cambios requeridos:** Actualización de marca, títulos, cabeceras, favicon SVG local, plantillas de error y alias JS retrocompatible.
@@ -187,6 +187,10 @@
 - **Criterios de aceptación:** Todas las pantallas, pestañas, favicon y páginas `404`/`500` muestran identidad **KronCode** coherente en modo claro y oscuro sin recursos externos.
 - **Pruebas requeridas:** Tests de renderizado de vistas principales y páginas `404`/`500` con `DEBUG=False`.
 - **Evidencias esperadas:** Tests de plantillas en verde.
+- **Evidencia del 2026-12-11:**
+  - `python manage.py test --verbosity 1` encontró 72 pruebas. Pasaron 70 y se omitieron dos pruebas de enlaces del sistema de archivos por permisos de Windows. La suite comprobó los estados HTTP 404 y 500 con `DEBUG=False`, el renderizado del 500 sin contexto ni consultas y la identidad de las vistas principales.
+  - `python tests/smoke/local_asgi.py --journal-mode wal --chrome <ejecutable>` verificó el SVG y el manifiesto por ASGI, la respuesta 404, los alias JavaScript, la recuperación de preferencias anteriores y la actualización del color del navegador bajo CSP.
+  - `node tests/browser/chat-rendering.mjs <ejecutable>` verificó el renderizado SSE, Markdown y el modo de texto plano.
 - **Definition of Done:** Cumple `DoD-01` a `DoD-10`.
 - **Prioridad:** `P1`
 - **Story Points:** `5` (`L`)

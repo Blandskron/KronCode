@@ -3,7 +3,7 @@
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery",
   "current_phase": "Etapa 1 — KronCode Foundation (En progreso)",
-  "next_executable_task": "KC-01-T07",
+  "next_executable_task": "KC-01-T08",
   "last_updated": "2026-12-11",
   "assets": {
     "apps": [
@@ -85,6 +85,10 @@
       { "id": "ThreadSettingsForm", "path": "apps/chat/forms.py" },
       { "id": "WorkspaceForm", "path": "apps/projects/forms.py" }
     ],
+    "branding": [
+      { "id": "kroncode_icon", "path": "static/img/kroncode-icon.svg" },
+      { "id": "web_manifest", "path": "static/manifest.webmanifest" }
+    ],
     "scripts": [
       "static/js/theme-boot.js",
       "static/js/theme.js",
@@ -95,6 +99,11 @@
     "templates": [
       "templates/base/base.html",
       "templates/base/auth.html",
+      "templates/base/_brand.html",
+      "templates/base/_brand_head.html",
+      "templates/base/error.html",
+      "templates/404.html",
+      "templates/500.html",
       "templates/base/_icons.html",
       "templates/base/_theme_switch.html",
       "templates/accounts/login.html",
@@ -130,7 +139,7 @@
       { "path": "apps/agents/tests.py", "effective_test_count": 8 },
       { "path": "apps/audit/tests.py", "effective_test_count": 11 },
       { "path": "apps/chat/tests.py", "effective_test_count": 15 },
-      { "path": "apps/core/tests.py", "effective_test_count": 15 },
+      { "path": "apps/core/tests.py", "effective_test_count": 18 },
       { "path": "apps/projects/tests.py", "effective_test_count": 8 },
       { "path": "apps/tools/tests.py", "effective_test_count": 8 },
       { "path": "tests/browser/chat-rendering.mjs", "effective_test_count": 2 },
