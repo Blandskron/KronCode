@@ -111,7 +111,7 @@
 }
 .prose a { text-decoration: underline; text-underline-offset: 2px; }
 .prose hr { margin: var(--s-6) 0; }
-.prose img { border-radius: var(--r-md); margin-bottom: var(--s-4); }
+.prose--plain { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .prose pre {
   margin: 0 0 var(--s-4);

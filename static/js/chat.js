@@ -1,7 +1,7 @@
 /* ==========================================================================
    Blandskron AI — Superficie conversacional
    Render de Markdown, streaming SSE, autocrecimiento del composer y
-   herramientas por mensaje. Degrada a texto plano si marked no está presente.
+   herramientas por mensaje. Degrada a texto plano si no se puede sanear.
    ========================================================================== */
 (function () {
   'use strict';
@@ -26,42 +26,64 @@
     return m ? decodeURIComponent(m[1]) : '';
   }
 
-  function escapeHtml(s) {
-    var div = document.createElement('div');
-    div.textContent = s;
-    return div.innerHTML;
-  }
+  var markdownTags = [
+    'a', 'blockquote', 'br', 'code', 'del', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr',
+    'input', 'li', 'ol', 'p', 'pre', 's', 'strong', 'table', 'tbody', 'td', 'th', 'thead', 'tr', 'ul'
+  ];
 
-  var hasMarked = function () {
-    return typeof window.marked !== 'undefined';
-  };
-
-  /* Respaldo mínimo si la librería de Markdown no está disponible: se respeta
-     el texto tal cual, con bloques de código en <pre>. Nunca se inyecta HTML. */
-  function plainRender(md) {
-    var out = '';
-    var parts = String(md).split(/```/);
-    for (var i = 0; i < parts.length; i++) {
-      if (i % 2 === 1) {
-        var body = parts[i].replace(/^[^\n]*\n/, '');
-        out += '<pre><code>' + escapeHtml(body) + '</code></pre>';
-      } else if (parts[i].trim()) {
-        out +=
-          '<p>' +
-          escapeHtml(parts[i]).replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>') +
-          '</p>';
-      }
+  function sanitizeHtml(dirty, tags, attributes) {
+    var purifier = window.DOMPurify;
+    if (!purifier || !purifier.isSupported || typeof purifier.sanitize !== 'function') return null;
+    try {
+      var fragment = purifier.sanitize(dirty, {
+        ALLOWED_TAGS: tags,
+        ALLOWED_ATTR: attributes,
+        ALLOW_DATA_ATTR: false,
+        ALLOW_ARIA_ATTR: false,
+        RETURN_DOM_FRAGMENT: true
+      });
+      return fragment instanceof DocumentFragment ? fragment : null;
+    } catch (e) {
+      return null;
     }
-    return out;
   }
 
   function renderMarkdown(md) {
-    if (!hasMarked()) return plainRender(md);
+    if (!window.marked || typeof window.marked.parse !== 'function') return null;
+    var dirty;
     try {
-      return window.marked.parse(String(md));
+      dirty = window.marked.parse(md, { breaks: true, gfm: true, async: false });
     } catch (e) {
-      return plainRender(md);
+      return null;
     }
+    var fragment = sanitizeHtml(dirty, markdownTags, [
+      'href', 'title', 'class', 'start', 'align', 'type', 'checked', 'disabled'
+    ]);
+    if (!fragment) return null;
+
+    fragment.querySelectorAll('[class]').forEach(function (element) {
+      var languages = element.matches('code')
+        ? Array.from(element.classList).filter(function (name) { return /^language-[\w+#.-]+$/i.test(name); })
+        : [];
+      if (languages.length) {
+        element.className = languages.join(' ');
+      } else {
+        element.removeAttribute('class');
+      }
+    });
+    fragment.querySelectorAll('input').forEach(function (input) {
+      if (input.type !== 'checkbox' || !input.disabled) input.remove();
+    });
+    fragment.querySelectorAll('a[href]').forEach(function (link) {
+      try {
+        var protocol = new URL(link.getAttribute('href'), document.baseURI).protocol;
+        if (protocol === 'http:' || protocol === 'https:' || protocol === 'mailto:') return;
+      } catch (e) {
+        // Invalid destinations become plain labels.
+      }
+      link.removeAttribute('href');
+    });
+    return fragment;
   }
 
   /* --------------------------------------------------- Chrome de los bloques */
@@ -77,16 +99,15 @@
 
       if (window.hljs) {
         try {
-          if (lang && window.hljs.getLanguage(lang)) {
-            code.innerHTML = window.hljs.highlight(code.textContent, {
-              language: lang
-            }).value;
-          } else {
-            var auto = window.hljs.highlightAuto(code.textContent);
-            code.innerHTML = auto.value;
-            lang = lang || auto.language || '';
+          var result = lang && window.hljs.getLanguage(lang)
+            ? window.hljs.highlight(code.textContent, { language: lang })
+            : window.hljs.highlightAuto(code.textContent);
+          var highlighted = sanitizeHtml(result.value, ['span'], ['class']);
+          if (highlighted) {
+            code.replaceChildren(highlighted);
+            code.classList.add('hljs');
+            lang = lang || result.language || '';
           }
-          code.classList.add('hljs');
         } catch (e) {
           /* sin resaltado: el texto sigue legible */
         }
@@ -97,12 +118,13 @@
       var head = document.createElement('div');
       head.className = 'code-block__head';
       head.innerHTML =
-        '<span>' + escapeHtml(lang || 'texto') + '</span>' +
+        '<span></span>' +
         '<div class="code-block__head-actions">' +
         '<button type="button" class="icon-btn" data-copy="closest-pre" ' +
         'aria-label="Copiar código" title="Copiar código">' +
         '<svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"></use></svg>' +
         '</button></div>';
+      head.firstElementChild.textContent = lang || 'texto';
 
       pre.replaceWith(wrap);
       wrap.appendChild(head);
@@ -110,9 +132,23 @@
     });
   }
 
-  function paint(el, md) {
-    el.innerHTML = renderMarkdown(md);
-    decorateCode(el);
+  function paint(el, md, streaming) {
+    var text = String(md);
+    var fragment = renderMarkdown(text);
+    el.classList.toggle('prose--plain', fragment === null);
+    if (fragment) {
+      el.replaceChildren(fragment);
+    } else {
+      el.textContent = text;
+    }
+    if (streaming) {
+      var caret = document.createElement('span');
+      caret.className = 'caret';
+      caret.setAttribute('aria-hidden', 'true');
+      el.appendChild(caret);
+    } else if (fragment) {
+      decorateCode(el);
+    }
   }
 
   /* ------------------------------------------------------------- Scrolling */
@@ -263,8 +299,7 @@
               if (payload.token) {
                 var stick = nearBottom();
                 answer += payload.token;
-                asst.body.innerHTML = renderMarkdown(answer) +
-                  '<span class="caret" aria-hidden="true"></span>';
+                paint(asst.body, answer, true);
                 if (stick) toBottom(false);
               }
               if (payload.done) {
@@ -363,10 +398,6 @@
     autogrow();
     setStreaming(false);
     sendBtn.disabled = true;
-  }
-
-  if (hasMarked() && window.marked.setOptions) {
-    window.marked.setOptions({ breaks: true, gfm: true });
   }
 
   boot();

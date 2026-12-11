@@ -1,6 +1,6 @@
 # Desarrollo (DEVELOPMENT.md)
 
-Este documento guía la configuración del entorno de desarrollo de Blandskron AI.
+Este documento guía la configuración del entorno de desarrollo local de KronCode.
 
 ## Prerrequisitos
 - Python 3.12+
@@ -9,8 +9,8 @@ Este documento guía la configuración del entorno de desarrollo de Blandskron A
 ## Instalación del Entorno
 1. Clona el repositorio:
    ```bash
-   git clone https://github.com/tu-usuario/blandskron-ai.git
-   cd blandskron-ai
+   git clone https://github.com/Blandskron/KronCode.git
+   cd KronCode
    ```
 2. Crea el entorno virtual:
    ```bash
@@ -20,34 +20,38 @@ Este documento guía la configuración del entorno de desarrollo de Blandskron A
    # Mac/Linux:
    source venv/bin/activate
    ```
-3. Instala las dependencias (por definir, pero usarán `requirements.lock`):
+3. Instala las dependencias.
    ```bash
    pip install -r requirements.txt
    ```
-4. Inicia las bases de datos locales:
+4. Prepara los directorios de usuario, migra la base y recopila los estáticos.
    ```bash
-   python manage.py migrate
+   python manage.py prepare_local_data
+   python manage.py migrate --noinput
+   python manage.py collectstatic --noinput
    ```
 
 ## Ejecución del Entorno Local
-Deberás levantar dos procesos en dos terminales separadas.
-**Terminal 1 (Servidor Web):**
+Ejecuta Uvicorn desde el directorio de `manage.py`. Con `DJANGO_DEBUG=False`, el servidor ASGI entrega los archivos recopilados en `STATIC_ROOT`.
+
 ```bash
-python manage.py runserver
+python -m uvicorn config.asgi:application --host 127.0.0.1
 ```
 
-**Terminal 2 (AI Task Worker):**
-```bash
-python manage.py run_ai_worker
-```
+`start.ps1` y `start.sh` preparan los directorios, actualizan la base y los estáticos, e inician Uvicorn y el worker. Abre `http://127.0.0.1:8000` para entrar en la aplicación.
 
-*(Nota: En el Sprint 1.1 se proveerán scripts como `start.ps1` para unificar esto localmente).*
+### Datos locales
+
+KronCode usa `platformdirs` para ubicar `kroncode.sqlite3`, los modelos y los logs en los directorios del usuario. `KRONCODE_DATA_DIR` permite configurar otra carpeta de datos. `LLM_MODEL_PATH` selecciona un archivo GGUF concreto.
+
+Las conexiones a bases persistentes usan WAL con SQLite 3.51.3 o posterior, o con los parches de las ramas 3.44 y 3.50. Las versiones afectadas por el fallo de reinicio de WAL conservan el journal de reversión. [Documentación de SQLite](https://sqlite.org/wal.html#the_wal_reset_bug)
+
+Cuando se usa la ubicación predeterminada y todavía no existe `kroncode.sqlite3`, `prepare_local_data` adopta la antigua `db.sqlite3` del proyecto mediante el respaldo de SQLite. La base original se conserva. Con una carpeta personalizada, ejecuta `python manage.py prepare_local_data --import-legacy` antes de migrar para adoptar explícitamente la base anterior.
 
 ## Ejecución de Pruebas
 ```bash
-pytest
-```
-o
-```bash
 python manage.py test
+python tests/smoke/local_asgi.py
 ```
+
+La prueba de arranque usa una base temporal, un backend simulado y un puerto local efímero.

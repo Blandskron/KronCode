@@ -1,4 +1,6 @@
 import json
+from asgiref.sync import sync_to_async
+from django.core.handlers.asgi import ASGIRequest
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import StreamingHttpResponse, JsonResponse
 from django.contrib.auth.decorators import login_required
@@ -69,7 +71,7 @@ def chat_stream(request, thread_id):
     # El formateo lo hace el backend con la plantilla de chat del modelo: armar
     # aquí un transcript de texto plano hacía que el modelo completase el guion
     # en lugar de responder, inventando turnos de usuario que nadie escribió.
-    history_msgs = thread.messages.all().order_by('-created_at')[:10]
+    history_msgs = thread.messages.order_by('-created_at', '-pk')[:10]
 
     system_instruction = thread.system_prompt if thread.system_prompt else "Eres un asistente útil. Responde en español."
     turns = [{'role': 'system', 'content': system_instruction}]
@@ -94,6 +96,16 @@ def chat_stream(request, thread_id):
         ChatMessage.objects.create(thread=thread, role='assistant', content=full_response)
         yield f"data: {json.dumps({'done': True})}\n\n"
 
-    response = StreamingHttpResponse(event_stream(), content_type='text/event-stream')
+    async def async_event_stream():
+        frames = event_stream()
+        next_frame = sync_to_async(next)
+        try:
+            while (frame := await next_frame(frames, None)) is not None:
+                yield frame
+        finally:
+            await sync_to_async(frames.close)()
+
+    stream = async_event_stream() if isinstance(request, ASGIRequest) else event_stream()
+    response = StreamingHttpResponse(stream, content_type='text/event-stream')
     response['Cache-Control'] = 'no-cache'
     return response

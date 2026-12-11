@@ -30,7 +30,12 @@ if (!(Test-Path ".env")) {
 }
 
 Write-Host "Ejecutando migraciones de base de datos..."
+.\venv\Scripts\python.exe manage.py prepare_local_data
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 .\venv\Scripts\python.exe manage.py migrate
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+.\venv\Scripts\python.exe manage.py collectstatic --noinput
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "Creando usuario administrador por defecto (admin/admin)..."
 $env:DJANGO_SUPERUSER_PASSWORD="admin"

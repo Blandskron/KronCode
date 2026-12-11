@@ -1,0 +1,47 @@
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from platformdirs import PlatformDirs
+
+
+@dataclass(frozen=True)
+class LocalPaths:
+    data: Path
+    logs: Path
+
+    @property
+    def database(self) -> Path:
+        return self.data / "kroncode.sqlite3"
+
+    @property
+    def models(self) -> Path:
+        return self.data / "models"
+
+    @property
+    def static(self) -> Path:
+        return self.data / "static"
+
+    def prepare(self) -> None:
+        for directory in (self.data, self.logs, self.models, self.static):
+            directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+
+def local_paths() -> LocalPaths:
+    override = os.environ.get("KRONCODE_DATA_DIR")
+    if override:
+        data = Path(override).expanduser().resolve()
+        return LocalPaths(data=data, logs=data / "logs")
+    directories = PlatformDirs(appname="KronCode", appauthor="Blandskron")
+    return LocalPaths(data=directories.user_data_path, logs=directories.user_log_path)
+
+
+def model_path(paths: LocalPaths, base_dir: Path) -> Path:
+    configured = os.environ.get("LLM_MODEL_PATH")
+    if configured:
+        return Path(configured).expanduser()
+    preferred = paths.models / "model.gguf"
+    legacy = base_dir / "models" / "model.gguf"
+    if not os.environ.get("KRONCODE_DATA_DIR") and not preferred.exists() and legacy.is_file():
+        return legacy
+    return preferred

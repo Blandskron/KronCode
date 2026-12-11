@@ -1,14 +1,36 @@
 import json
+from hashlib import sha256
+from html.parser import HTMLParser
+from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.contrib.staticfiles import finders
+from django.test import SimpleTestCase, TestCase
+from django.templatetags.static import static
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.inference.contracts import ChatRequest, GenerationResult, HealthResult
 from apps.inference.backends.base import InferenceBackend
 
 from .models import ChatMessage, ChatThread
+
+
+class VendorIntegrityTests(SimpleTestCase):
+    def test_local_vendor_assets_match_manifest(self):
+        manifest = Path(finders.find('vendor/manifest.json'))
+        vendors = json.loads(manifest.read_text(encoding='utf-8'))['libraries']
+        self.assertEqual({entry['name'] for entry in vendors}, {'DOMPurify', 'marked', 'highlight.js'})
+        for entry in vendors:
+            files = entry['files']
+            self.assertEqual(len(files), 2)
+            self.assertTrue(any(path.endswith('/LICENSE') for path in files))
+            for name, checksum in files.items():
+                with self.subTest(name=name):
+                    path = Path(finders.find(f'vendor/{name}'))
+                    self.assertEqual(sha256(path.read_bytes()).hexdigest(), checksum)
 
 
 class RecordingBackend(InferenceBackend):
@@ -72,6 +94,53 @@ class ChatPromptFormatTests(TestCase):
             body = b''.join(response.streaming_content).decode('utf-8')
         return response, body
 
+    def test_chat_renders_local_scripts_in_dependency_order(self):
+        response = self.client.get(reverse('chat_room', args=[self.thread.id]))
+        rendered = response.content.decode()
+        paths = [
+            'vendor/dompurify/purify.min.js',
+            'vendor/marked/marked.umd.js',
+            'vendor/highlightjs/highlight.min.js',
+            'js/chat.js',
+        ]
+        positions = [rendered.index(f'src="{static(path)}" defer') for path in paths]
+        self.assertEqual(positions, sorted(positions))
+        external_sources = []
+
+        class ScriptParser(HTMLParser):
+            def handle_starttag(self, tag, attrs):
+                source = dict(attrs).get('src')
+                if tag == 'script' and source:
+                    url = urlsplit(source)
+                    if url.scheme or url.netloc:
+                        external_sources.append(source)
+
+        parser = ScriptParser()
+        parser.feed(rendered)
+        self.assertEqual(external_sources, [])
+
+    def test_stored_markdown_is_escaped_in_the_initial_document(self):
+        content = '<strong title="nota">Texto</strong>'
+        ChatMessage.objects.create(thread=self.thread, role='assistant', content=content)
+        response = self.client.get(reverse('chat_room', args=[self.thread.id]))
+        self.assertContains(response, 'data-md="&lt;strong title=&quot;nota&quot;&gt;Texto&lt;/strong&gt;"')
+        self.assertNotContains(response, content)
+
+    async def test_asgi_chat_sends_async_sse_frames(self):
+        await self.async_client.aforce_login(self.user)
+        with patch('apps.chat.views.registry') as registry:
+            registry.get_backend.return_value = RecordingBackend
+            response = await self.async_client.post(
+                reverse('chat_stream', args=[self.thread.id]),
+                data=json.dumps({'message': 'hola'}),
+                content_type='application/json',
+            )
+            self.assertTrue(response.is_async)
+            frames = [frame async for frame in response.streaming_content]
+        self.assertEqual(len(frames), 4)
+        self.assertIn(b'"token": "Hola, "', frames[0])
+        self.assertIn(b'"done": true', frames[-1])
+
     def test_el_backend_recibe_turnos_con_rol_y_no_un_transcript(self):
         self._stream('hola')
 
@@ -101,10 +170,10 @@ class ChatPromptFormatTests(TestCase):
         self.assertEqual(first.content, 'Responde siempre en gallego.')
 
     def test_el_historial_se_envia_en_orden_cronologico(self):
-        ChatMessage.objects.create(thread=self.thread, role='user', content='primero')
-        ChatMessage.objects.create(thread=self.thread, role='assistant', content='segundo')
-
-        self._stream('tercero')
+        with patch('django.utils.timezone.now', return_value=timezone.now()):
+            ChatMessage.objects.create(thread=self.thread, role='user', content='primero')
+            ChatMessage.objects.create(thread=self.thread, role='assistant', content='segundo')
+            self._stream('tercero')
 
         turns = RecordingBackend.last_request.messages
         self.assertEqual(

@@ -1,0 +1,37 @@
+{
+  "libraries": [
+    {
+      "name": "DOMPurify",
+      "package": "dompurify",
+      "version": "3.5.1",
+      "license": "MPL-2.0 OR Apache-2.0",
+      "archive_integrity": "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==",
+      "files": {
+        "dompurify/purify.min.js": "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64",
+        "dompurify/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    },
+    {
+      "name": "marked",
+      "package": "marked",
+      "version": "18.4.1",
+      "license": "MIT",
+      "archive_integrity": "sha512-t0LCLuEv9HH38OZDnLhwUQZ/bwCeg0tK8eY3ssZHKEtiYW0nS5CKWqwETSt/pP6OC46Zwa26S1m5bwbjKTJgPA==",
+      "files": {
+        "marked/marked.umd.js": "37cbf86d5a315ddec5bfdbe48e4faa381d58f15bd1fc8d2b304d7dd72adff6bb",
+        "marked/LICENSE": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c"
+      }
+    },
+    {
+      "name": "highlight.js",
+      "package": "@highlightjs/cdn-assets",
+      "version": "11.12.0",
+      "license": "BSD-3-Clause",
+      "archive_integrity": "sha512-KvOKXODaiFmId9xaq3xc5xCL66wVLUuOngDbO9B/kewbFTqdGbn2nJxNhN3H5R1cgDTVj6R8vH0zgiNDEGjpDw==",
+      "files": {
+        "highlightjs/highlight.min.js": "8ab71eb09c51f501e5e25157d9cff100e46cc29bcbfc744d0b746d451fca7f53",
+        "highlightjs/LICENSE": "6c081431591d9df696c82dc598fe1423765b8a299b200ed00b281afd0f64c490"
+      }
+    }
+  ]
+}

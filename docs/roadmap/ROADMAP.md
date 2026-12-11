@@ -3,8 +3,8 @@
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
 > **Fecha de consolidación:** 2026-12-10
-> **Etapa Actual:** **Etapa 0 — Discovery & Architecture (`Terminado`)** → **Siguiente Etapa Activa: Etapa 1 — KronCode Foundation (`Por hacer`)**
-> **Primera Tarea Ejecutable:** **`KC-01-T01`** (*Eliminar `shell=True` e implementar `CanonicalPathGuard` anti-symlinks*, ver [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md))
+> **Etapa Actual:** **Etapa 1 — KronCode Foundation (`En progreso`)**. La Etapa 0 — Discovery & Architecture está `Terminada`.
+> **Siguiente tarea ejecutable:** **`KC-01-T05`** (*Saneamiento de seguridad base, CSP estricta y salud protegida*, ver [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md))
 > **Registro histórico conservado:** El roadmap inicial de Blandskron AI v1.0 (Ciclos 0–11) se conserva intacto en [`legacy_roadmap_v1.md`](legacy_roadmap_v1.md). *(Nota para sistemas de archivos insensibles a mayúsculas como NTFS/APFS: `docs/roadmap/ROADMAP.md` y `docs/roadmap/roadmap.md` resuelven a este mismo archivo maestro).*
 
 ---
@@ -31,7 +31,7 @@ El orden de las etapas se ha ajustado tras los hallazgos de la auditoría del re
 | Etapa | Nombre | Hito de Versión Asociado | Entregable Funcional Verificable al Cerrar la Etapa | Tareas | Story Points | Estado |
 |---|---|---|---|:---:|---:|---|
 | **Etapa 0** | **Discovery & Architecture** | Baseline Plan | Auditoría 100 % verificada, benchmark 15 herramientas, threat model 20 vectores, arquitectura objetivo, 6 nuevos ADRs y roadmap ejecutable. | 4 | 16 | **Terminado** |
-| **Etapa 1** | **KronCode Foundation** | `v0.2.0-proto` (Prototipo Técnico) | Remediación RCE (`shell=False`), guardián anti-symlinks, `DOMPurify` + assets offline, Django 5.2 LTS, SQLite WAL, `platformdirs`, rebranding a KronCode y vista de auditoría. | 8 | 31 | **Por hacer** *(Siguiente)* |
+| **Etapa 1** | **KronCode Foundation** | `v0.2.0-proto` (Prototipo Técnico) | Remediación RCE (`shell=False`), guardián anti-symlinks, `DOMPurify` + assets offline, Django 5.2 LTS, SQLite WAL, `platformdirs`, rebranding a KronCode y vista de auditoría. | 8 | 31 | **En progreso** |
 | **Etapa 2** | **Desktop Foundation** | `v0.3.0-alpha.1` | `Desktop Launcher` Python, ventana nativa `pywebview`, `Uvicorn` loopback dinámico, `keyring`, supervisión sin huérfanos (Job Objects/PGID) y primer build `PyInstaller --onedir` + instaladores iniciales. | 7 | 29 | Por hacer |
 | **Etapa 3** | **Universal Inference Engine** | `v0.3.0-alpha.2` | `InferenceGateway` BYOM/BYOK/BYOE: `llama-server` supervisado, `llama-cpp-python`, Ollama, LM Studio, OpenAI, Anthropic, Gemini, Groq, DeepSeek, OpenRouter, Azure, Custom (`httpx`), métricas SSE, tool-calling adaptativo y cancelación real. | 6 | 34 | Por hacer |
 | **Etapa 4** | **Model & Hardware Manager** | `v0.4.0-alpha.3` | Inspector binario GGUF (anti-SSTI Jinja + multi-shard), buscador/descargador Hugging Face pausable con SHA-256, `HardwareManager` (CPU/CUDA/ROCm/Vulkan/Metal), auto-tuning anti-OOM con fallback a CPU, hot-swap y micro-benchmark. | 6 | 31 | Por hacer |
@@ -83,7 +83,7 @@ El orden de las etapas se ha ajustado tras los hallazgos de la auditoría del re
 - [`docs/roadmap/backlog.md`](backlog.md) — Backlog maestro priorizado con las 81 tareas, Story Points, prioridades y estados.
 - **Especificaciones ejecutables por etapa (con los 18 campos obligatorios por tarea):**
   - [`phases/phase_00_discovery.md`](phases/phase_00_discovery.md) — Etapa 0: Discovery & Architecture (`Terminado`).
-  - [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md) — Etapa 1: KronCode Foundation *(Incluye la primera tarea ejecutable `KC-01-T01`)*.
+  - [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md) — Etapa 1: KronCode Foundation.
   - [`phases/phase_02_desktop.md`](phases/phase_02_desktop.md) — Etapa 2: Desktop Foundation.
   - [`phases/phase_03_inference.md`](phases/phase_03_inference.md) — Etapa 3: Universal Inference Engine.
   - [`phases/phase_04_models_hardware.md`](phases/phase_04_models_hardware.md) — Etapa 4: Model & Hardware Manager.

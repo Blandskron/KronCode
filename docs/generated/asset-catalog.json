@@ -2,14 +2,14 @@
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery",
-  "current_phase": "Etapa 0 — Discovery & Architecture (Terminado)",
-  "next_executable_task": "KC-01-T01",
-  "last_updated": "2026-12-10",
+  "current_phase": "Etapa 1 — KronCode Foundation (En progreso)",
+  "next_executable_task": "KC-01-T05",
+  "last_updated": "2026-12-11",
   "assets": {
     "apps": [
       { "id": "apps.accounts", "path": "apps/accounts", "status": "implemented_partial", "roadmap_action": "IMPROVE" },
       { "id": "apps.agents", "path": "apps/agents", "status": "implemented_prototype", "roadmap_action": "REFACTOR" },
-      { "id": "apps.audit", "path": "apps/audit", "status": "backend_only_partial", "roadmap_action": "IMPROVE" },
+      { "id": "apps.audit", "path": "apps/audit", "status": "implemented_operational", "roadmap_action": "IMPROVE" },
       { "id": "apps.chat", "path": "apps/chat", "status": "implemented_operational", "roadmap_action": "IMPROVE" },
       { "id": "apps.core", "path": "apps/core", "status": "implemented_minimal", "roadmap_action": "IMPROVE" },
       { "id": "apps.inference", "path": "apps/inference", "status": "implemented_local_basic", "roadmap_action": "REFACTOR" },
@@ -37,18 +37,22 @@
       { "id": "LlamaCppBackend", "path": "apps/inference/backends/llamacpp.py" },
       { "id": "MockBackend", "path": "apps/inference/backends/mock.py" },
       { "id": "WorkspaceService", "path": "apps/projects/services.py" },
+      { "id": "CanonicalPathGuard", "path": "apps/projects/services.py" },
+      { "id": "LocalPaths", "path": "apps/core/paths.py" },
+      { "id": "configure_sqlite", "path": "apps/core/db.py" },
+      { "id": "serve_local_static", "path": "apps/core/static_asgi.py" },
       { "id": "ToolRegistry", "path": "apps/tools/registry.py" }
     ],
     "tools": [
       { "name": "list_dir", "path": "apps/tools/builtins.py", "mutating": false },
       { "name": "read_file", "path": "apps/tools/builtins.py", "mutating": false },
       { "name": "grep_search", "path": "apps/tools/builtins.py", "mutating": false },
-      { "name": "replace_file_content", "path": "apps/tools/builtins.py", "mutating": true },
-      { "name": "run_command", "path": "apps/tools/builtins.py", "mutating": true },
-      { "name": "run_tests", "path": "apps/tools/builtins.py", "mutating": false },
-      { "name": "git_status", "path": "apps/tools/builtins.py", "mutating": false },
-      { "name": "git_commit", "path": "apps/tools/builtins.py", "mutating": true },
-      { "name": "git_restore", "path": "apps/tools/builtins.py", "mutating": true }
+      { "name": "replace_file_content", "path": "apps/tools/builtins.py", "mutating": true, "requires_approval": true },
+      { "name": "run_command", "path": "apps/tools/builtins.py", "mutating": false, "requires_approval": true },
+      { "name": "run_tests", "path": "apps/tools/builtins.py", "mutating": true, "requires_approval": true },
+      { "name": "git_status", "path": "apps/tools/builtins.py", "mutating": false, "requires_approval": true },
+      { "name": "git_commit", "path": "apps/tools/builtins.py", "mutating": true, "requires_approval": true },
+      { "name": "git_restore", "path": "apps/tools/builtins.py", "mutating": true, "requires_approval": true }
     ],
     "skills": [
       { "id": "analyze-project", "name": "Analizar Proyecto", "path": ".agents/skills/analyze-project/SKILL.md" },
@@ -56,7 +60,8 @@
       { "id": "code_reviewer", "name": "Code Reviewer", "path": "skills/code_reviewer.md" }
     ],
     "commands": [
-      { "name": "run_ai_worker", "path": "apps/runtime/management/commands/run_ai_worker.py" }
+      { "name": "run_ai_worker", "path": "apps/runtime/management/commands/run_ai_worker.py" },
+      { "name": "prepare_local_data", "path": "apps/core/management/commands/prepare_local_data.py" }
     ],
     "configurations": [
       { "id": "django_settings", "path": "config/settings.py" },
@@ -64,6 +69,14 @@
       { "id": "django_asgi", "path": "config/asgi.py" },
       { "id": "django_wsgi", "path": "config/wsgi.py" }
     ],
+    "vendor": {
+      "manifest": "static/vendor/manifest.json",
+      "scripts": [
+        "static/vendor/dompurify/purify.min.js",
+        "static/vendor/marked/marked.umd.js",
+        "static/vendor/highlightjs/highlight.min.js"
+      ]
+    },
     "templates": [
       "templates/base/base.html",
       "templates/base/auth.html",
@@ -72,6 +85,7 @@
       "templates/accounts/login.html",
       "templates/accounts/register.html",
       "templates/accounts/profile.html",
+      "templates/audit/list.html",
       "templates/chat/list.html",
       "templates/chat/room.html",
       "templates/projects/list.html",
@@ -91,10 +105,14 @@
       "apps/runtime/migrations/0001_initial.py"
     ],
     "tests": [
-      { "path": "apps/audit/tests.py", "effective_test_count": 4 },
-      { "path": "apps/chat/tests.py", "effective_test_count": 8 },
-      { "path": "apps/projects/tests.py", "effective_test_count": 3 },
-      { "path": "apps/tools/tests.py", "effective_test_count": 7 }
+      { "path": "apps/agents/tests.py", "effective_test_count": 7 },
+      { "path": "apps/audit/tests.py", "effective_test_count": 11 },
+      { "path": "apps/chat/tests.py", "effective_test_count": 12 },
+      { "path": "apps/core/tests.py", "effective_test_count": 6 },
+      { "path": "apps/projects/tests.py", "effective_test_count": 7 },
+      { "path": "apps/tools/tests.py", "effective_test_count": 8 },
+      { "path": "tests/browser/chat-rendering.mjs", "effective_test_count": 2 },
+      { "path": "tests/smoke/local_asgi.py", "effective_test_count": 1 }
     ],
     "decisions": [
       { "id": "ADR-0001", "title": "Arquitectura de Monolito Django", "path": "docs/decisions/ADR-0001-django-monolith.md" },

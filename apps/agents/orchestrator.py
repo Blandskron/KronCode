@@ -4,6 +4,8 @@ from apps.agents.models import AgentSession, AgentStep
 from apps.tools.registry import registry as tools_registry
 from apps.inference.registry import registry as inference_registry
 from apps.inference.contracts import ChatRequest
+from apps.projects.services import FileSystemException
+from apps.audit.utils import redact_secrets, redact_tool_args
 
 class AgentOrchestrator:
     def __init__(self, session: AgentSession):
@@ -35,10 +37,13 @@ class AgentOrchestrator:
         history = ""
         for step in self.session.steps.filter(is_approved=True).order_by('created_at'):
             if step.thought:
-                history += f"Pensamiento previo: {step.thought}\n"
+                history += f"Pensamiento previo: {redact_secrets(step.thought)}\n"
             if step.tool_name:
-                history += f"Acción previa: Llamada a {step.tool_name} con {step.tool_args}\n"
-                history += f"Resultado previo: {step.tool_result}\n"
+                args = redact_tool_args(step.tool_args)
+                if isinstance(args, dict):
+                    args.pop("_expected_digest", None)
+                history += f"Acción previa: Llamada a {redact_secrets(step.tool_name)} con {args}\n"
+                history += f"Resultado previo: {redact_secrets(step.tool_result or '')}\n"
 
         # El rol y las herramientas van como mensaje de sistema, y la tarea con su
         # historial como turno de usuario: es el backend quien aplica la plantilla
@@ -81,24 +86,9 @@ Historial:
             try:
                 # Si el texto es JSON, es un tool call
                 data = json.loads(response_text)
-                if 'tool_name' in data and 'tool_args' in data:
-                    step.tool_name = data['tool_name']
-                    step.tool_args = data['tool_args']
-                    
-                    tool = tools_registry.get_tool(step.tool_name)
-                    if tool:
-                        args = step.tool_args
-                        args['workspace_id'] = self.session.workspace.id
-                        
-                        # Manejo especial para replace_file_content (protección)
-                        if step.tool_name == 'replace_file_content':
-                            args['dry_run'] = True
-                            self.session.status = 'waiting_approval'
-                            step.is_approved = False
-                            
-                        step.tool_result = tool['func'](args)
-                    else:
-                        step.tool_result = "Error: Herramienta no existe."
+                if isinstance(data, dict) and isinstance(data.get('tool_name'), str) and 'tool_args' in data:
+                    step.thought = None
+                    self.prepare_tool_step(step, data['tool_name'], data['tool_args'])
             except json.JSONDecodeError:
                 # No es un JSON, asumimos que es un pensamiento intermedio
                 pass
@@ -106,3 +96,25 @@ Historial:
         self.session.iterations += 1
         step.save()
         self.session.save()
+
+    def prepare_tool_step(self, step, name, args):
+        workspace = self.session.workspace
+        user = self.session.user
+        step.tool_name = redact_secrets(name)[:100]
+        try:
+            tools_registry.check_workspace(workspace, user)
+            step.tool_args = tools_registry.prepare_args(name, args)
+            if not tools_registry.get_tool(name)["requires_approval"]:
+                step.tool_result = tools_registry.execute_tool(name, step.tool_args, workspace=workspace, user=user)
+                return
+            if name == "replace_file_content":
+                step.tool_result, digest = tools_registry.execute_tool(
+                    name, step.tool_args, workspace=workspace, user=user, preview=True,
+                )
+                step.tool_args["_expected_digest"] = digest
+            else:
+                step.tool_result = "La herramienta requiere aprobación humana."
+            self.session.status = "waiting_approval"
+            step.is_approved = False
+        except (FileSystemException, OSError, ValueError) as exc:
+            step.tool_result = f"Error: {exc}"

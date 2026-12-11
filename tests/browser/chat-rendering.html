@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <title>Prueba de renderizado del chat</title>
+    <link rel="stylesheet" href="/static/css/chat.css">
+    <script defer src="/static/js/app.js"></script>
+    <!-- dompurify -->
+    <script defer src="/static/vendor/marked/marked.umd.js"></script>
+    <script defer src="/static/vendor/highlightjs/highlight.min.js"></script>
+    <script defer src="/static/js/chat.js"></script>
+</head>
+<body>
+    <div id="transcript">
+        <div id="turns">
+            <article class="turn turn--assistant">
+                <div id="history" class="turn__body prose" data-md=""></div>
+            </article>
+        </div>
+    </div>
+    <form id="composer">
+        <textarea id="composer-input" aria-label="Mensaje"></textarea>
+        <button id="send-btn" aria-label="Enviar mensaje"><svg><use href="#i-arrow-up"></use></svg></button>
+        <div id="composer-hint"></div>
+    </form>
+    <div id="toasts"></div>
+    <pre id="checks" data-result="pending"></pre>
+    <script id="chat-config" type="application/json">{"streamUrl":"/stream"}</script>
+    <script src="/fixture.js"></script>
+</body>
+</html>

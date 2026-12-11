@@ -2,8 +2,8 @@
 
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Evolución desde:** Blandskron AI v1.0.0 → **KronCode**
-> **Etapa Actual:** **Etapa 0 — Discovery & Architecture (`Terminado`)** · **Siguiente Tarea Ejecutable:** **`KC-01-T01`** en [`docs/roadmap/phases/phase_01_foundation.md`](roadmap/phases/phase_01_foundation.md)
-> **Última actualización:** 2026-12-10
+> **Etapa Actual:** **Etapa 1 — KronCode Foundation (`En progreso`)** · **Siguiente tarea ejecutable:** **`KC-01-T05`** en [`docs/roadmap/phases/phase_01_foundation.md`](roadmap/phases/phase_01_foundation.md)
+> **Última actualización:** 2026-12-11
 
 ---
 

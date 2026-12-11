@@ -1,12 +1,14 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from apps.core.paths import local_paths, model_path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load environment variables
 load_dotenv(BASE_DIR / '.env')
+LOCAL_PATHS = local_paths()
 
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-fallback-key-do-not-use-in-prod')
 DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() == 'true'
@@ -14,7 +16,7 @@ ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split('
 
 # Inference Settings
 INFERENCE_BACKEND = os.getenv('INFERENCE_BACKEND', 'llamacpp')
-LLM_MODEL_PATH = os.getenv('LLM_MODEL_PATH', str(BASE_DIR / 'models' / 'model.gguf'))
+LLM_MODEL_PATH = str(model_path(LOCAL_PATHS, BASE_DIR))
 
 # Application definition
 
@@ -73,13 +75,14 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+ASGI_APPLICATION = 'config.asgi.application'
 
 
 # Database
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': LOCAL_PATHS.database,
     }
 }
 
@@ -101,7 +104,8 @@ USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = LOCAL_PATHS.static
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Default primary key field type

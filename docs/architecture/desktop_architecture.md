@@ -21,13 +21,15 @@ KronCode utiliza `platformdirs` con `appname="KronCode"` y `appauthor="Blandskro
 
 | Propósito | Función `platformdirs` | Windows | Linux (XDG) | macOS |
 |---|---|---|---|---|
-| **Base de datos y estado** (`kroncode.sqlite3`, checkpoints globales) | `user_data_dir` | `%LOCALAPPDATA%\Blandskron\KronCode\Data` | `~/.local/share/KronCode` | `~/Library/Application Support/KronCode` |
-| **Modelos GGUF descargados y packs `llama-server`** | `user_data_dir / "models"` y `"runtimes"` | `%LOCALAPPDATA%\Blandskron\KronCode\Data\models` | `~/.local/share/KronCode/models` | `~/Library/Application Support/KronCode/models` |
+| **Base de datos y estado** (`kroncode.sqlite3`, checkpoints globales) | `user_data_dir` | `%LOCALAPPDATA%\Blandskron\KronCode` | `~/.local/share/KronCode` | `~/Library/Application Support/KronCode` |
+| **Modelos GGUF descargados y packs `llama-server`** | `user_data_dir / "models"` y `"runtimes"` | `%LOCALAPPDATA%\Blandskron\KronCode\models` | `~/.local/share/KronCode/models` | `~/Library/Application Support/KronCode/models` |
 | **Configuración local** (`desktop.toml`, fallback de instancia) | `user_config_dir` | `%LOCALAPPDATA%\Blandskron\KronCode\Config` | `~/.config/KronCode` | `~/Library/Application Support/KronCode/config` |
 | **Índices de código (`FTS5`/`Vec`) y descargas `.part`** | `user_cache_dir` | `%LOCALAPPDATA%\Blandskron\KronCode\Cache` | `~/.cache/KronCode` | `~/Library/Caches/KronCode` |
 | **Registros de diagnóstico rotados** (`launcher.log`, `django.log`, `inference.log`) | `user_log_dir` | `%LOCALAPPDATA%\Blandskron\KronCode\Logs` | `~/.local/state/KronCode/log` | `~/Library/Logs/KronCode` |
 
 *(El usuario puede cambiar la ruta del almacén de modelos GGUF desde el Model Manager hacia cualquier disco secundario NVMe/SSD externo).*
+
+La Etapa 1 implementa la ubicación de la base, los modelos y los logs del worker. El entorno de desarrollo puede usar `KRONCODE_DATA_DIR` para agrupar esos datos y los estáticos recopilados en otra carpeta.
 
 ---
 

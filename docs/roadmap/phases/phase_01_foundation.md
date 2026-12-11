@@ -1,22 +1,22 @@
 # Etapa 1 — KronCode Foundation
 
-> **Estado de la Etapa:** `Por hacer` (`31 SP` · 8 tareas · Hito objetivo: `v0.2.0-proto`)
+> **Estado de la Etapa:** `En progreso` (`31 SP` · 8 tareas · Hito objetivo: `v0.2.0-proto`)
 > **Objetivo de la Etapa:** Cerrar todas las vulnerabilidades críticas heredadas (`shell=True`, escape por symlinks, XSS, CDN online, `admin/admin`), actualizar la base tecnológica a **Django 5.2 LTS + Uvicorn ASGI + SQLite WAL + `platformdirs`**, realizar el rebranding integral a **KronCode** y dejar automatizado el catálogo de activos.
-> **PRIMERA TAREA EJECUTABLE DEL PROYECTO:** **`KC-01-T01`**
+> **Siguiente tarea ejecutable:** **`KC-01-T05`**
 
 ---
 
 ## Épica E1.1 — Remediación Inmediata de Seguridad y Auditoría Real
 ### Historia Técnica H1.1 — Ejecución Sin Shell, Guardián Canónico de Rutas y Sanitización XSS Offline
 
-#### `KC-01-T01` — Eliminar `shell=True` e implementar `CanonicalPathGuard` anti-symlinks *(PRIMERA TAREA A EJECUTAR)*
+#### `KC-01-T01` — Eliminar `shell=True` e implementar `CanonicalPathGuard` anti-symlinks
 - **Identificador único:** `KC-01-T01`
 - **Título:** Eliminar `shell=True` e implementar `CanonicalPathGuard` anti-symlinks
 - **Descripción:** Refactorizar `apps/projects/services.py` y las 6 llamadas `subprocess.run(..., shell=True)` de `apps/tools/builtins.py` para usar listas `argv` con `shell=False`, variables de entorno sanitizadas (`clean_env`), inyección de `workspace` desde contexto de servidor (nunca confiando ciegamente en `workspace_id` libre) y resolución canónica `Path.resolve()` que bloquee escapes por *symlinks* y *NTFS junctions*, además de proteger archivos sensibles (`.env`, `*.pem`, `id_rsa*`, `.git/hooks/*`). Limpiar asimismo la clase duplicada en `apps/tools/tests.py`.
 - **Objetivo:** Erradicar las vulnerabilidades activas `TM-01` (RCE), `TM-03`/`TM-04` (Path/Symlink Traversal) y `TM-05` (lectura de `.env`/IDOR) detectadas en la auditoría.
 - **Justificación técnica:** `ADR-0004`, `ADR-0010` y `SECURITY.md` prohíben `shell=True`; mantenerlo mientras evolucionamos el producto deja abierta ejecución arbitraria de comandos en el host.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-00-T04` (Terminado). **Lista para ejecución inmediata.**
+- **Estado:** `Terminado`
+- **Dependencias:** `KC-00-T04` (Terminado).
 - **Archivos o componentes afectados:** `apps/projects/services.py`, `apps/projects/models.py`, `apps/projects/tests.py`, `apps/tools/builtins.py`, `apps/tools/tests.py`.
 - **Cambios requeridos:**
   1. Crear `CanonicalPathGuard` en `apps/projects/services.py` usando `Path.resolve(strict=False)` + validación contra symlinks/junctions cuyo destino salga de `workspace.root_path` + lista de rutas prohibidas del SO (`C:\Windows`, `/etc`, `$HOME/.ssh`, raíz `/`) y filtro `is_sensitive_path()` (`.env*` salvo `.env.example`, `*.pem`, `*.key`, `id_rsa*`, `.git/hooks/*`).
@@ -32,6 +32,12 @@
   - Pasar metacaracteres (`; whoami`, `&& calc.exe`, `$(id)`) a `run_tests`, `git_commit` o `git_restore` no ejecuta subcomandos.
 - **Pruebas requeridas:** Tests unitarios y de seguridad en `apps/projects/tests.py` (con `os.symlink` / junction temporal real) y `apps/tools/tests.py` (intentos de command injection en Windows/POSIX y bloqueo de `.env`).
 - **Evidencias esperadas:** Salida completa de `python manage.py test apps.projects apps.tools` en verde y búsqueda estática confirmando `0` usos de `shell=True`.
+- **Evidencia del 2026-12-11 en Windows con Python 3.12.14 y Django 5.0.14:**
+  - `python manage.py test apps.projects apps.tools apps.agents` ejecutó 19 casos, con 17 aprobados y 2 omitidos por permisos de creación de enlaces.
+  - `python manage.py test` ejecutó 31 casos, con 29 aprobados y las mismas 2 omisiones. Para resolver un fallo al empatar marcas temporales, el historial del chat usa también el ID del mensaje como criterio de orden.
+  - `python manage.py test apps.projects.tests.TestWorkspaceService.test_real_junction_cannot_escape_and_cannot_replace_workspace_root` aprobó con una junction real de Windows.
+  - En Linux, `python manage.py test --verbosity 2` ejecutó 31 casos en la imagen `python:3.12-slim` con Django 5.0.14. Pasaron 30, incluida la prueba con enlaces simbólicos reales a un archivo externo y a un archivo sensible. Se omitió solo la junction de Windows, verificada en la ejecución anterior.
+  - `rg -n 'shell=True' apps` devolvió cero coincidencias. `python manage.py makemigrations --check --dry-run` confirmó que no se requieren migraciones.
 - **Definition of Done:** Cumple `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)
@@ -42,8 +48,8 @@
 - **Título:** Conectar `ToolRegistry.execute_tool`, ampliar `redact_secrets` y vista de auditoría
 - **Descripción:** Corregir `apps/agents/orchestrator.py` y `apps/agents/views.py` para que **toda** invocación de herramientas pase obligatoriamente por `ToolRegistry.execute_tool()` (con validación Pydantic real, redacción de secretos y escritura de `AuditEvent`), exigir aprobación humana también para `run_command`/`git_commit`/`git_restore`, ampliar `apps/audit/utils.py` a tokens modernos, conectar señales `user_logged_in`/`user_logged_out` y crear la vista paginada y filtrable de Auditoría (`/audit/`).
 - **Objetivo:** Hacer efectiva la auditoría prometida por el sistema y cerrar Sprint 13.4 de `SPRINTS.md`.
-- **Justificación técnica:** Hoy `execute_tool` es código muerto porque el orquestador llama `tool['func'](args)` directamente sin validar tipos ni auditar.
-- **Estado inicial:** `Por hacer`
+- **Justificación técnica:** En la línea base, el orquestador omitía `execute_tool()` y la auditoría de herramientas.
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-01-T01`.
 - **Archivos o componentes afectados:** `apps/tools/registry.py`, `apps/agents/orchestrator.py`, `apps/agents/views.py`, `apps/audit/models.py`, `apps/audit/utils.py`, `apps/audit/signals.py`, `apps/audit/views.py`, `apps/audit/urls.py`, `config/urls.py`, `templates/audit/list.html`, `apps/audit/tests.py`, `apps/agents/tests.py`.
 - **Cambios requeridos:** Validación `tool['schema'].model_validate(args)` dentro de `execute_tool`; patrones regex para `sk-proj-*`, `sk-ant-*`, `AIza*`, `hf_*`, bloques `PRIVATE KEY` y URLs con credenciales; señales de login/logout; vista `/audit/` integrada en la barra lateral de `base.html`.
@@ -52,6 +58,10 @@
 - **Criterios de aceptación:** Toda herramienta ejecutada por el agente genera registro en `/audit/` con secretos censurados; `run_command` nunca se ejecuta sin aprobación previa; login y logout quedan auditados.
 - **Pruebas requeridas:** Nuevos tests en `apps/audit/tests.py` (nuevos tokens, señales, vista `/audit/` autenticada) y `apps/agents/tests.py` (verificación de pausa de aprobación y creación de `AuditEvent`).
 - **Evidencias esperadas:** Suite `python manage.py test apps.audit apps.agents` pasando al 100 %.
+- **Evidencia del 2026-12-11:**
+  - En Windows, `python manage.py test apps.audit apps.agents` aprobó los 18 casos. La suite global aprobó 39 de 41 casos, con dos pruebas de enlaces omitidas por permisos del sandbox.
+  - En Linux, `python manage.py test` aprobó 40 de 41 casos, incluido el caso con enlaces simbólicos reales. La prueba específica de junction se ejecutó por separado y aprobó en Windows.
+  - `python manage.py makemigrations --check --dry-run` confirmó que la tarea no requiere migraciones.
 - **Definition of Done:** Cumple `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `3` (`M`)
@@ -63,7 +73,7 @@
 - **Descripción:** Incorporar localmente en `static/vendor/` las versiones verificadas de `purify.min.js` (`DOMPurify`), `marked.min.js` y `highlight.min.js` junto con sus archivos `LICENSE` y manifiesto SHA-256 (`ADR-0006`); eliminar los `<script src="https://cdn...">` de `templates/chat/room.html` y envolver toda asignación de Markdown en `static/js/chat.js` con `DOMPurify.sanitize()`.
 - **Objetivo:** Cerrar la vulnerabilidad crítica XSS (`TM-14`, Sprint 17.4) y garantizar formato conversacional 100 % offline (Sprint 17.3).
 - **Justificación técnica:** La promesa *local-first* se rompe si el chat solicita scripts a `jsdelivr`/`cdnjs`, y `innerHTML = marked.parse(md)` ejecuta código arbitrario.
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-00-T04` (paralelizable con `KC-01-T01` y `KC-01-T04`).
 - **Archivos o componentes afectados:** `static/vendor/dompurify/`, `static/vendor/marked/`, `static/vendor/highlightjs/`, `static/js/chat.js`, `templates/chat/room.html`, `apps/chat/tests.py`.
 - **Cambios requeridos:** Descarga verificada de los 3 bundles minificados con sus licencias; función `sanitizeHtml(dirty)` en `chat.js` aplicada tanto en carga inicial `[data-md]` como en cada chunk de streaming SSE; eliminación total de URLs CDN en `templates/`.
@@ -74,6 +84,11 @@
   - Enviar `<img src=x onerror="window.__xss=1">` o `[click](javascript:alert(1))` como mensaje de usuario o respuesta de asistente **no** ejecuta script y conserva el resto del Markdown limpio.
 - **Pruebas requeridas:** Tests en `apps/chat/tests.py` verificando ausencia de scripts CDN en el HTML renderizado y test de regresión del sanitizador sobre corpus de payloads XSS.
 - **Evidencias esperadas:** Tests en verde + verificación `grep` de cero CDNs en plantillas.
+- **Evidencia del 2026-12-11:**
+  - `python manage.py test apps.chat --verbosity 2` aprobó los 11 casos. Incluyen la comprobación de hashes SHA-256, el orden de carga de los scripts locales y el escape inicial del historial.
+  - `node tests/browser/chat-rendering.mjs "C:\Program Files\Google\Chrome\Application\chrome.exe"` aprobó el renderizado, SSE completo e interrumpido, la copia de código y el respaldo de texto plano. El navegador bloqueó las solicitudes externas y el contenido de prueba no intentó cargar recursos remotos.
+  - La suite global aprobó 42 de 44 casos en Windows y 43 de 44 en Linux, sin fallos. El caso de junction se verificó en una ejecución separada en Windows y el de enlaces simbólicos reales pasó en Linux.
+  - La revisión de `templates/` y `static/` confirmó que el chat no carga scripts desde CDN. Se conservan los identificadores XML y las referencias de procedencia y licencia.
 - **Definition of Done:** Cumple `ADR-0006` y `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)
@@ -90,7 +105,7 @@
 - **Descripción:** Actualizar dependencias base (`Django>=5.2,<5.3`, `uvicorn`, `platformdirs`, `httpx`; remover `daphne` sin uso y evaluar limpieza de `channels` si se usa ASGI directo limpio según `ADR-0007`), configurar `STATIC_ROOT` y servido local de estáticos con `DEBUG=False`, activar `PRAGMA journal_mode=WAL` + `busy_timeout=5000` en SQLite y resolver rutas de BD/logs/modelos mediante `platformdirs` (con override `KRONCODE_DATA_DIR` para tests y dev).
 - **Objetivo:** Preparar el núcleo Django para operar fuera del directorio de código fuente, soportar concurrencia real en SQLite y servir estáticos en modo producción local (Sprint 17.2).
 - **Justificación técnica:** Django 5.0 llegó a EOL; `db.sqlite3` en `BASE_DIR` falla en instalaciones de escritorio de solo lectura y SQLite sin WAL se bloquea bajo streaming + workers.
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-00-T04` (paralelizable con `KC-01-T01` y `KC-01-T03`).
 - **Archivos o componentes afectados:** `requirements.txt`, `config/settings.py`, `config/asgi.py`, `apps/core/paths.py`, `apps/core/db.py`, `apps/core/tests.py`.
 - **Cambios requeridos:** Módulo `apps/core/paths.py` basado en `platformdirs`; señal `connection_created` activando `WAL`, `NORMAL`, `busy_timeout=5000` y `foreign_keys=ON`; definición de `STATIC_ROOT` y middleware/wrapper ASGI ligero para archivos estáticos locales cuando `DEBUG=False`.
@@ -99,6 +114,11 @@
 - **Criterios de aceptación:** `uvicorn config.asgi:application --host 127.0.0.1` sirve la aplicación completa con estilos CSS/JS funcionando cuando `DJANGO_DEBUG=False`; SQLite reporta `journal_mode = wal`.
 - **Pruebas requeridas:** Tests en `apps/core/tests.py` validando PRAGMAs SQLite, resolución `KRONCODE_DATA_DIR` y respuesta `200 OK` de archivos estáticos con `DEBUG=False`.
 - **Evidencias esperadas:** Salida de suite de pruebas y verificación de `PRAGMA journal_mode`.
+- **Evidencia del 2026-12-11:**
+  - `python manage.py test` aprobó 49 de 51 casos en Windows y 50 de 51 en las dos imágenes Linux. Las pruebas de plataforma omitidas se cubrieron con enlaces reales en Linux y una ejecución independiente de junctions en Windows.
+  - `python tests/smoke/local_asgi.py --journal-mode wal` verificó Uvicorn con `DEBUG=False`, autenticación, CSS/JS, HEAD y SSE en Windows (SQLite 3.53.1) y Alpine Linux (SQLite 3.54.1).
+  - `python tests/smoke/local_asgi.py --journal-mode delete` aprobó las mismas comprobaciones en Debian Linux con SQLite 3.46.1. Se usa el journal de reversión cuando el runtime carece del parche de WAL.
+  - `makemigrations --check --dry-run` confirmó que no se requieren migraciones nuevas. La sintaxis de los scripts Bash y PowerShell pasó las comprobaciones.
 - **Definition of Done:** Cumple `ADR-0007` y `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)

@@ -1,0 +1,59 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Auditoría · Blandskron AI{% endblock %}
+{% block topbar_title %}Auditoría{% endblock %}
+
+{% block content %}
+<form class="card mb-6" method="get" action="{% url 'audit_list' %}" aria-label="Filtrar auditoría">
+    <div class="field-row">
+        {% for field in filter_form %}
+        <div class="field">
+            {{ field.label_tag }}
+            {{ field }}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
+    </div>
+    <div class="row row--wrap mt-4">
+        <button class="btn btn--primary" type="submit">Filtrar</button>
+        <a class="btn btn--ghost" href="{% url 'audit_list' %}">Limpiar filtros</a>
+    </div>
+</form>
+
+{% if events_page %}
+<div class="card">
+    <ul class="list" aria-label="Eventos de auditoría">
+        {% for event in events_page %}
+        <li class="list__item">
+            <div class="list__main">
+                <div class="row row--wrap">
+                    <strong>{{ event.action_label }}</strong>
+                    <time class="small muted" datetime="{{ event.created_at|date:'c' }}">
+                        {{ event.created_at|date:"d/m/Y H:i:s" }}
+                    </time>
+                    {% if event.user %}
+                        <span class="small muted">{{ event.user.get_username }}</span>
+                    {% endif %}
+                </div>
+                <p class="list__sub">{{ event.description }}</p>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% elif not filter_form.errors %}
+<p class="card muted">No hay eventos para estos filtros.</p>
+{% endif %}
+
+{% if events_page.has_other_pages %}
+<nav class="row row--wrap mt-4" aria-label="Páginas de auditoría">
+    {% if events_page.has_previous %}
+    <a class="btn btn--sm" rel="prev" href="?{% if filters_query %}{{ filters_query }}&amp;{% endif %}page={{ events_page.previous_page_number }}">Anterior</a>
+    {% endif %}
+    <span>Página {{ events_page.number }} de {{ events_page.paginator.num_pages }}</span>
+    {% if events_page.has_next %}
+    <a class="btn btn--sm" rel="next" href="?{% if filters_query %}{{ filters_query }}&amp;{% endif %}page={{ events_page.next_page_number }}">Siguiente</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -78,6 +78,11 @@
                     <svg class="icon" aria-hidden="true"><use href="#i-bot"></use></svg>
                     <span class="nav-item__text">Agente de código</span>
                 </a>
+                <a class="nav-item" href="{% url 'audit_list' %}"
+                   {% if url_name == 'audit_list' %}aria-current="page"{% endif %}>
+                    <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+                    <span class="nav-item__text">Auditoría</span>
+                </a>
                 {% endwith %}
             </nav>
 

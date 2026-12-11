@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
 from apps.projects.models import Workspace
+from apps.audit.utils import redact_secrets
 
 class AgentSession(models.Model):
     STATUS_CHOICES = [
@@ -31,6 +32,13 @@ class AgentStep(models.Model):
     tool_result = models.TextField(blank=True, null=True)
     is_approved = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        for field in ("thought", "tool_result"):
+            value = getattr(self, field)
+            if value is not None:
+                setattr(self, field, redact_secrets(value))
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Step {self.id} for Session {self.session.id}"

@@ -43,7 +43,7 @@
             <svg class="icon icon--sm" aria-hidden="true"><use href="#i-activity"></use></svg>
             Pasos
         </div>
-        <div class="stat__value">{{ session.steps.count }}</div>
+        <div class="stat__value">{{ steps|length }}</div>
     </div>
     <div class="stat">
         <div class="stat__label">
@@ -66,9 +66,9 @@
 
 <h3 class="mb-4">Cadena de pasos</h3>
 
-{% if session.steps.all %}
+{% if steps %}
 <div class="timeline">
-    {% for step in session.steps.all %}
+    {% for step in steps %}
         <div class="step">
             <div class="step__rail">
                 <span class="step__dot{% if not step.is_approved %} step__dot--pending{% endif %}">
@@ -137,15 +137,16 @@
                         <div class="callout__body">
                             <p class="strong mb-2">El agente necesita tu aprobación para continuar</p>
                             <p class="small mb-4">
-                                Revisa el resultado anterior. Al aprobar, las herramientas de
-                                escritura se ejecutarán sobre el disco y el agente correrá la
-                                siguiente iteración.
+                                Revisa la herramienta, sus argumentos y la vista previa.
+                                La aprobación autoriza este paso. Las pruebas pueden ejecutar
+                                código del workspace.
                             </p>
                             <form action="{% url 'session_approve' session.id %}" method="post"
-                                  data-confirm="El agente aplicará los cambios pendientes en disco y continuará con la siguiente iteración."
+                                  data-confirm="El agente ejecutará este paso y continuará con la siguiente iteración."
                                   data-confirm-title="Aprobar paso"
                                   data-confirm-ok="Aprobar y continuar">
                                 {% csrf_token %}
+                                <input type="hidden" name="step_id" value="{{ step.pk }}">
                                 <button type="submit" class="btn btn--primary">
                                     <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"></use></svg>
                                     Aprobar y continuar
@@ -179,6 +180,7 @@
             </p>
             <form action="{% url 'session_approve' session.id %}" method="post">
                 {% csrf_token %}
+                <input type="hidden" name="action" value="advance">
                 <button type="submit" class="btn">
                     <svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"></use></svg>
                     Ejecutar siguiente iteración

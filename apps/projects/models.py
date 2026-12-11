@@ -2,6 +2,7 @@ import os
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from .services import CanonicalPathGuard, FileSystemException
 
 class Workspace(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='workspaces')
@@ -11,14 +12,13 @@ class Workspace(models.Model):
 
     def clean(self):
         super().clean()
-        path = os.path.abspath(self.root_path)
-        if not os.path.exists(path):
-            raise ValidationError({'root_path': 'La ruta especificada no existe en el sistema.'})
-        if not os.path.isdir(path):
-            raise ValidationError({'root_path': 'La ruta especificada no es un directorio.'})
+        try:
+            path = CanonicalPathGuard.resolve_root(self.root_path)
+        except FileSystemException as exc:
+            raise ValidationError({'root_path': str(exc)}) from exc
         if not os.access(path, os.R_OK):
             raise ValidationError({'root_path': 'Blandskron AI no tiene permisos de lectura para esta ruta.'})
-        self.root_path = path
+        self.root_path = str(path)
 
     def save(self, *args, **kwargs):
         self.full_clean()

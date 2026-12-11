@@ -1,61 +1,63 @@
 # Arquitectura Actual Documentada — Blandskron AI (Baseline v1.0 / Ciclo 12)
 
-> **Documento:** Fotografía Arquitectónica Real del Sistema Antes de la Evolución a KronCode
-> **Fecha:** 2026-12-10
+> **Documento:** Arquitectura operativa de Blandskron AI durante la transición a KronCode
+> **Última actualización:** 2026-12-11 (`KC-01-T04`)
 > **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**, diferenciándolo explícitamente de las intenciones no conectadas de `ARCHITECTURE.md` inicial.
 
 ---
 
 ## 1. Vista General del Estado Real
 
-El sistema actual es un **monolito web Django 5.0** con base de datos `db.sqlite3` en la raíz del repositorio y diez aplicaciones registradas en `INSTALLED_APPS`. A nivel de interfaz cuenta con un sistema de diseño moderno con tokens CSS propios (`static/css/base.css`), soporte de temas claro/oscuro/sistema y cuatro secciones visibles: **Panel** (`/accounts/profile/`), **Conversaciones** (`/chat/`), **Workspaces** (`/projects/`) y **Agente de código** (`/agents/`).
+El sistema usa **Django 5.2 LTS**, Uvicorn en loopback y SQLite en el directorio de datos del usuario que resuelve `platformdirs`. `KRONCODE_DATA_DIR` permite elegir otra ubicación. La interfaz usa tokens CSS propios (`static/css/base.css`) y temas claro, oscuro y del sistema. Sus secciones son **Panel** (`/accounts/profile/`), **Conversaciones** (`/chat/`), **Workspaces** (`/projects/`), **Agente de código** (`/agents/`) y **Auditoría** (`/audit/`).
 
 ```mermaid
 flowchart TD
     subgraph Browser["Navegador Web (Usuario Local)"]
         UI["Django Templates + Vanilla JS\n(theme.js, app.js, chat.js)"]
-        CDN["CDNs Externos\n(marked.min.js, highlight.min.js)"]
     end
 
-    subgraph DjangoProc["Proceso Web Django (manage.py runserver)"]
-        URLs["config.urls\n(core, accounts, chat, projects, agents)"]
+    subgraph DjangoProc["Proceso Django ASGI (Uvicorn en loopback)"]
+        URLs["config.urls\n(core, accounts, chat, projects, agents, audit)"]
         ViewsChat["apps.chat.views\n(StreamingHttpResponse SSE)"]
         ViewsProj["apps.projects.views\n(WorkspaceService)"]
         ViewsAgent["apps.agents.views\n(AgentOrchestrator síncrono)"]
         InfReg["apps.inference\n(LlamaCppBackend / MockBackend in-process)"]
-        ToolReg["apps.tools\n(ToolRegistry + builtins.py con shell=True)"]
+        ToolReg["apps.tools\n(ToolRegistry + builtins.py)"]
+        AuditUI["apps.audit\n(AuditEvent y /audit/)"]
+        Static["STATIC_ROOT\n(archivos locales de collectstatic)"]
     end
 
     subgraph DeadSurface["Superficie Declarada pero Desconectada"]
         ModReg["apps.models_registry\n(LocalModel sin rutas/vistas)"]
         Runtime["apps.runtime\n(InferenceJob + run_ai_worker --backend mock)"]
-        AuditUI["apps.audit\n(AuditEvent puenteado por Orchestrator)"]
         SkillsDir["skills/*.md\n(Nunca leídas en runtime)"]
-        ChannelsPkg["channels / daphne\n(En requirements.txt, fuera de settings/asgi)"]
     end
 
     subgraph Storage["Sistema de Archivos Local"]
-        SQLite[("db.sqlite3 en BASE_DIR")]
-        GGUF[("models/*.gguf via .env LLM_MODEL_PATH")]
+        SQLite[("kroncode.sqlite3 en el directorio de datos del usuario")]
+        GGUF[("Modelos locales o LLM_MODEL_PATH")]
         WS[("Carpeta Workspace del Usuario")]
     end
 
-    CDN -.->|"Falla si está offline"| UI
+    UI -->|"Carga recursos locales"| Static
     UI -->|"HTTP POST / GET / SSE"| URLs
     URLs --> ViewsChat
     URLs --> ViewsProj
     URLs --> ViewsAgent
+    URLs --> AuditUI
 
     ViewsChat -->|"Instancia y llama load() por request"| InfReg
     ViewsAgent -->|"Bloquea HTTP durante run_step()"| InfReg
-    ViewsAgent -->|"Llama tool['func'] directo (salta execute_tool)"| ToolReg
+    ViewsAgent -->|"Valida argumentos, propietario y aprobación en ToolRegistry.execute_tool"| ToolReg
+    ToolReg -->|"Registra ejecuciones y vistas previas"| AuditUI
 
     InfReg --> GGUF
     ViewsProj --> WS
-    ToolReg -->|"subprocess(shell=True) / IO"| WS
+    ToolReg -->|"subprocesos con argv y E/S con rutas canónicas"| WS
     ViewsChat --> SQLite
     ViewsAgent --> SQLite
     ViewsProj --> SQLite
+    AuditUI --> SQLite
     Runtime -.->|"Polling cada 2s sobre tabla vacía"| SQLite
 ```
 
@@ -69,12 +71,12 @@ flowchart TD
 | `apps.accounts` | `User`, `UserPreferences` | `/accounts/login/`, `logout/`, `register/`, `profile/` | Autenticación funcional y dashboard real; `UserPreferences` nunca se consulta ni actualiza. |
 | `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/delete/`, `<id>/stream/` | Hilos y streaming SSE funcionales con turnos tipados (`ChatRequest`). Sin herramientas, métricas ni cancelación en backend. |
 | `apps.projects` | `Workspace` | `/projects/`, `<pk>/`, `<pk>/delete/` | Registra carpetas locales, navega árbol de directorios y ejecuta búsqueda lineal en Python. No abre contenido de archivos. |
-| `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por cada POST HTTP. Pausa solo en `replace_file_content` (`dry_run=True`). |
+| `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por POST. Pide aprobación por paso para editar archivos y ejecutar subprocesos. |
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
 | `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic y adaptadores `LlamaCppBackend` / `MockBackend` cargados dentro del mismo proceso llamador. |
 | `apps.models_registry` | `LocalModel` | Ninguna | Inactivo; tabla vacía no conectada al motor ni a la UI. |
 | `apps.runtime` | `InferenceJob` | Ninguna | Desconectado del flujo web; `run_ai_worker` procesa `InferenceJob`, que nadie crea. |
-| `apps.audit` | `AuditEvent` | Ninguna | `redact_secrets` operativo, pero `AuditEvent` solo se invoca en `ToolRegistry.execute_tool`, método que el orquestador actual omite. |
+| `apps.audit` | `AuditEvent` | `/audit/` | Registra login, logout y ejecuciones de herramientas. La vista paginada muestra eventos propios y permite a superusuarios consultar por usuario. |
 
 ---
 
@@ -85,14 +87,28 @@ flowchart TD
 2. `apps.chat.views.chat_stream` guarda `ChatMessage(role='user')`, instancia `LlamaCppBackend()` **nuevo** y llama a `backend.load(settings.LLM_MODEL_PATH)` dentro del hilo de la vista.
 3. Recupera los últimos 10 mensajes (`order_by('-created_at')[:10]`), construye `ChatRequest` y devuelve `StreamingHttpResponse` con `backend.chat_stream(req)`.
 4. Al terminar el bucle, guarda `ChatMessage(role='assistant')`. Si el usuario pulsa "Detener", `AbortController` corta en el cliente, pero el generador no persiste la respuesta parcial ni expone cancelación explícita del cómputo.
+5. Bajo ASGI, un iterador asíncrono entrega los eventos SSE a medida que se generan. Las operaciones síncronas del backend permanecen en un hilo.
+
+El historial, los mensajes nuevos y cada actualización SSE pasan por el mismo renderizador de `static/js/chat.js`. Marked convierte el Markdown a HTML y DOMPurify devuelve un fragmento saneado antes de insertarlo en el documento. Se conservan las tablas, las listas, los enlaces de navegación y el resaltado. Se eliminan las imágenes del Markdown para evitar cargas automáticas desde el contenido de un mensaje. Si falta el renderizador o falla el saneamiento, el chat presenta texto plano.
+
+El [manifiesto de `static/vendor/`](../../static/vendor/manifest.json) registra el paquete, la versión, la licencia, la integridad SHA-512 del archivo npm y los hashes SHA-256 de cada bundle y licencia. Las versiones locales son [DOMPurify 3.5.1](https://github.com/cure53/DOMPurify/releases/tag/3.5.1), [marked 18.4.1](https://github.com/markedjs/marked/releases/tag/v18.4.1) y [highlight.js 11.12.0](https://github.com/highlightjs/highlight.js/releases/tag/11.12.0). El punto de entrada ASGI sirve los archivos recopilados por `collectstatic` con `DEBUG=False`. La CSP global se especifica en `KC-01-T05`.
 
 ### 3.2 Flujo Real del Agente (`AgentOrchestrator.run_step`)
 1. El usuario crea sesión (`POST /agents/new/`). La vista crea `AgentSession`, instancia `AgentOrchestrator(session)` (que vuelve a cargar el modelo GGUF desde disco) y llama sincrónicamente a `run_step()` antes de responder el redirect HTTP.
 2. `run_step()` serializa los 9 esquemas JSON de `ToolRegistry` en el mensaje `system`, concatena todos los pasos previos aprobados en el mensaje `user` e invoca `self.backend.chat(req)`.
 3. Si el texto resultante comienza por `TERMINADO:`, cierra la sesión; si es un JSON exacto `{"tool_name": ..., "tool_args": ...}`, busca la herramienta:
-   - Si es `replace_file_content`, fuerza `dry_run=True`, guarda el diff en `tool_result` y pasa a `waiting_approval`.
-   - Para **cualquier otra herramienta** (incluido `run_command` con `shell=True`), la ejecuta **de inmediato sin aprobación humana** y sin pasar por `ToolRegistry.execute_tool()`.
+   - El registro valida los argumentos y usa el workspace asociado al usuario de la sesión. `CanonicalPathGuard` comprueba la raíz, el destino resuelto y las rutas sensibles.
+   - `replace_file_content` muestra un diff y asocia la aprobación a una versión del archivo. La escritura verifica esa versión y usa un reemplazo atómico.
+   - Las herramientas de subprocesos pasan a `waiting_approval`. Usan `shell=False` y reciben un entorno filtrado. `run_command` admite `python --version` y `git --version`. `git_commit` y `git_restore` operan sobre un archivo indicado explícitamente. `run_tests` puede ejecutar código del proyecto aprobado por el usuario.
 4. Si la sesión queda en `running`, el usuario debe pulsar manualmente el botón *"Ejecutar siguiente iteración"* en `templates/agents/detail.html` para avanzar un paso más.
+
+### 3.3 Auditoría
+
+El orquestador y la vista de aprobación llaman a `ToolRegistry.execute_tool()` para las lecturas, vistas previas y acciones aprobadas. Cada llamada válida escribe un evento antes de ejecutar la herramienta. El resultado se redacta antes de guardar el paso y el evento guarda la operación y su estado. La vista de auditoría también redacta al mostrar descripciones históricas. Las señales de autenticación registran inicios y cierres de sesión.
+
+### 3.4 Base de datos y arranque local
+
+`prepare_local_data` prepara los directorios y puede adoptar la base anterior mediante un respaldo de SQLite. La base original se conserva. Cada conexión activa las claves foráneas y espera hasta 5 segundos por un bloqueo. Las bases persistentes usan WAL y `synchronous=NORMAL` en runtimes corregidos. Las versiones afectadas por el fallo de reinicio usan el journal de reversión y `synchronous=FULL`. [Documentación de SQLite](https://sqlite.org/wal.html#the_wal_reset_bug)
 
 ---
 

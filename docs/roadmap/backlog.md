@@ -22,15 +22,15 @@
 
 ---
 
-## Etapa 1 — KronCode Foundation (`31 SP` · **Siguiente Etapa Activa**)
+## Etapa 1 — KronCode Foundation (`31 SP` · **En progreso**)
 *Detalle completo en [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| **`KC-01-T01`** | **Eliminar `shell=True` e implementar `CanonicalPathGuard` anti-symlinks** *(1.ª Tarea)* | **P0** | **L** | **5** | `KC-00-T04` | `KC-01-T03`, `KC-01-T04` | **Por hacer** |
-| `KC-01-T02` | Conectar `ToolRegistry.execute_tool`, ampliar `redact_secrets` y vista de auditoría | P0 | M | 3 | `KC-01-T01` | `KC-01-T03`, `KC-01-T05` | Por hacer |
-| `KC-01-T03` | Vendorizar `DOMPurify`, `marked` y `highlight.js` en local y erradicar XSS + CDNs | P0 | L | 5 | `KC-00-T04` | `KC-01-T01`, `KC-01-T04` | Por hacer |
-| `KC-01-T04` | Actualizar a Django 5.2 LTS, `Uvicorn` ASGI, SQLite WAL y rutas `platformdirs` | P0 | L | 5 | `KC-00-T04` | `KC-01-T01`, `KC-01-T03` | Por hacer |
+| `KC-01-T01` | Eliminar `shell=True` e implementar `CanonicalPathGuard` anti-symlinks | P0 | L | 5 | `KC-00-T04` | `KC-01-T03`, `KC-01-T04` | Terminado |
+| `KC-01-T02` | Conectar `ToolRegistry.execute_tool`, ampliar `redact_secrets` y vista de auditoría | P0 | M | 3 | `KC-01-T01` | `KC-01-T03`, `KC-01-T05` | Terminado |
+| `KC-01-T03` | Vendorizar `DOMPurify`, `marked` y `highlight.js` en local y erradicar XSS + CDNs | P0 | L | 5 | `KC-00-T04` | `KC-01-T01`, `KC-01-T04` | Terminado |
+| `KC-01-T04` | Actualizar a Django 5.2 LTS, `Uvicorn` ASGI, SQLite WAL y rutas `platformdirs` | P0 | L | 5 | `KC-00-T04` | `KC-01-T01`, `KC-01-T03` | Terminado |
 | `KC-01-T05` | Saneamiento de seguridad base: eliminar `admin/admin`, CSP estricta y salud protegida | P0 | M | 3 | `KC-01-T03`, `KC-01-T04` | `KC-01-T02` | Por hacer |
 | `KC-01-T06` | Gestión completa de conversaciones, ajustes `UserPreferences` (`system`) e i18n `es` | P1 | M | 3 | `KC-01-T04` | `KC-01-T07` | Por hacer |
 | `KC-01-T07` | Rebranding integral de interfaz, plantillas `404`/`500` e identidad SVG a **KronCode** | P1 | L | 5 | `KC-01-T03` | `KC-01-T06` | Por hacer |
@@ -216,5 +216,5 @@
 
 - **Total de Etapas:** 14 (`Etapa 0` a `Etapa 13`)
 - **Total de Tareas Individuales:** **81 tareas** (100 % en escala Fibonacci estricta `1, 2, 3, 5, 8`; **0 tareas `XXL / 13`** sin descomponer)
-- **Total de Story Points:** **397 SP** (`16 SP` completados en Etapa 0 · `381 SP` planificados para Etapas 1–13)
+- **Total de Story Points:** **397 SP** (`34 SP` completados · `363 SP` pendientes)
 - **Distribución por Prioridad:** `P0`: 41 tareas · `P1`: 28 tareas · `P2`: 10 tareas · `P3`: 2 tareas

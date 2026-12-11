@@ -2,6 +2,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from .models import AgentSession
 from apps.projects.models import Workspace
+from apps.projects.services import FileSystemException
+from apps.tools.registry import registry
+from apps.audit.utils import redact_secrets, redact_tool_args
 from .orchestrator import AgentOrchestrator
 
 @login_required
@@ -30,33 +33,41 @@ def session_create(request):
 @login_required
 def session_detail(request, pk):
     session = get_object_or_404(AgentSession, pk=pk, user=request.user)
-    return render(request, 'agents/detail.html', {'session': session})
+    steps = list(session.steps.order_by("created_at", "pk"))
+    for step in steps:
+        step.thought = redact_secrets(step.thought or "")
+        step.tool_name = redact_secrets(step.tool_name or "")
+        step.tool_result = redact_secrets(step.tool_result or "")
+        step.tool_args = redact_tool_args(step.tool_args)
+        if isinstance(step.tool_args, dict):
+            step.tool_args.pop("_expected_digest", None)
+    return render(request, 'agents/detail.html', {'session': session, 'steps': steps})
 
 @login_required
 def session_approve(request, pk):
-    session = get_object_or_404(AgentSession, pk=pk, user=request.user)
-    if request.method == 'POST':
-        # Hay pasos pendientes?
-        pending_steps = session.steps.filter(is_approved=False)
-        for step in pending_steps:
-            # Si era una herramienta de edición, ejecutarla de verdad
-            if step.tool_name == 'replace_file_content':
-                from apps.tools.registry import registry
-                tool = registry.get_tool(step.tool_name)
-                args = step.tool_args
-                args['workspace_id'] = session.workspace.id
-                args['dry_run'] = False
-                # Re-ejecutar en modo real y sobreescribir el diff por el éxito
-                step.tool_result = tool['func'](args)
-                
-            step.is_approved = True
-            step.save()
-            
+    session = get_object_or_404(AgentSession, pk=pk, user=request.user, workspace__user=request.user)
+    if request.method != 'POST':
+        return redirect('session_detail', session.pk)
+    step_id = request.POST.get('step_id', '')
+    if session.status == 'waiting_approval' and step_id.isascii() and step_id.isdecimal() and len(step_id) <= 18:
+        pending = session.steps.filter(pk=int(step_id), is_approved=False, session__status='waiting_approval')
+        step = pending.first()
+        if step is None or not pending.update(is_approved=True):
+            return redirect('session_detail', session.pk)
+        if step.tool_name:
+            args = dict(step.tool_args) if isinstance(step.tool_args, dict) else {}
+            digest = args.pop("_expected_digest", None)
+            try:
+                step.tool_result = registry.execute_tool(
+                    step.tool_name, args, workspace=session.workspace, user=request.user,
+                    approved=True, expected_digest=digest,
+                )
+            except (FileSystemException, ValueError) as exc:
+                step.tool_result = f"Error: {exc}"
+            step.save(update_fields=['tool_result'])
         session.status = 'running'
-        session.save()
-        
-        # Correr siguiente iteración inmediatamente
-        orchestrator = AgentOrchestrator(session)
-        orchestrator.run_step()
-        
+        session.save(update_fields=['status'])
+        AgentOrchestrator(session).run_step()
+    elif session.status == 'running' and request.POST.get('action') == 'advance':
+        AgentOrchestrator(session).run_step()
     return redirect('session_detail', session.id)

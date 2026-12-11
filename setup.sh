@@ -26,7 +26,9 @@ if [ ! -f ".env" ]; then
 fi
 
 echo "Ejecutando migraciones de base de datos..."
+python manage.py prepare_local_data
 python manage.py migrate
+python manage.py collectstatic --noinput
 
 echo "Creando usuario administrador por defecto (admin/admin)..."
 export DJANGO_SUPERUSER_PASSWORD="admin"

@@ -9,10 +9,13 @@ fi
 echo -e "\033[0;36mIniciando servidor web y AI Task Worker de Blandskron AI...\033[0m"
 source venv/bin/activate
 
-# Trap para matar procesos hijos (el worker) al hacer Ctrl+C
-trap 'kill $(jobs -p)' EXIT
+python manage.py prepare_local_data
+python manage.py migrate --noinput
+python manage.py collectstatic --noinput
 
-echo "Levantando AI Worker en segundo plano (logs en worker.log)..."
-python manage.py run_ai_worker > worker.log 2>&1 &
+kron_log_dir="$(python -c 'from config.settings import LOCAL_PATHS; print(LOCAL_PATHS.logs)')"
+python manage.py run_ai_worker > "$kron_log_dir/worker.log" 2>&1 &
+kron_worker_pid=$!
+trap 'kill "$kron_worker_pid" 2>/dev/null || true' EXIT
 
-python manage.py runserver
+python -m uvicorn config.asgi:application --host 127.0.0.1

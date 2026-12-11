@@ -120,18 +120,12 @@ histórico de trabajos.
 - [ ] **Criterio de aceptación:** listado de trabajos con estado, duración real y
       error; el chat y el agente registran su trabajo en `InferenceJob`.
 
-### Sprint 13.4 — Auditoría consultable · P1
+### Sprint 13.4 — Auditoría consultable · P1 · RESUELTO
 
-- [ ] `AuditEvent` se escribe solo desde `ToolRegistry.execute_tool`
-      (`apps/tools/registry.py`) y solo para herramientas mutantes. `apps/audit`
-      no tiene vistas ni rutas: el registro únicamente se ve por `/admin`.
-- [ ] `ACTION_CHOICES` declara `login` y `logout` pero nada los emite: no hay
-      receptores de las señales de autenticación de Django.
-      **Evidencia:** `apps/audit/models.py`.
-- [ ] **Impacto en el front:** no hay pantalla de auditoría, aunque el producto se
-      define como auditable en `docs/index.md`.
-- [ ] **Criterio de aceptación:** vista de auditoría paginada y filtrable por
-      acción, usuario y fecha; receptores para `user_logged_in`/`user_logged_out`.
+- [x] `ToolRegistry.execute_tool` registra lecturas, vistas previas y ejecuciones aprobadas.
+- [x] Las señales `user_logged_in` y `user_logged_out` registran los cambios de sesión.
+- [x] `/audit/` muestra eventos propios con paginación y filtros de acción y fecha. Los superusuarios también pueden filtrar por usuario.
+- [x] Las pruebas y el cierre están registrados en [KC-01-T02](docs/roadmap/phases/phase_01_foundation.md).
 
 ---
 
@@ -399,35 +393,21 @@ llamacpp, CPU):
 - [ ] **Criterio de aceptación:** `LANGUAGE_CODE = 'es'`, zona horaria local, y
       revisión de todas las fechas visibles.
 
-### Sprint 17.2 — Estáticos en producción · P0
+### Sprint 17.2 — Estáticos en producción · P0 · RESUELTO
 
-- [ ] No hay `STATIC_ROOT` ni WhiteNoise (`config/settings.py`). Con
-      `DJANGO_DEBUG=False` el CSS y el JS nuevos devolverán 404 y la aplicación se
-      verá sin estilos.
-- [ ] **Criterio de aceptación:** `STATIC_ROOT` definido, `collectstatic` en los
-      scripts de arranque y servido por WhiteNoise o por el proceso que
-      corresponda.
+- [x] Los scripts recopilan los archivos en `STATIC_ROOT` antes de arrancar Uvicorn. ASGI sirve esos archivos con `DEBUG=False`.
+- [x] La prueba de arranque verificó el chat autenticado y las respuestas de CSS y JavaScript en Windows y Linux.
 
-### Sprint 17.3 — Dependencias del front en local · P1
+### Sprint 17.3 — Dependencias del front en local · P1 · RESUELTO
 
-- [ ] `marked` y `highlight.js` se cargan desde CDN
-      (`templates/chat/room.html`), lo que contradice la promesa de producto
-      "local, sin conexión obligatoria" de `README.md` y `AGENTS.md`. El front ya
-      degrada a texto plano si no cargan, pero el chat pierde formato.
-- [ ] **Criterio de aceptación:** ambas librerías vendorizadas en
-      `static/vendor/`, con su licencia junto al archivo.
+- [x] El chat carga DOMPurify, marked y highlight.js desde `static/vendor/`. El manifiesto registra versiones, licencias y hashes.
+- [x] Una prueba en Chrome verifica el renderizado y el resaltado con las solicitudes externas bloqueadas.
 
-### Sprint 17.4 — Saneamiento del Markdown del modelo · P0 (seguridad)
+### Sprint 17.4 — Saneamiento del Markdown del modelo · P0 (seguridad) · RESUELTO
 
-- [ ] El Markdown de los mensajes se convierte con `marked` y se inyecta con
-      `innerHTML` sin sanear (`static/js/chat.js`). Un modelo que emita
-      `<img onerror=...>` ejecuta script en la sesión del usuario. Aplica tanto al
-      contenido del modelo como al del propio usuario.
-- [ ] No se resolvió en el Ciclo 12 porque exige introducir una dependencia, lo
-      que según `AGENTS.md` requiere un ADR.
-- [ ] **Criterio de aceptación:** ADR de la decisión, sanitizador vendorizado
-      (DOMPurify o equivalente) aplicado a toda salida de Markdown, y test que
-      compruebe que un payload conocido no ejecuta.
+- [x] DOMPurify sanea el historial, los mensajes nuevos, cada actualización SSE y el resaltado de código. El respaldo renderiza texto plano.
+- [x] La prueba de navegador comprueba que el contenido activo, los atributos de eventos y los destinos de enlace prohibidos se eliminan del DOM.
+- [x] La decisión está documentada en [ADR-0006](docs/decisions/ADR-0006-frontend-vendor-and-xss-sanitization.md) y las pruebas en [KC-01-T03](docs/roadmap/phases/phase_01_foundation.md).
 
 ### Sprint 17.5 — Ajustes de cuenta · P1
 
@@ -492,4 +472,4 @@ llamacpp, CPU):
 | `apps/inference` | — | stub | no | ninguna |
 | `apps/models_registry` | `LocalModel` sin uso | stub | no | ninguna |
 | `apps/runtime` | `InferenceJob` sin uso | stub | no | ninguna |
-| `apps/audit` | `AuditEvent` solo escritura | stub | no | ninguna |
+| `apps/audit` | `AuditEvent` | sí | `/audit/` | registro paginado y filtrable |

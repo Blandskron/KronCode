@@ -10,7 +10,23 @@ if (!(Test-Path "venv")) {
     exit 1
 }
 
-Write-Host "Iniciando servidor web y AI Task Worker de Blandskron AI..." -ForegroundColor Cyan
-Write-Host "Levantando AI Worker en una nueva ventana..."
-Start-Process -FilePath ".\venv\Scripts\python.exe" -ArgumentList "manage.py run_ai_worker" -WindowStyle Normal -Title "Blandskron AI - Worker"
-.\venv\Scripts\python.exe manage.py runserver
+$kronPython = (Resolve-Path -LiteralPath ".\venv\Scripts\python.exe").Path
+& $kronPython manage.py prepare_local_data
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& $kronPython manage.py migrate --noinput
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& $kronPython manage.py collectstatic --noinput
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$kronLogDir = & $kronPython -c 'from config.settings import LOCAL_PATHS; print(LOCAL_PATHS.logs)'
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$kronWorker = Start-Process -FilePath $kronPython -ArgumentList @("manage.py", "run_ai_worker") `
+    -RedirectStandardOutput (Join-Path $kronLogDir "worker.log") `
+    -RedirectStandardError (Join-Path $kronLogDir "worker-error.log") -WindowStyle Hidden -PassThru
+
+try {
+    & $kronPython -m uvicorn config.asgi:application --host 127.0.0.1
+    exit $LASTEXITCODE
+} finally {
+    if (!$kronWorker.HasExited) { $kronWorker.Kill() }
+}

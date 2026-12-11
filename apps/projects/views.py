@@ -34,18 +34,17 @@ def project_detail(request, pk):
         'query': query,
     }
 
-    if query:
-        # Búsqueda
-        results = WorkspaceService.search_text(workspace, query)
-        context['search_results'] = results
-    else:
-        # Explorador de archivos
-        try:
+    try:
+        if query:
+            context['search_results'] = WorkspaceService.search_text(workspace, query)
+        else:
+            context['search_results'] = []
             tree = WorkspaceService.get_tree(workspace, current_path)
             context['tree'] = tree
-        except FileSystemException as e:
-            messages.error(request, str(e))
-            context['tree'] = []
+    except FileSystemException as e:
+        messages.error(request, str(e))
+        context['search_results'] = []
+        context['tree'] = []
 
     return render(request, 'projects/detail.html', context)
 
