@@ -27,6 +27,13 @@ class ToolApprovalTests(TestCase):
         )
         self.client.force_login(self.user)
 
+    def test_sessions_use_recent_first_order_and_model_labels(self):
+        recent = AgentSession.objects.create(
+            user=self.user, workspace=self.workspace, task_description="Tarea reciente", status="completed",
+        )
+        self.assertEqual(list(AgentSession.objects.all()), [recent, self.session])
+        self.assertEqual(recent.get_status_display(), "Completada")
+
     @patch("apps.agents.orchestrator.inference_registry")
     @patch("apps.tools.builtins.subprocess.run")
     def test_orchestrator_queues_subprocess_and_discards_workspace_id(self, run, inference):

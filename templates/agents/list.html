@@ -43,7 +43,7 @@
         {% for session in sessions %}
             <article class="card">
                 <div class="row row--wrap mb-4">
-                    {% include 'agents/_status_badge.html' with status=session.status %}
+                    {% include 'agents/_status_badge.html' with session=session only %}
 
                     <span class="badge badge--mono">
                         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder"></use></svg>

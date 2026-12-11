@@ -1,0 +1,23 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Ajustes de cuenta · Blandskron AI{% endblock %}
+{% block topbar_title %}Ajustes de cuenta{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h2>Aspecto</h2>
+    <form method="post" action="{% url 'save_theme' %}" class="mt-4">
+        {% csrf_token %}
+        <div class="field">
+            {{ form.theme.label_tag }}
+            {{ form.theme }}
+            {% for error in form.theme.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+        </div>
+        <button type="submit" class="btn btn--primary">Guardar tema</button>
+    </form>
+</section>
+<section class="card mt-4">
+    <h2>Contraseña</h2>
+    <a class="btn mt-4" href="{% url 'password_change' %}">Cambiar contraseña</a>
+</section>
+{% endblock %}

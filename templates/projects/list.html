@@ -75,7 +75,7 @@
     </div>
 {% endif %}
 
-<dialog id="new-workspace-dialog">
+<dialog id="new-workspace-dialog"{% if form.errors %} open data-reopen-dialog{% endif %}>
     <div class="dialog__head">
         <h2>Registrar workspace</h2>
         <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
@@ -85,19 +85,15 @@
     <form method="post" action="{% url 'project_list' %}">
         {% csrf_token %}
         <div class="dialog__body">
-            <div class="field">
-                <label for="ws-name">Nombre</label>
-                <input type="text" id="ws-name" name="name" required data-autofocus
-                       placeholder="Cómo quieres llamarlo">
-            </div>
-            <div class="field">
-                <label for="ws-path">Ruta absoluta</label>
-                <input type="text" id="ws-path" name="root_path" required
-                       placeholder="C:\ruta\a\tu\repositorio" spellcheck="false">
-                <div class="field__hint">
-                    Debe existir, ser un directorio y tener permisos de lectura.
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="field{% if field.errors %} has-error{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<div class="field__hint">{{ field.help_text }}</div>{% endif %}
+                    {% for error in field.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
                 </div>
-            </div>
+            {% endfor %}
         </div>
         <div class="dialog__foot">
             <button type="button" class="btn" data-dialog-close>Cancelar</button>

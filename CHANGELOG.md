@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Conversaciones y cuenta (KC-01-T06):** Edición del título y las instrucciones, borrado de mensajes, preferencias de tema por cuenta y cambio de contraseña.
 - **Seguridad local (KC-01-T05):** Control de host y origen en Django y ASGI, política CSP que limita los scripts al mismo origen y un endpoint público mínimo de disponibilidad. Las métricas de salud requieren sesión.
 - **Plataforma local (KC-01-T04):** Django 5.2 LTS y Uvicorn en loopback, estáticos con `DEBUG=False` y rutas de usuario para la base, los modelos y los logs. SQLite usa WAL en runtimes corregidos. La preparación de datos puede adoptar una base anterior conservando el archivo original.
 - **Chat offline (KC-01-T03):** DOMPurify 3.5.1, marked 18.4.1 y highlight.js 11.12.0 se sirven desde `static/vendor/`, con licencias y hashes verificados.
@@ -24,6 +25,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Chat:** Los mensajes con la misma marca temporal conservan su orden de inserción al preparar el historial de inferencia.
 
 ### Changed
+- **Interfaz (KC-01-T06):** Formularios de autenticación en español, zona horaria configurable, registro de workspaces con errores por campo y sesiones del agente ordenadas de más reciente a más antigua.
 - **Documentación:** El roadmap concentra el backlog activo. Se retiraron el plan de trabajo completado, el backlog antiguo de sprints y dos documentos fundacionales absorbidos por la visión del producto y el modelo de amenazas.
 - **Chat:** El modelo continuaba escribiendo después de responder, inventando turnos de `Usuario:`/`Asistente:` hasta agotar `max_tokens`. La vista formateaba el diálogo a mano en un formato ajeno al modelo instruct y ningún llamador definía secuencias de parada. Ahora el historial viaja como turnos con rol y `LlamaCppBackend` usa `create_chat_completion`, que aplica la plantilla embebida en el GGUF y respeta sus tokens de fin de turno. El mismo defecto estaba en `apps/agents/orchestrator.py`.
 - **Inferencia:** El camino de *completion* cruda añade los tokens de fin de turno de Llama 3 al conjunto de parada, que llama.cpp no trata como EOS por sí solo. `finish_reason` se normaliza a los valores admitidos por el contrato.

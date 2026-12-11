@@ -68,8 +68,8 @@ flowchart TD
 | App Django | Modelos en BD | Rutas Expuestas | Estado Operativo Real |
 |---|---|---|---|
 | `apps.core` | Ninguno | `/api/core/ping/`, `/api/core/health/` | Expone disponibilidad mínima. La sesión autenticada habilita las métricas de CPU y RAM vía `psutil`. |
-| `apps.accounts` | `User`, `UserPreferences` | `/accounts/login/`, `logout/`, `register/`, `profile/` | Autenticación funcional y dashboard real; `UserPreferences` nunca se consulta ni actualiza. |
-| `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/delete/`, `<id>/stream/` | Hilos y streaming SSE funcionales con turnos tipados (`ChatRequest`). Sin herramientas, métricas ni cancelación en backend. |
+| `apps.accounts` | `User`, `UserPreferences` | `/accounts/login/`, `logout/`, `register/`, `profile/`, `settings/`, `settings/theme/`, `settings/password/` | Autenticación y cambio de contraseña. La preferencia de tema persistida prevalece sobre la del navegador. |
+| `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/settings/`, `<id>/delete/`, `<id>/messages/delete/`, `<id>/stream/` | Edición de título e instrucciones, borrado de hilos y mensajes, y streaming SSE con turnos tipados (`ChatRequest`). |
 | `apps.projects` | `Workspace` | `/projects/`, `<pk>/`, `<pk>/delete/` | Registra carpetas locales, navega árbol de directorios y ejecuta búsqueda lineal en Python. No abre contenido de archivos. |
 | `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por POST. Pide aprobación por paso para editar archivos y ejecutar subprocesos. |
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |

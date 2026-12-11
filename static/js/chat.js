@@ -232,7 +232,20 @@
     if (topbarTitle) topbarTitle.textContent = title;
     var row = sidebarTitle ? sidebarTitle.closest('.thread-row') : null;
     if (row) row.dataset.filterKey = title;
+    var field = document.getElementById('id_title');
+    if (field) {
+      if (field.value === field.defaultValue) field.value = title;
+      field.defaultValue = title;
+    }
     document.title = title + ' · Blandskron AI';
+  }
+
+  function enableMessageDeletion(turn, messageId) {
+    var template = document.getElementById('delete-message-template');
+    if (!template) return;
+    var fragment = template.content.cloneNode(true);
+    fragment.querySelector('[name="message_id"]').value = String(messageId);
+    turn.tools.appendChild(fragment);
   }
 
   /* ----------------------------------------------------------------- Envío */
@@ -240,7 +253,7 @@
     var opener = document.getElementById('opener');
     if (opener) opener.remove();
 
-    addTurn('user', text);
+    var user = addTurn('user', text);
     var asst = addTurn('assistant', null);
     asst.body.innerHTML =
       '<span class="thinking" role="status" aria-label="Generando respuesta">' +
@@ -296,6 +309,7 @@
               }
               if (payload.title) updateTitle(payload.title);
               if (payload.error) throw new Error(payload.error);
+              if (payload.user_message_id) enableMessageDeletion(user, payload.user_message_id);
               if (payload.token) {
                 var stick = nearBottom();
                 answer += payload.token;
@@ -303,6 +317,7 @@
                 if (stick) toBottom(false);
               }
               if (payload.done) {
+                if (payload.assistant_message_id) enableMessageDeletion(asst, payload.assistant_message_id);
                 paint(asst.body, answer);
                 asst.tools.style.display = '';
               }

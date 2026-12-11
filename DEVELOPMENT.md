@@ -48,6 +48,8 @@ Si omites `DJANGO_SECRET_KEY`, el primer arranque genera una clave y la guarda e
 
 KronCode usa `platformdirs` para ubicar `kroncode.sqlite3`, los modelos y los logs en los directorios del usuario. `KRONCODE_DATA_DIR` permite configurar otra carpeta de datos. `LLM_MODEL_PATH` selecciona un archivo GGUF concreto.
 
+La interfaz usa español. Configura `KRONCODE_TIME_ZONE` con un identificador IANA como `America/Santiago` para mostrar fechas locales. El valor predeterminado es UTC y SQLite conserva las marcas temporales en UTC.
+
 Las conexiones a bases persistentes usan WAL con SQLite 3.51.3 o posterior, o con los parches de las ramas 3.44 y 3.50. Las versiones afectadas por el fallo de reinicio de WAL conservan el journal de reversión. [Documentación de SQLite](https://sqlite.org/wal.html#the_wal_reset_bug)
 
 Cuando se usa la ubicación predeterminada y todavía no existe `kroncode.sqlite3`, `prepare_local_data` adopta la antigua `db.sqlite3` del proyecto mediante el respaldo de SQLite. La base original se conserva. Con una carpeta personalizada, ejecuta `python manage.py prepare_local_data --import-legacy` antes de migrar para adoptar explícitamente la base anterior.

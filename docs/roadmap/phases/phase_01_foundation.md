@@ -2,7 +2,7 @@
 
 > **Estado de la Etapa:** `En progreso` (`31 SP` · 8 tareas · Hito objetivo: `v0.2.0-proto`)
 > **Objetivo de la Etapa:** Cerrar todas las vulnerabilidades críticas heredadas (`shell=True`, escape por symlinks, XSS, CDN online, `admin/admin`), actualizar la base tecnológica a **Django 5.2 LTS + Uvicorn ASGI + SQLite WAL + `platformdirs`**, realizar el rebranding integral a **KronCode** y dejar automatizado el catálogo de activos.
-> **Siguiente tarea ejecutable:** **`KC-01-T06`**
+> **Siguiente tarea ejecutable:** **`KC-01-T07`**
 
 ---
 
@@ -154,7 +154,7 @@
 - **Descripción:** Configurar `LANGUAGE_CODE = 'es'` y manejo coherente de zona horaria (Sprint 17.1), usar `gettext_lazy` y `Meta.ordering = ['-created_at']` en `AgentSession` (Sprint 15.3), ampliar `UserPreferences.theme` con `'system'` conectando vista de ajustes de cuenta y cambio de contraseña + toasts login/logout (Sprints 17.5 y 17.9), añadir `WorkspaceForm` con conservación de estado en errores (Sprint 16.3) y completar gestión de hilos en `apps/chat` (renombrar, editar `system_prompt`, borrar mensaje y redirección contextual al eliminar hilo, Sprint 14.4).
 - **Objetivo:** Completar la gestión de conversaciones, las preferencias de cuenta y los formularios de workspace con interfaz en español.
 - **Justificación técnica:** Consolidar formularios, preferencias y consistencia lingüística antes de expandir la interfaz hacia el IDE completo.
-- **Estado inicial:** `Por hacer`
+- **Estado actual:** `Terminado`
 - **Dependencias:** `KC-01-T04`.
 - **Archivos o componentes afectados:** `config/settings.py`, `apps/accounts/models.py`, `apps/accounts/migrations/0002_*.py`, `apps/accounts/views.py`, `apps/accounts/urls.py`, `templates/accounts/settings.html`, `apps/chat/views.py`, `apps/chat/urls.py`, `apps/projects/forms.py`, `apps/projects/views.py`, `apps/agents/models.py`, `apps/accounts/tests.py`, `apps/chat/tests.py`.
 - **Cambios requeridos:** Migración para opción `'system'` en `UserPreferences`; endpoints REST/HTML para renombrar hilo y editar `system_prompt`; `WorkspaceForm`; vistas de ajustes de usuario.
@@ -163,6 +163,10 @@
 - **Criterios de aceptación:** Formularios de registro/login muestran etiquetas y errores 100 % en español; el usuario puede renombrar conversaciones, editar `system_prompt`, cambiar contraseña y persistir tema `system`/`light`/`dark` en BD.
 - **Pruebas requeridas:** Tests en `apps/accounts/tests.py`, `apps/chat/tests.py` y `apps/projects/tests.py`.
 - **Evidencias esperadas:** Ejecución exitosa de pruebas de cuentas, chat y formularios de workspace.
+- **Evidencia del 2026-12-11:**
+  - `python manage.py test --verbosity 1` encontró 69 pruebas en Windows. Pasaron 67 y se omitieron dos casos de enlaces del sistema de archivos por permisos del entorno.
+  - `python manage.py check` y `python manage.py makemigrations --check --dry-run` pasaron con `KRONCODE_TIME_ZONE=America/Santiago`. En una base SQLite temporal, la migración y su reversión conservaron el tema, el hilo, sus instrucciones y su historial.
+  - `python tests/smoke/local_asgi.py --journal-mode wal --chrome <ejecutable>` verificó con `DEBUG=False` inicio de sesión, prioridad del tema por cuenta, seguimiento del sistema, edición de hilos, borrado de mensajes recibidos por SSE, Markdown con CSP y conservación del formulario de workspaces.
 - **Definition of Done:** Cumple `DoD-01` a `DoD-10`.
 - **Prioridad:** `P1`
 - **Story Points:** `3` (`M`)

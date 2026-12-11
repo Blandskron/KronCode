@@ -204,7 +204,63 @@ class ChatPromptFormatTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'text/event-stream')
         self.assertIn('"token"', body)
-        self.assertTrue(body.rstrip().endswith('data: {"done": true}'))
+        frames = [json.loads(frame.removeprefix('data: ')) for frame in body.strip().split('\n\n')]
+        self.assertEqual(frames[0]['user_message_id'], self.thread.messages.get(role='user').pk)
+        self.assertEqual(frames[-1], {
+            'done': True, 'assistant_message_id': self.thread.messages.get(role='assistant').pk,
+        })
+
+    def test_editing_a_thread_and_removing_a_message_updates_the_next_turn(self):
+        edit = reverse('edit_thread', args=[self.thread.pk])
+        invalid = self.client.post(edit, {'title': '', 'system_prompt': 'Conservar el texto'})
+        self.assertContains(invalid, 'Conservar el texto', status_code=400)
+        title = 'Nuevo Chat'
+        room = reverse('chat_room', args=[self.thread.pk])
+        response = self.client.post(edit, {'title': title, 'system_prompt': 'Responde en gallego.'})
+        self.assertRedirects(response, room)
+        removed = ChatMessage.objects.create(thread=self.thread, role='user', content='Texto eliminado')
+        delete = reverse('delete_message', args=[self.thread.pk])
+        self.assertRedirects(self.client.post(delete, {'message_id': removed.pk}), room)
+        self._stream('Hola')
+        self.thread.refresh_from_db()
+        self.assertEqual(self.thread.title, title)
+        self.assertEqual([turn.content for turn in RecordingBackend.last_request.messages], [
+            'Responde en gallego.', 'Hola',
+        ])
+        self.assertRedirects(self.client.post(edit, {'title': title, 'system_prompt': ''}), room)
+        self._stream('Otra pregunta')
+        self.assertEqual(RecordingBackend.last_request.messages[0].content,
+                         'Eres un asistente útil. Responde en español.')
+
+    def test_thread_deletion_respects_the_origin(self):
+        other = ChatThread.objects.create(user=self.user)
+        self.assertRedirects(self.client.post(
+            reverse('delete_thread', args=[other.pk]), {'origin': self.thread.pk},
+        ), reverse('chat_room', args=[self.thread.pk]))
+        self.assertRedirects(self.client.post(
+            reverse('delete_thread', args=[self.thread.pk]), {'origin': self.thread.pk},
+        ), reverse('chat_list'))
+
+    def test_chat_mutations_require_post_csrf_and_ownership(self):
+        outsider = get_user_model().objects.create_user(username='ajeno')
+        foreign = ChatThread.objects.create(user=outsider)
+        message = ChatMessage.objects.create(thread=foreign, role='user', content='Privado')
+        checks = (
+            ('edit_thread', {'title': 'Otro'}),
+            ('delete_thread', {'origin': 'profile'}),
+            ('delete_message', {'message_id': message.pk}),
+        )
+        csrf_client = Client(enforce_csrf_checks=True, headers={'host': 'localhost', 'origin': 'http://localhost'})
+        csrf_client.force_login(self.user)
+        for name, data in checks:
+            with self.subTest(name=name):
+                own_url = reverse(name, args=[self.thread.pk])
+                self.assertEqual(self.client.get(own_url).status_code, 405)
+                self.assertEqual(csrf_client.post(own_url, data).status_code, 403)
+                self.assertEqual(self.client.post(reverse(name, args=[foreign.pk]), data).status_code, 404)
+        self.assertEqual(self.client.post(reverse('delete_message', args=[self.thread.pk]), {
+            'message_id': message.pk,
+        }).status_code, 404)
 
 
 class LlamaCppStopSequenceTests(TestCase):

@@ -5,9 +5,34 @@ from types import SimpleNamespace
 from unittest import skipUnless
 from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.test import Client, SimpleTestCase, TestCase
+from django.urls import reverse
 
+from apps.projects.models import Workspace
 from apps.projects.services import CanonicalPathGuard, FileSystemException, WorkspaceService
+
+
+class WorkspaceRegistrationTests(TestCase):
+    def test_form_keeps_invalid_input_and_registers_only_valid_root(self):
+        client = Client(headers={'host': 'localhost', 'origin': 'http://localhost'})
+        user = get_user_model().objects.create_user(username='workspace')
+        client.force_login(user)
+        url = reverse('project_list')
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            missing = str(root / 'no-existe')
+            invalid = client.post(url, {'name': 'Mi repositorio', 'root_path': missing})
+            self.assertContains(invalid, 'data-reopen-dialog')
+            self.assertContains(invalid, 'value="Mi repositorio"')
+            self.assertContains(invalid, f'value="{missing}"')
+            self.assertIn('root_path', invalid.context['form'].errors)
+            self.assertFalse(Workspace.objects.exists())
+            valid = client.post(url, {'name': 'Mi repositorio', 'root_path': str(root)})
+            workspace = Workspace.objects.get(user=user)
+            self.assertEqual(workspace.root_path, str(root))
+            self.assertRedirects(valid, reverse('project_detail', args=[workspace.pk]))
+
 
 class TestWorkspaceService(SimpleTestCase):
     def setUp(self):

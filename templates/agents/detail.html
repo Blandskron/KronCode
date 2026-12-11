@@ -15,7 +15,7 @@
 <div class="page-head">
     <div class="page-head__text">
         <div class="row row--wrap mb-2">
-            {% include 'agents/_status_badge.html' with status=session.status %}
+            {% include 'agents/_status_badge.html' with session=session only %}
             <a class="badge badge--mono" href="{% url 'project_detail' session.workspace.id %}">
                 <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder"></use></svg>
                 {{ session.workspace.name }}

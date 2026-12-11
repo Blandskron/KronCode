@@ -1,0 +1,9 @@
+<form action="{% url 'delete_message' thread.id %}" method="post"
+      data-confirm="Este mensaje se eliminará del historial."
+      data-confirm-title="Eliminar mensaje" data-confirm-ok="Eliminar">
+    {% csrf_token %}
+    <input type="hidden" name="message_id" value="{{ message_id|default:'' }}">
+    <button type="submit" class="icon-btn icon-btn--danger" aria-label="Eliminar mensaje" title="Eliminar mensaje">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"></use></svg>
+    </button>
+</form>

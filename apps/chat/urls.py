@@ -6,5 +6,7 @@ urlpatterns = [
     path('new/', views.create_thread, name='create_thread'),
     path('<int:thread_id>/', views.chat_room, name='chat_room'),
     path('<int:thread_id>/delete/', views.delete_thread, name='delete_thread'),
+    path('<int:thread_id>/settings/', views.edit_thread, name='edit_thread'),
+    path('<int:thread_id>/messages/delete/', views.delete_message, name='delete_message'),
     path('<int:thread_id>/stream/', views.chat_stream, name='chat_stream'),
 ]

@@ -379,6 +379,11 @@
   });
 
   document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-reopen-dialog]').forEach(function (dialog) {
+      if (typeof dialog.showModal !== 'function') return;
+      dialog.close();
+      openDialog(dialog.id);
+    });
     wireConfirm();
     wireServerMessages();
     wireFilters();

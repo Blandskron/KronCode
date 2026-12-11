@@ -59,7 +59,8 @@ def verify_http(origin, password):
             response.raise_for_status()
             assert response.headers["content-type"] == "text/event-stream"
             events = [json.loads(line[6:]) for line in response.iter_lines() if line.startswith("data: ")]
-        assert "token" in events[0] and events[-1] == {"done": True}, events
+        assert "token" in events[0] and events[0]["user_message_id"] > 0, events
+        assert events[-1]["done"] and events[-1]["assistant_message_id"] > 0, events
 
 
 def main():

@@ -17,3 +17,6 @@ en el HTML.
         <span class="sr-only">Sistema</span>
     </button>
 </div>
+{% if user.is_authenticated %}
+    <form id="theme-save" action="{% url 'save_theme' %}" method="post" hidden>{% csrf_token %}</form>
+{% endif %}

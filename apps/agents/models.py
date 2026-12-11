@@ -1,15 +1,16 @@
 from django.db import models
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from apps.projects.models import Workspace
 from apps.audit.utils import redact_secrets
 
 class AgentSession(models.Model):
     STATUS_CHOICES = [
-        ('running', 'Running'),
-        ('waiting_approval', 'Waiting Approval'),
-        ('completed', 'Completed'),
-        ('failed', 'Failed'),
-        ('cancelled', 'Cancelled')
+        ('running', _('En ejecución')),
+        ('waiting_approval', _('Esperando aprobación')),
+        ('completed', _('Completada')),
+        ('failed', _('Detenida')),
+        ('cancelled', _('Cancelada')),
     ]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
@@ -20,6 +21,9 @@ class AgentSession(models.Model):
     iterations = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
     
     def __str__(self):
         return f"Session {self.id} - {self.status}"

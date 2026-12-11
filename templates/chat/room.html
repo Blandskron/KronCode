@@ -31,6 +31,7 @@
                               data-confirm-title="Eliminar conversación"
                               data-confirm-ok="Eliminar">
                             {% csrf_token %}
+                            <input type="hidden" name="origin" value="{{ thread.id }}">
                             <button type="submit" class="icon-btn icon-btn--danger thread-row__action"
                                     aria-label="Eliminar {{ t.title }}">
                                 <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"></use></svg>
@@ -53,6 +54,11 @@
             Instrucciones propias
         </span>
     {% endif %}
+    <button type="button" class="btn btn--sm" data-dialog-open="thread-settings-dialog"
+            aria-label="Editar conversación" title="Editar conversación">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-sliders"></use></svg>
+        <span class="hide-mobile">Editar</span>
+    </button>
     <button type="button" class="btn btn--sm" data-dialog-open="new-chat-dialog">
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
         <span class="hide-mobile">Nueva</span>
@@ -89,6 +95,7 @@
                                 aria-label="Copiar mensaje" title="Copiar mensaje">
                             <svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"></use></svg>
                         </button>
+                        {% include 'chat/_delete_message.html' with message_id=msg.id %}
                     </div>
                 </article>
             {% empty %}
@@ -126,6 +133,36 @@
         </div>
     </div>
 </div>
+
+<template id="delete-message-template">
+    {% include 'chat/_delete_message.html' %}
+</template>
+
+<dialog id="thread-settings-dialog"{% if thread_settings_form.errors %} open data-reopen-dialog{% endif %}>
+    <div class="dialog__head">
+        <h2>Editar conversación</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+    </div>
+    <form action="{% url 'edit_thread' thread.id %}" method="post">
+        {% csrf_token %}
+        <div class="dialog__body">
+            {{ thread_settings_form.non_field_errors }}
+            {% for field in thread_settings_form %}
+                <div class="field{% if field.errors %} has-error{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="dialog__foot">
+            <button type="button" class="btn" data-dialog-close>Cancelar</button>
+            <button type="submit" class="btn btn--primary">Guardar cambios</button>
+        </div>
+    </form>
+</dialog>
 
 <dialog id="new-chat-dialog">
     <div class="dialog__head">

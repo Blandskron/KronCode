@@ -1,8 +1,7 @@
 /* ==========================================================================
    Blandskron AI — Control de tema
-   Tres estados: system | light | dark. La preferencia se guarda en
-   localStorage; "system" sigue en vivo a prefers-color-scheme.
-   El valor efectivo se aplica en <head> (ver base.html) para evitar destellos.
+   La cuenta guarda el tema autenticado. El navegador conserva el tema
+   para la pantalla de acceso y las cuentas sin preferencia guardada.
    ========================================================================== */
 (function () {
   'use strict';
@@ -11,12 +10,7 @@
   var media = window.matchMedia('(prefers-color-scheme: dark)');
 
   function stored() {
-    try {
-      var v = localStorage.getItem(KEY);
-      return v === 'light' || v === 'dark' || v === 'system' ? v : 'system';
-    } catch (e) {
-      return 'system';
-    }
+    return document.documentElement.dataset.themePref || 'system';
   }
 
   function apply(pref) {
@@ -42,15 +36,45 @@
     document.querySelectorAll('[data-theme-set]').forEach(function (btn) {
       btn.setAttribute('aria-pressed', String(btn.dataset.themeSet === pref));
     });
+    var select = document.getElementById('id_theme');
+    if (select) select.value = pref;
   }
 
-  function set(pref) {
+  function remember(pref) {
     try {
       localStorage.setItem(KEY, pref);
     } catch (e) {
       /* almacenamiento no disponible: el tema aplica solo a esta vista */
     }
     apply(pref);
+  }
+
+  async function set(pref) {
+    var form = document.getElementById('theme-save');
+    if (!form) {
+      remember(pref);
+      return;
+    }
+    var buttons = document.querySelectorAll('[data-theme-set]');
+    if (Array.from(buttons).some(function (button) { return button.disabled; })) return;
+    buttons.forEach(function (button) { button.disabled = true; });
+    var data = new FormData(form);
+    data.set('theme', pref);
+    try {
+      var response = await fetch(form.action, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: data
+      });
+      if (!response.ok || response.redirected) throw new Error();
+      var saved = await response.json();
+      document.documentElement.dataset.accountTheme = saved.theme;
+      remember(saved.theme);
+    } catch (e) {
+      window.Blandskron.toast('No se pudo guardar el tema de la cuenta.', 'error');
+    } finally {
+      buttons.forEach(function (button) { button.disabled = false; });
+    }
   }
 
   media.addEventListener('change', function () {

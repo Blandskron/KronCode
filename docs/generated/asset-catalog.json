@@ -3,11 +3,11 @@
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery",
   "current_phase": "Etapa 1 — KronCode Foundation (En progreso)",
-  "next_executable_task": "KC-01-T06",
+  "next_executable_task": "KC-01-T07",
   "last_updated": "2026-12-11",
   "assets": {
     "apps": [
-      { "id": "apps.accounts", "path": "apps/accounts", "status": "implemented_partial", "roadmap_action": "IMPROVE" },
+      { "id": "apps.accounts", "path": "apps/accounts", "status": "implemented_local_auth_and_preferences", "roadmap_action": "IMPROVE" },
       { "id": "apps.agents", "path": "apps/agents", "status": "implemented_prototype", "roadmap_action": "REFACTOR" },
       { "id": "apps.audit", "path": "apps/audit", "status": "implemented_operational", "roadmap_action": "IMPROVE" },
       { "id": "apps.chat", "path": "apps/chat", "status": "implemented_operational", "roadmap_action": "IMPROVE" },
@@ -79,8 +79,17 @@
         "static/vendor/highlightjs/highlight.min.js"
       ]
     },
+    "forms": [
+      { "id": "RegistrationForm", "path": "apps/accounts/forms.py" },
+      { "id": "ThemeForm", "path": "apps/accounts/forms.py" },
+      { "id": "ThreadSettingsForm", "path": "apps/chat/forms.py" },
+      { "id": "WorkspaceForm", "path": "apps/projects/forms.py" }
+    ],
     "scripts": [
       "static/js/theme-boot.js",
+      "static/js/theme.js",
+      "static/js/chat.js",
+      "static/js/app.js",
       "static/js/project-crumbs.js"
     ],
     "templates": [
@@ -91,9 +100,12 @@
       "templates/accounts/login.html",
       "templates/accounts/register.html",
       "templates/accounts/profile.html",
+      "templates/accounts/settings.html",
+      "templates/accounts/password_change.html",
       "templates/audit/list.html",
       "templates/chat/list.html",
       "templates/chat/room.html",
+      "templates/chat/_delete_message.html",
       "templates/projects/list.html",
       "templates/projects/detail.html",
       "templates/agents/list.html",
@@ -102,20 +114,24 @@
     ],
     "migrations": [
       "apps/accounts/migrations/0001_initial.py",
+      "apps/accounts/migrations/0002_alter_userpreferences_theme.py",
       "apps/agents/migrations/0001_initial.py",
+      "apps/agents/migrations/0002_alter_agentsession_options_alter_agentsession_status.py",
       "apps/audit/migrations/0001_initial.py",
       "apps/chat/migrations/0001_initial.py",
       "apps/chat/migrations/0002_chatthread_system_prompt.py",
+      "apps/chat/migrations/0003_chatthread_auto_title.py",
       "apps/models_registry/migrations/0001_initial.py",
       "apps/projects/migrations/0001_initial.py",
       "apps/runtime/migrations/0001_initial.py"
     ],
     "tests": [
-      { "path": "apps/agents/tests.py", "effective_test_count": 7 },
+      { "path": "apps/accounts/tests.py", "effective_test_count": 4 },
+      { "path": "apps/agents/tests.py", "effective_test_count": 8 },
       { "path": "apps/audit/tests.py", "effective_test_count": 11 },
-      { "path": "apps/chat/tests.py", "effective_test_count": 12 },
+      { "path": "apps/chat/tests.py", "effective_test_count": 15 },
       { "path": "apps/core/tests.py", "effective_test_count": 15 },
-      { "path": "apps/projects/tests.py", "effective_test_count": 7 },
+      { "path": "apps/projects/tests.py", "effective_test_count": 8 },
       { "path": "apps/tools/tests.py", "effective_test_count": 8 },
       { "path": "tests/browser/chat-rendering.mjs", "effective_test_count": 2 },
       { "path": "tests/smoke/local_asgi.py", "effective_test_count": 1 },

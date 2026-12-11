@@ -1,5 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="es">
+<html lang="es"{% if user.preferences.theme %} data-account-theme="{{ user.preferences.theme }}"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -93,7 +93,11 @@
             <div class="row">
                 <span class="avatar" aria-hidden="true">{{ user.username|slice:":1" }}</span>
                 <span class="truncate small strong">{{ user.username }}</span>
-                <form class="push" action="{% url 'logout' %}" method="post">
+                <a class="icon-btn push" href="{% url 'account_settings' %}" title="Ajustes de cuenta"
+                   aria-label="Ajustes de cuenta">
+                    <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>
+                </a>
+                <form action="{% url 'logout' %}" method="post">
                     {% csrf_token %}
                     <button type="submit" class="icon-btn" title="Cerrar sesión"
                             aria-label="Cerrar sesión">

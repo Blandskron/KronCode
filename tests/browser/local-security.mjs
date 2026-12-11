@@ -89,17 +89,72 @@ try {
   })()`));
   await waitFor(() => value('!!document.querySelector("[data-health-url]")'), 'Browser login did not reach the panel.');
 
+  await value('document.querySelector(\'[data-theme-set="light"]\').click()');
+  await waitFor(() => value('document.documentElement.dataset.accountTheme === "light"'),
+    'The theme switch did not save the account preference.');
+  await value('localStorage.setItem("blandskron.theme", "dark")');
+  await command('Page.navigate', { url: origin + '/accounts/settings/' });
+  await waitFor(() => value(
+    'document.querySelector("#id_theme")?.value === "light" && document.documentElement.dataset.theme === "light"'
+  ), 'The account preference did not take precedence over browser storage.');
+  await value('document.querySelector(\'[data-theme-set="system"]\').click()');
+  await waitFor(() => value(
+    'document.documentElement.dataset.accountTheme === "system" && document.documentElement.dataset.theme === "dark"'
+  ), 'The system theme did not follow the emulated color scheme.');
+
   await command('Page.navigate', { url: origin + '/chat/1/' });
   await waitFor(() => value(
     'document.querySelector(".turn__body strong")?.textContent === "Chat con CSP"'
   ), 'Chat Markdown did not render under CSP.');
+  assert(await value(`(() => {
+    document.querySelector('[data-dialog-open="thread-settings-dialog"]').click();
+    const dialog = document.getElementById('thread-settings-dialog');
+    if (!dialog.open) return false;
+    const form = dialog.querySelector('form');
+    form.elements.title.value = 'Conversación editada';
+    form.elements.system_prompt.value = 'Responde brevemente.';
+    form.requestSubmit();
+    return true;
+  })()`));
+  await waitFor(() => value(
+    'document.querySelector("#topbar-thread-title")?.textContent === "Conversación editada"'
+  ), 'The conversation edit did not persist.');
+  await value(`(() => {
+    const input = document.getElementById('composer-input');
+    input.value = 'Mensaje para borrar';
+    input.dispatchEvent(new Event('input'));
+    document.getElementById('composer').requestSubmit();
+  })()`);
+  await waitFor(() => value(
+    'document.querySelector(".turn--assistant:last-child form [name=message_id]")?.value'
+  ), 'The live assistant message did not get a deletion form.');
+  await value('document.querySelector(".turn--assistant:last-child form button").click()');
+  assert(await value('document.querySelector("#confirm-dialog").open'));
+  await value('document.querySelector("#confirm-dialog [data-confirm-ok]").click()');
+  await waitFor(() => value(
+    'document.querySelector("#toasts")?.textContent.includes("Mensaje eliminado.")'
+  ), 'Deleting a streamed message did not return to the conversation.');
+
+  await command('Page.navigate', { url: origin + '/projects/' });
+  await waitFor(() => value('!!document.querySelector("#new-workspace-dialog")'), 'Projects page did not load.');
+  await value(`(() => {
+    const form = document.querySelector('#new-workspace-dialog form');
+    form.elements.name.value = 'Datos conservados';
+    form.elements.root_path.value = 'ruta-relativa';
+    form.requestSubmit();
+  })()`);
+  await waitFor(() => value(
+    'document.querySelector("#new-workspace-dialog")?.matches(":modal") && ' +
+    'document.querySelector("#id_name")?.value === "Datos conservados" && ' +
+    'document.querySelector("#id_root_path")?.value === "ruta-relativa"'
+  ), 'The invalid workspace form did not reopen with its original input.');
 
   await command('Page.navigate', { url: origin + '/projects/1/?path=nested/deep' });
   await waitFor(() => value(
     'document.querySelector(".crumbs__current")?.textContent === "deep"'
   ), 'Project breadcrumbs did not render under CSP.');
   assert(await value('Array.from(document.querySelectorAll("[data-crumbs] a")).some((link) => link.textContent === "nested")'));
-  process.stdout.write('Chrome: dark theme, login, chat Markdown and project breadcrumbs passed under CSP.\n');
+  process.stdout.write('Chrome: login, persistent theme, chat editing and deletion, Markdown and workspaces passed under CSP.\n');
 } finally {
   socket?.close();
   if (browser.exitCode === null) browser.kill();
