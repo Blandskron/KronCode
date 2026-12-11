@@ -492,8 +492,16 @@
         "path": "apps/projects/services.py"
       },
       {
+        "id": "DesktopApi",
+        "path": "desktop/shell.py"
+      },
+      {
         "id": "DesktopSession",
         "path": "apps/accounts/desktop_auth.py"
+      },
+      {
+        "id": "DesktopShell",
+        "path": "desktop/shell.py"
       },
       {
         "id": "DesktopState",
@@ -502,6 +510,10 @@
       {
         "id": "EmbeddedASGIServer",
         "path": "desktop/server.py"
+      },
+      {
+        "id": "GeometryTracker",
+        "path": "desktop/shell.py"
       },
       {
         "id": "GroupProcess",
@@ -526,6 +538,10 @@
       {
         "id": "ProcessSupervisor",
         "path": "apps/runtime/supervisor.py"
+      },
+      {
+        "id": "RecoveryActions",
+        "path": "desktop/recovery.py"
       },
       {
         "id": "ToolRegistry",
@@ -562,6 +578,10 @@
       {
         "id": "instance_lock",
         "path": "desktop/lock.py"
+      },
+      {
+        "id": "kroncode_app",
+        "path": "kroncode_app.py"
       },
       {
         "id": "redact_secrets",
@@ -673,8 +693,16 @@
         "path": "tests/desktop/test_server_handshake.py"
       },
       {
+        "effective_test_count": 25,
+        "path": "tests/desktop/test_shell_api.py"
+      },
+      {
         "effective_test_count": 4,
         "path": "tests/security/test_static_security_gates.py"
+      },
+      {
+        "effective_test_count": 2,
+        "path": "tests/smoke/desktop_window.py"
       },
       {
         "effective_test_count": 1,
@@ -745,7 +773,7 @@
   },
   "current_phase": "Etapa 2 — Desktop Foundation (En progreso)",
   "last_updated": "2026-12-11",
-  "next_executable_task": "KC-02-T04",
+  "next_executable_task": "KC-02-T05",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

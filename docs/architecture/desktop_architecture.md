@@ -43,6 +43,8 @@ El launcher elige el llavero nativo y distingue las instalaciones por su directo
 
 `KC-02-T03` incorpora `ProcessSupervisor` al ciclo de vida de Desktop. `run_local_web` registra el worker existente con hasta dos reintentos y conserva el log local. El supervisor administra PIDs en memoria, puede comprobar heartbeats, filtra las variables heredadas y aplica el cierre al árbol de cada servicio. Uvicorn embebido sigue ejecutándose en un hilo.
 
+`KC-02-T04` añade `kroncode_app.py`, `desktop/shell.py` y `desktop/recovery.py`. La interfaz nativa ocupa el hilo principal y `desktop_server()` corre en un hilo de arranque. El puente `js_api` publica `select_workspace_folder()`, `select_gguf_file()` y `reveal_path(location)`, y comprueba el origen loopback de la página en cada llamada. `reveal_path` recibe `data`, `logs` o `models`. Si el arranque falla, la misma ventana carga la página local de recuperación. Allí sólo responden los métodos de diagnóstico, restauración y reinicio. `--headless-check` recorre arranque, ping, sesión y cierre sin interfaz gráfica.
+
 La siguiente secuencia describe el diseño final del launcher.
 
 ```mermaid
@@ -75,7 +77,7 @@ stateDiagram-v2
 8. **Arranque del servidor ASGI local (`Uvicorn`):** El launcher inicia `uvicorn.Server` en un hilo dedicado, escucha exclusivamente en loopback y verifica `/api/core/ping/` antes de entregar el control. El apagado tiene límites de espera para las conexiones activas.
 9. **Inicialización del `Runtime Manager` y procesos de inferencia:** Levanta el supervisor de workers en segundo plano; la carga efectiva del modelo GGUF en `llama-server` es **diferida (*lazy/background*)** tras pintar la ventana para que el IDE arranque en < 3 segundos aunque el modelo pese 8 GB.
 10. **Comprobación de disponibilidad del backend (*Readiness Probe*):** Sondea `http://127.0.0.1:<port>/api/core/ping/` con backoff de 50 ms hasta recibir `200 OK` (límite 10 s).
-11. **Apertura de la ventana nativa (`pywebview`):** Crea la ventana con título `KronCode`, dimensiones restauradas desde `desktop.toml`, tamaño mínimo `1024x640`, soporte de descarga de archivos y puente `js_api` estrictamente limitado a `select_folder_dialog()`, `select_gguf_file_dialog()` y `reveal_in_file_explorer()`.
+11. **Apertura de la ventana nativa (`pywebview`):** Crea la ventana con título `KronCode`, dimensiones restauradas desde `desktop.toml`, tamaño mínimo `1024x640`, soporte de descarga de archivos y puente `js_api` estrictamente limitado a `select_workspace_folder()`, `select_gguf_file()` y `reveal_path()` (más los métodos de recuperación, inactivos mientras el IDE funciona).
 12. **Gestión de errores de arranque y recuperación:** Si ocurre una excepción antes de que Django responda (ej. disco lleno o base de datos corrupta), `pywebview` abre una página HTML estática local de diagnóstico embebida con opciones claras: *"Ver registro de errores"*, *"Restaurar respaldo automático de BD"* o *"Reiniciar en modo seguro (sin cargar modelos)"*.
 13. **Secuencia de apagado limpio (`window.events.closing`):**
     - Si hay un archivo sin guardar en Monaco o una descarga/sesión agéntica activa, solicita confirmación en el diálogo nativo del IDE.

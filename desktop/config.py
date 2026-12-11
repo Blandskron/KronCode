@@ -40,12 +40,54 @@ if ($rules[0].IdentityReference.Value -ne $sid.Value -or
 """
 
 
+MIN_WINDOW = (1024, 640)
+_MAX_WINDOW = 16384
+_MAX_OFFSET = 65536
+
+
+@dataclass(frozen=True)
+class WindowGeometry:
+    """Tamaño y posición normales de la ventana, con el estado maximizado aparte."""
+
+    width: int = 1280
+    height: int = 800
+    x: int | None = None
+    y: int | None = None
+    maximized: bool = False
+
+    @classmethod
+    def parse(cls, content):
+        if not isinstance(content, dict) or not set(content) <= {"width", "height", "x", "y", "maximized"}:
+            raise ImproperlyConfigured("La geometría registrada de la ventana no es válida.")
+        width, height = content.get("width"), content.get("height")
+        x, y = content.get("x"), content.get("y")
+        maximized = content.get("maximized", False)
+        sizes = (width, height)
+        if any(type(value) is not int or not MIN_WINDOW[0] // 2 <= value <= _MAX_WINDOW for value in sizes):
+            raise ImproperlyConfigured("El tamaño registrado de la ventana no es válido.")
+        if (x is None) != (y is None) or any(
+            value is not None and (type(value) is not int or abs(value) > _MAX_OFFSET) for value in (x, y)
+        ):
+            raise ImproperlyConfigured("La posición registrada de la ventana no es válida.")
+        if type(maximized) is not bool:
+            raise ImproperlyConfigured("El estado registrado de la ventana no es válido.")
+        return cls(width, height, x, y, maximized)
+
+    def toml(self):
+        lines = ["[window]", f"width = {self.width}", f"height = {self.height}"]
+        if self.x is not None:
+            lines += [f"x = {self.x}", f"y = {self.y}"]
+        lines.append(f"maximized = {json.dumps(self.maximized)}")
+        return "\n".join(lines) + "\n"
+
+
 @dataclass(frozen=True)
 class DesktopState:
     version: str | None = None
     key_storage: str | None = None
     profile_id: int | None = None
     require_password: bool = False
+    window: WindowGeometry | None = None
 
     @classmethod
     def load(cls, config_dir):
@@ -71,7 +113,10 @@ class DesktopState:
             raise ImproperlyConfigured("El identificador del perfil Desktop no es válido.")
         if type(require_password) is not bool:
             raise ImproperlyConfigured("La configuración de bloqueo Desktop no es válida.")
-        return cls(version, storage, profile_id, require_password)
+        window = content.get("window")
+        if window is not None:
+            window = WindowGeometry.parse(window)
+        return cls(version, storage, profile_id, require_password, window)
 
     def save(self, config_dir):
         file = NamedTemporaryFile(dir=config_dir, prefix=".desktop-", mode="w", encoding="utf-8", delete=False)
@@ -84,6 +129,8 @@ class DesktopState:
                 if self.profile_id is not None:
                     file.write(f"profile_id = {self.profile_id}\n")
                     file.write(f"require_password = {json.dumps(self.require_password)}\n")
+                if self.window is not None:
+                    file.write(self.window.toml())
                 file.flush()
                 os.fsync(file.fileno())
             temporary.replace(config_dir / STATE_FILE)

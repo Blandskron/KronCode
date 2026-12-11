@@ -22,6 +22,9 @@ from desktop.lock import InstanceActive, instance_lock
 
 
 _ROOT = Path(__file__).resolve().parents[1]
+_IDLE_LOG = logging.Logger("kroncode.desktop.idle")
+_IDLE_LOG.addHandler(logging.NullHandler())
+_active_log = _IDLE_LOG
 
 
 class BootstrapError(RuntimeError):
@@ -45,10 +48,18 @@ def _launcher_log(directory):
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     logger = logging.Logger("kroncode.desktop", level=logging.INFO)
     logger.addHandler(handler)
+    global _active_log
+    _active_log = logger
     try:
         yield logger
     finally:
+        _active_log = _IDLE_LOG
         handler.close()
+
+
+def launcher_log():
+    """Devolver el log del arranque activo; fuera de él los mensajes se descartan."""
+    return _active_log
 
 
 def _configure_django(key, database):
@@ -118,7 +129,10 @@ def bootstrap(version=APP_VERSION):
             except Exception:
                 logger.error("Falló la preparación de escritorio.")
                 raise
-        yield paths
+            try:
+                yield paths
+            finally:
+                logger.info("KronCode Desktop liberó la instalación.")
 
 
 def main(argv=None):

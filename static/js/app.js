@@ -380,6 +380,50 @@
     if (!isCompact() && app.dataset.sidebar === 'closed') app.dataset.sidebar = 'expanded';
   });
 
+  /* ---------------------------------------------------- Puente de escritorio */
+  /* Dentro de KronCode Desktop, pywebview publica window.pywebview.api. En el
+     navegador el botón sigue oculto y la ruta se escribe a mano. */
+  function folderName(path) {
+    var parts = path.replace(/[\\/]+$/, '').split(/[\\/]/);
+    return parts[parts.length - 1] || '';
+  }
+
+  function wireNativeFolderPicker() {
+    var buttons = document.querySelectorAll('[data-native-folder]');
+    if (!buttons.length) return;
+    var wired = false;
+
+    function enable() {
+      var api = window.pywebview && window.pywebview.api;
+      if (wired || !api || typeof api.select_workspace_folder !== 'function') return;
+      wired = true;
+      buttons.forEach(function (button) {
+        button.hidden = false;
+        button.addEventListener('click', function () {
+          var target = document.getElementById(button.dataset.nativeFolder);
+          var nameField = document.getElementById(button.dataset.nativeFolderName);
+          button.disabled = true;
+          api.select_workspace_folder().then(function (path) {
+            if (!path || !target) return;
+            target.value = path;
+            if (nameField && !nameField.value.trim()) {
+              var name = folderName(path);
+              nameField.value = nameField.maxLength > 0 ? name.slice(0, nameField.maxLength) : name;
+            }
+            target.focus();
+          }).catch(function () {
+            toast('No se pudo abrir el selector de carpetas.', 'error');
+          }).then(function () {
+            button.disabled = false;
+          });
+        });
+      });
+    }
+
+    enable();
+    window.addEventListener('pywebviewready', enable);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-reopen-dialog]').forEach(function (dialog) {
       if (typeof dialog.showModal !== 'function') return;
@@ -391,6 +435,7 @@
     wireFilters();
     wireRelativeTimes();
     wireHealthPanels();
+    wireNativeFolderPicker();
     paintDiffs();
   });
 

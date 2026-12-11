@@ -17,7 +17,7 @@ from apps.core.paths import local_config_path
 from apps.core.static_asgi import serve_local_static
 from apps.runtime.supervisor import ProcessSupervisor
 from desktop.config import DesktopState
-from desktop.launcher import BootstrapError, bootstrap
+from desktop.launcher import BootstrapError, bootstrap, launcher_log
 
 
 LOOPBACK = "127.0.0.1"
@@ -117,6 +117,8 @@ def desktop_server(username: str | None = None, *, require_password: bool | None
             try:
                 server.start()
                 server.wait_until_ready()
+                launcher_log().info("Servidor Desktop disponible en loopback.")
                 yield server, session
             finally:
                 server.stop()
+                launcher_log().info("Servidor Desktop detenido.")

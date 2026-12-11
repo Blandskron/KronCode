@@ -89,7 +89,19 @@
             {% for field in form %}
                 <div class="field{% if field.errors %} has-error{% endif %}">
                     {{ field.label_tag }}
-                    {{ field }}
+                    {% if field.name == 'root_path' %}
+                        <div class="field__picker">
+                            {{ field }}
+                            <button type="button" class="btn" hidden
+                                    data-native-folder="{{ field.id_for_label }}"
+                                    data-native-folder-name="{{ form.name.id_for_label }}">
+                                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder-open"></use></svg>
+                                Examinar carpeta…
+                            </button>
+                        </div>
+                    {% else %}
+                        {{ field }}
+                    {% endif %}
                     {% if field.help_text %}<div class="field__hint">{{ field.help_text }}</div>{% endif %}
                     {% for error in field.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
                 </div>

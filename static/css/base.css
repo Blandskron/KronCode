@@ -776,6 +776,11 @@ input[aria-invalid="true"],
   border-color: var(--danger);
 }
 
+/* Selector nativo de carpeta: sólo visible dentro de KronCode Desktop. */
+.field__picker { display: flex; gap: var(--s-2); align-items: center; }
+.field__picker > input { flex: 1; min-width: 0; }
+.field__picker > [hidden] { display: none; }
+
 .field-row {
   display: flex;
   gap: var(--s-3);

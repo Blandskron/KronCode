@@ -2,7 +2,7 @@
 
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Evolución desde:** Blandskron AI v1.0.0 → **KronCode**
-> **Etapa Actual:** **Etapa 2 — Desktop Foundation (`En progreso`)** · **Siguiente tarea ejecutable:** **`KC-02-T04`** en [`docs/roadmap/phases/phase_02_desktop.md`](roadmap/phases/phase_02_desktop.md)
+> **Etapa Actual:** **Etapa 2 — Desktop Foundation (`En progreso`)** · **Siguiente tarea ejecutable:** **`KC-02-T05`** en [`docs/roadmap/phases/phase_02_desktop.md`](roadmap/phases/phase_02_desktop.md)
 > **Última actualización:** 2026-12-11
 
 ---
