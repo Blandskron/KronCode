@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Bundle Desktop (KC-02-T05):** `packaging/build_bundle.py` y `packaging/pyinstaller/kroncode.spec` compilan KronCode con `PyInstaller --onedir`, estáticos precompilados y una verificación que rechaza datos del usuario, secretos y modelos. El bundle resuelve plantillas y estáticos desde su carpeta interna.
 - **Ventana nativa (KC-02-T04):** `python kroncode_app.py` abre KronCode en pywebview con la sesión Desktop, recuerda tamaño, posición y maximizado, y ofrece *Examinar carpeta…* al registrar un workspace. Si el arranque falla, muestra el diagnóstico, el registro y la restauración del respaldo SQLite. `--headless-check` verifica el ciclo sin interfaz gráfica.
 - **Supervisor de procesos (KC-02-T03):** Job Objects en Windows, grupos con guardián en POSIX, reinicio acotado, heartbeats opcionales y cierre coordinado. El arranque web supervisa el worker de inferencia.
 - **Sesión Desktop (KC-02-T02):** Uvicorn embebido en loopback con puerto dinámico, inicio de sesión por código de un solo uso y opción persistente de bloqueo por contraseña.

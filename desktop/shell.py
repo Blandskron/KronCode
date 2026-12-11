@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import Event, Lock, Thread
 from urllib.parse import urlsplit
 
-from apps.core.paths import local_config_path, local_paths
+from apps.core.paths import bundle_root, local_config_path, local_paths
 from apps.core.process_env import clean_subprocess_env
 from desktop.config import MIN_WINDOW, DesktopState, WindowGeometry
 from desktop.launcher import launcher_log
@@ -292,7 +292,7 @@ def relaunch_command():
 def relaunch():
     try:
         subprocess.Popen(
-            relaunch_command(), cwd=str(Path(__file__).resolve().parents[1]), shell=False,
+            relaunch_command(), cwd=str(bundle_root()), shell=False,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             close_fds=True, start_new_session=os.name != "nt",
         )

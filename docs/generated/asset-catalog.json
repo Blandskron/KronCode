@@ -556,6 +556,14 @@
         "path": "desktop/launcher.py"
       },
       {
+        "id": "build_bundle",
+        "path": "packaging/build_bundle.py"
+      },
+      {
+        "id": "bundle_root",
+        "path": "apps/core/paths.py"
+      },
+      {
         "id": "clean_subprocess_env",
         "path": "apps/core/process_env.py"
       },
@@ -582,6 +590,10 @@
       {
         "id": "kroncode_app",
         "path": "kroncode_app.py"
+      },
+      {
+        "id": "kroncode_spec",
+        "path": "packaging/pyinstaller/kroncode.spec"
       },
       {
         "id": "redact_secrets",
@@ -695,6 +707,10 @@
       {
         "effective_test_count": 25,
         "path": "tests/desktop/test_shell_api.py"
+      },
+      {
+        "effective_test_count": 8,
+        "path": "tests/packaging/test_bundle.py"
       },
       {
         "effective_test_count": 4,

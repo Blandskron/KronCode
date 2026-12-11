@@ -1,4 +1,5 @@
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,6 +26,26 @@ class LocalPaths:
     def prepare(self) -> None:
         for directory in (self.data, self.logs, self.models, self.static):
             directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+
+_SOURCE_ROOT = Path(__file__).resolve().parents[2]
+
+
+def is_frozen() -> bool:
+    """Indicar si el proceso corre dentro del bundle `PyInstaller --onedir`."""
+    return bool(getattr(sys, "frozen", False)) and hasattr(sys, "_MEIPASS")
+
+
+def bundle_root() -> Path:
+    """Raíz de solo lectura con plantillas y estáticos: el bundle o el repositorio."""
+    if is_frozen():
+        return Path(sys._MEIPASS).resolve()
+    return _SOURCE_ROOT
+
+
+def bundled_static_root() -> Path:
+    """Estáticos recopilados durante la compilación del bundle."""
+    return bundle_root() / "staticfiles"
 
 
 def local_paths() -> LocalPaths:

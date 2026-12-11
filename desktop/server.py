@@ -110,7 +110,8 @@ def desktop_server(username: str | None = None, *, require_password: bool | None
             if updated != state:
                 updated.save(config_path)
             session = DesktopSession(user_id, locked)
-            call_command("collectstatic", interactive=False, verbosity=0)
+            if not settings.FROZEN:
+                call_command("collectstatic", interactive=False, verbosity=0)
             application = bind_desktop_session(get_asgi_application(), session)
             application = guard_local_asgi(serve_local_static(application), desktop_authority=f"{LOOPBACK}:{port}")
             server = EmbeddedASGIServer(listener, application, supervisor=supervisor)

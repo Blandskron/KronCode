@@ -109,6 +109,8 @@
     "ToolRegistry": "apps/tools/registry.py",
     "WorkspaceService": "apps/projects/services.py",
     "bootstrap_desktop": "desktop/launcher.py",
+    "build_bundle": "packaging/build_bundle.py",
+    "bundle_root": "apps/core/paths.py",
     "clean_subprocess_env": "apps/core/process_env.py",
     "configure_sqlite": "apps/core/db.py",
     "desktop_server": "desktop/server.py",
@@ -116,6 +118,7 @@
     "guard_local_asgi": "apps/core/middleware.py",
     "instance_lock": "desktop/lock.py",
     "kroncode_app": "kroncode_app.py",
+    "kroncode_spec": "packaging/pyinstaller/kroncode.spec",
     "redact_secrets": "apps/audit/utils.py",
     "register_worker": "apps/runtime/local_worker.py",
     "serve_local_static": "apps/core/static_asgi.py"

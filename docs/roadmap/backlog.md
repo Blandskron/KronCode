@@ -47,7 +47,7 @@
 | `KC-02-T02` | Servidor `Uvicorn` embebido en puerto loopback dinámico y handshake de sesión Desktop | P0 | L | 5 | `KC-02-T01` | Etapa 3, Etapa 5 | Terminado |
 | `KC-02-T03` | Supervisor de procesos multiplataforma sin huérfanos (Windows Job Objects y POSIX PGID) | P0 | L | 5 | `KC-02-T01` | `KC-02-T02` | Terminado |
 | `KC-02-T04` | Ventana nativa `pywebview`, pantalla de recuperación de arranque y `js_api` mínima segura | P0 | L | 5 | `KC-02-T02`, `KC-02-T03` | Etapa 3 | Terminado |
-| `KC-02-T05` | Especificación `PyInstaller --onedir` reproducible (`kroncode.spec`) y `collectstatic` integrado | P0 | L | 5 | `KC-02-T04`, `KC-01-T07` | — | Por hacer |
+| `KC-02-T05` | Especificación `PyInstaller --onedir` reproducible (`kroncode.spec`) y `collectstatic` integrado | P0 | L | 5 | `KC-02-T04`, `KC-01-T07` | — | Presentar |
 | `KC-02-T06` | Constructores iniciales de instaladores Tier 1 (Inno Setup Windows y AppImage/DEB Linux) | P1 | M | 3 | `KC-02-T05` | — | Por hacer |
 | `KC-02-T07` | Arnés automatizado de smoke-test de arranque congelado sin Python en PATH | P0 | XS | 1 | `KC-02-T05` | `KC-02-T06` | Por hacer |
 

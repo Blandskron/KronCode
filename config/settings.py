@@ -1,14 +1,15 @@
 import os
-from pathlib import Path
 from dotenv import load_dotenv
-from apps.core.paths import local_config_path, local_paths, model_path
+from apps.core.paths import bundle_root, bundled_static_root, is_frozen, local_config_path, local_paths, model_path
 from apps.core.secrets import django_secret_key
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = bundle_root()
+FROZEN = is_frozen()
 
-# Load environment variables
-load_dotenv(BASE_DIR / '.env')
+# Load environment variables. El bundle no lee un .env junto al ejecutable.
+if not FROZEN:
+    load_dotenv(BASE_DIR / '.env')
 LOCAL_PATHS = local_paths()
 
 SECRET_KEY = django_secret_key(local_config_path(), os.getenv('DJANGO_SECRET_KEY'))
@@ -107,8 +108,9 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'
-STATIC_ROOT = LOCAL_PATHS.static
-STATICFILES_DIRS = [BASE_DIR / 'static']
+# El bundle trae los estáticos ya recopilados en su carpeta de solo lectura.
+STATIC_ROOT = bundled_static_root() if FROZEN else LOCAL_PATHS.static
+STATICFILES_DIRS = [] if FROZEN else [BASE_DIR / 'static']
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

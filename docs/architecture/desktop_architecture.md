@@ -45,6 +45,8 @@ El launcher elige el llavero nativo y distingue las instalaciones por su directo
 
 `KC-02-T04` añade `kroncode_app.py`, `desktop/shell.py` y `desktop/recovery.py`. La interfaz nativa ocupa el hilo principal y `desktop_server()` corre en un hilo de arranque. El puente `js_api` publica `select_workspace_folder()`, `select_gguf_file()` y `reveal_path(location)`, y comprueba el origen loopback de la página en cada llamada. `reveal_path` recibe `data`, `logs` o `models`. Si el arranque falla, la misma ventana carga la página local de recuperación. Allí sólo responden los métodos de diagnóstico, restauración y reinicio. `--headless-check` recorre arranque, ping, sesión y cierre sin interfaz gráfica.
 
+`KC-02-T05` añade el bundle `PyInstaller --onedir`. `python packaging/build_bundle.py` compila `dist/KronCode/` y lo verifica. En el bundle, las plantillas y los estáticos precompilados se leen de `sys._MEIPASS`, mientras que los datos siguen en `platformdirs`.
+
 La siguiente secuencia describe el diseño final del launcher.
 
 ```mermaid

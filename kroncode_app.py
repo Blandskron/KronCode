@@ -1,6 +1,7 @@
 """Punto de entrada de KronCode Desktop: `python kroncode_app.py`."""
 
 import argparse
+import os
 import sys
 from http.client import HTTPConnection
 from urllib.parse import urlsplit
@@ -22,7 +23,11 @@ def headless_check(username=None, require_password=None):
         raise HeadlessCheckError("La interfaz js_api no coincide con la lista permitida.")
     with desktop_server(username, require_password=require_password) as (server, session):
         address = urlsplit(server.origin)
-        for path in ("/api/core/ping/", session.bootstrap_path().split("#", 1)[0]):
+        checks = (
+            "/api/core/ping/", session.bootstrap_path().split("#", 1)[0],
+            "/static/css/base.css", "/static/js/app.js", "/static/img/kroncode-icon.svg",
+        )
+        for path in checks:
             connection = HTTPConnection(address.hostname, address.port, timeout=5)
             try:
                 connection.request("GET", path)
@@ -35,7 +40,16 @@ def headless_check(username=None, require_password=None):
         raise HeadlessCheckError("Quedaron procesos hijos después del cierre.")
 
 
+def _ensure_standard_streams():
+    # El ejecutable sin consola de PyInstaller no tiene stdout ni stderr; Uvicorn y
+    # el logging de Django escriben en ellos.
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+
+
 def main(argv=None):
+    _ensure_standard_streams()
     parser = argparse.ArgumentParser(description="Abre KronCode Desktop en una ventana nativa.")
     parser.add_argument("--desktop-user", help="Perfil local que abrirá la ventana.")
     lock = parser.add_mutually_exclusive_group()

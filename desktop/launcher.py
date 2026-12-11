@@ -15,13 +15,13 @@ from django.core.management import call_command
 from dotenv import load_dotenv
 
 from apps.core.db import copy_legacy_database, verify_sqlite_backup
-from apps.core.paths import local_config_path, local_paths
+from apps.core.paths import bundle_root, is_frozen, local_config_path, local_paths
 from desktop import APP_VERSION
 from desktop.config import DesktopState, resolve_secret
 from desktop.lock import InstanceActive, instance_lock
 
 
-_ROOT = Path(__file__).resolve().parents[1]
+_ROOT = bundle_root()
 _IDLE_LOG = logging.Logger("kroncode.desktop.idle")
 _IDLE_LOG.addHandler(logging.NullHandler())
 _active_log = _IDLE_LOG
@@ -94,7 +94,8 @@ def _backup_before_migration(database, state, version, logger):
 @contextmanager
 def bootstrap(version=APP_VERSION):
     """Preparar la instalación y conservar el bloqueo mientras el caller la utilice."""
-    load_dotenv(_ROOT / ".env")
+    if not is_frozen():
+        load_dotenv(_ROOT / ".env")
     paths = local_paths()
     config_dir = local_config_path()
     for path in (config_dir, paths.database, paths.logs):
@@ -109,7 +110,7 @@ def bootstrap(version=APP_VERSION):
                 key, storage = resolve_secret(config_dir, state.key_storage, os.getenv("DJANGO_SECRET_KEY"))
                 if state.key_storage != storage:
                     replace(state, key_storage=storage).save(config_dir)
-                if not os.environ.get("KRONCODE_DATA_DIR"):
+                if not os.environ.get("KRONCODE_DATA_DIR") and not is_frozen():
                     legacy_database = _ROOT / "db.sqlite3"
                     _require_plain_path(legacy_database)
                     copy_legacy_database(legacy_database, paths.database, verify=True)
