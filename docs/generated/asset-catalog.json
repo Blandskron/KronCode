@@ -92,6 +92,10 @@
         "path": "config/asgi.py"
       },
       {
+        "id": "django_desktop_settings",
+        "path": "config/desktop_settings.py"
+      },
+      {
         "id": "django_settings",
         "path": "config/settings.py"
       },
@@ -465,6 +469,7 @@
     "scripts": [
       "static/js/app.js",
       "static/js/chat.js",
+      "static/js/desktop-handshake.js",
       "static/js/project-crumbs.js",
       "static/js/theme-boot.js",
       "static/js/theme.js"
@@ -483,8 +488,16 @@
         "path": "apps/projects/services.py"
       },
       {
+        "id": "DesktopSession",
+        "path": "apps/accounts/desktop_auth.py"
+      },
+      {
         "id": "DesktopState",
         "path": "desktop/config.py"
+      },
+      {
+        "id": "EmbeddedASGIServer",
+        "path": "desktop/server.py"
       },
       {
         "id": "LlamaCppBackend",
@@ -513,6 +526,10 @@
       {
         "id": "configure_sqlite",
         "path": "apps/core/db.py"
+      },
+      {
+        "id": "desktop_server",
+        "path": "desktop/server.py"
       },
       {
         "id": "django_secret_key",
@@ -555,6 +572,7 @@
     "templates": [
       "templates/404.html",
       "templates/500.html",
+      "templates/accounts/desktop_handshake.html",
       "templates/accounts/login.html",
       "templates/accounts/password_change.html",
       "templates/accounts/profile.html",
@@ -621,6 +639,10 @@
       {
         "effective_test_count": 9,
         "path": "tests/desktop/test_bootstrap.py"
+      },
+      {
+        "effective_test_count": 8,
+        "path": "tests/desktop/test_server_handshake.py"
       },
       {
         "effective_test_count": 4,
@@ -695,7 +717,7 @@
   },
   "current_phase": "Etapa 2 — Desktop Foundation (En progreso)",
   "last_updated": "2026-12-11",
-  "next_executable_task": "KC-02-T02",
+  "next_executable_task": "KC-02-T03",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

@@ -1,0 +1,13 @@
+{% extends 'base/auth.html' %}
+{% load static %}
+
+{% block title %}Sesión de escritorio · KronCode{% endblock %}
+
+{% block content %}
+<h1 class="auth__title">Sesión de escritorio</h1>
+<p id="desktop-handshake-status" role="status">Conectando con KronCode Desktop…</p>
+<form id="desktop-handshake" action="{% url 'desktop_handshake' %}" method="post" hidden>
+    {% csrf_token %}
+</form>
+<script src="{% static 'js/desktop-handshake.js' %}" defer></script>
+{% endblock %}

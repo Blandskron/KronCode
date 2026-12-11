@@ -44,6 +44,8 @@ if ($rules[0].IdentityReference.Value -ne $sid.Value -or
 class DesktopState:
     version: str | None = None
     key_storage: str | None = None
+    profile_id: int | None = None
+    require_password: bool = False
 
     @classmethod
     def load(cls, config_dir):
@@ -59,11 +61,17 @@ class DesktopState:
             raise ImproperlyConfigured("El estado de escritorio no es válido.") from None
         version = content.get("app_version")
         storage = content.get("key_storage")
+        profile_id = content.get("profile_id")
+        require_password = content.get("require_password", False)
         if version is not None and (not isinstance(version, str) or not _VERSION.fullmatch(version)):
             raise ImproperlyConfigured("La versión registrada de escritorio no es válida.")
         if not isinstance(storage, str) or storage not in _KEY_STORAGE:
             raise ImproperlyConfigured("El almacenamiento registrado para la clave de Django no es válido.")
-        return cls(version, storage)
+        if profile_id is not None and (type(profile_id) is not int or profile_id < 1):
+            raise ImproperlyConfigured("El identificador del perfil Desktop no es válido.")
+        if type(require_password) is not bool:
+            raise ImproperlyConfigured("La configuración de bloqueo Desktop no es válida.")
+        return cls(version, storage, profile_id, require_password)
 
     def save(self, config_dir):
         file = NamedTemporaryFile(dir=config_dir, prefix=".desktop-", mode="w", encoding="utf-8", delete=False)
@@ -73,6 +81,9 @@ class DesktopState:
                 if self.version is not None:
                     file.write(f"app_version = {json.dumps(self.version)}\n")
                 file.write(f"key_storage = {json.dumps(self.key_storage)}\n")
+                if self.profile_id is not None:
+                    file.write(f"profile_id = {self.profile_id}\n")
+                    file.write(f"require_password = {json.dumps(self.require_password)}\n")
                 file.flush()
                 os.fsync(file.fileno())
             temporary.replace(config_dir / STATE_FILE)

@@ -7,6 +7,7 @@ from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 
 from apps.tools.registry import registry as tools_registry
+from .desktop_auth import desktop_session_for
 from .forms import RegistrationForm, ThemeForm
 from .models import UserPreferences
 
@@ -14,8 +15,17 @@ from .models import UserPreferences
 class LoginView(auth_views.LoginView):
     template_name = 'accounts/login.html'
 
+    def get_context_data(self, **kwargs):
+        return {**super().get_context_data(**kwargs), 'desktop_login': desktop_session_for(self.request) is not None}
+
     def form_valid(self, form):
+        desktop = desktop_session_for(self.request)
+        if desktop is not None and (not desktop.require_password or not desktop.permits_user(form.get_user())):
+            form.add_error(None, 'La cuenta no corresponde al perfil de KronCode Desktop.')
+            return self.form_invalid(form)
         response = super().form_valid(form)
+        if desktop is not None:
+            desktop.mark_session(self.request)
         messages.success(self.request, 'Sesión iniciada.')
         return response
 

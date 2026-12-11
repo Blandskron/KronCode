@@ -42,7 +42,9 @@
 {% endblock %}
 
 {% block below %}
+{% if not desktop_login %}
 <p class="auth__alt">
     ¿Aún no tienes cuenta? <a href="{% url 'register' %}">Crear una cuenta local</a>
 </p>
+{% endif %}
 {% endblock %}

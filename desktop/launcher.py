@@ -1,8 +1,10 @@
+import argparse
 import logging
 import os
 import sqlite3
 import sys
 from contextlib import contextmanager
+from dataclasses import replace
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -95,7 +97,7 @@ def bootstrap(version=APP_VERSION):
                 state = DesktopState.load(config_dir)
                 key, storage = resolve_secret(config_dir, state.key_storage, os.getenv("DJANGO_SECRET_KEY"))
                 if state.key_storage != storage:
-                    DesktopState(state.version, storage).save(config_dir)
+                    replace(state, key_storage=storage).save(config_dir)
                 if not os.environ.get("KRONCODE_DATA_DIR"):
                     legacy_database = _ROOT / "db.sqlite3"
                     _require_plain_path(legacy_database)
@@ -106,8 +108,9 @@ def bootstrap(version=APP_VERSION):
                     call_command("migrate", interactive=False, verbosity=0)
                 except Exception:
                     raise BootstrapError("La migración de SQLite falló. Revisa o recupera el respaldo antes de continuar.") from None
-                if DesktopState(version, storage) != state:
-                    DesktopState(version, storage).save(config_dir)
+                updated = replace(state, version=version, key_storage=storage)
+                if updated != state:
+                    updated.save(config_dir)
                 logger.info("Preparación de KronCode Desktop completada.")
             except ImproperlyConfigured as error:
                 logger.error("Falló la configuración de escritorio.")
@@ -118,10 +121,29 @@ def bootstrap(version=APP_VERSION):
         yield paths
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Prepara KronCode Desktop o inicia su servidor local de desarrollo.")
+    parser.add_argument("--serve", action="store_true", help="Inicia Uvicorn con login por contraseña.")
+    parser.add_argument("--desktop-user", help="Cuenta local existente para --serve.")
+    options = parser.parse_args(argv)
+    if options.desktop_user and not options.serve:
+        parser.error("--desktop-user requiere --serve.")
     try:
-        with bootstrap():
-            print("Preparación de KronCode Desktop completada.")
+        if options.serve:
+            from apps.accounts.desktop_auth import DesktopProfileError
+            from desktop.server import desktop_server
+
+            try:
+                with desktop_server(options.desktop_user, require_password=True) as (server, session):
+                    print(server.origin + session.bootstrap_path(), flush=True)
+                    server.wait_for_exit()
+            except DesktopProfileError as error:
+                raise BootstrapError(str(error)) from None
+        else:
+            with bootstrap():
+                print("Preparación de KronCode Desktop completada.")
+    except KeyboardInterrupt:
+        return 0
     except InstanceActive as error:
         print(error, file=sys.stderr)
         return 2

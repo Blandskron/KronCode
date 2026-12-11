@@ -59,7 +59,7 @@ class SecurityHeadersAndHostMiddleware(MiddlewareMixin):
         return response
 
 
-def guard_local_asgi(application):
+def guard_local_asgi(application, *, desktop_authority=None):
     async def guarded(scope, receive, send):
         if scope["type"] not in {"http", "websocket"}:
             return await application(scope, receive, send)
@@ -71,8 +71,15 @@ def guard_local_asgi(application):
         scheme = scope.get("scheme", "ws" if websocket else "http")
         scheme = {"ws": "http", "wss": "https"}.get(scheme, scheme)
         server = scope.get("server")
-        if len(hosts) == 1 and len(origins) <= 1 and _allowed_request(
-            "CONNECT" if websocket else scope["method"], scheme, hosts[0], origins[0] if origins else None,
+        method = "CONNECT" if websocket else scope["method"]
+        origin = origins[0] if origins else None
+        strict = desktop_authority is None or (
+            hosts == [desktop_authority]
+            and (websocket or not any(name.lower() == b"upgrade" for name, _ in headers))
+            and (method in _SAFE_METHODS or origin == f"http://{desktop_authority}")
+        )
+        if strict and len(hosts) == 1 and len(origins) <= 1 and _allowed_request(
+            method, scheme, hosts[0], origin,
             server[1] if server else None,
         ):
             return await application(scope, receive, send)

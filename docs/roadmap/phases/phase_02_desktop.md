@@ -2,7 +2,7 @@
 
 > **Estado de la Etapa:** `En progreso` (`29 SP` · 7 tareas · Hito objetivo: `v0.3.0-alpha.1`)
 > **Objetivo de la Etapa:** Transformar KronCode en una aplicación de escritorio nativa autónoma mediante el `Desktop Launcher`, `pywebview`, `Uvicorn` ASGI en puerto loopback dinámico, almacenamiento seguro en `keyring`, supervisión de procesos sin huérfanos y empaquetado reproducible con `PyInstaller --onedir` e instaladores iniciales.
-> **Siguiente tarea ejecutable:** **`KC-02-T02`**.
+> **Siguiente tarea ejecutable:** **`KC-02-T03`**.
 
 ---
 
@@ -36,7 +36,7 @@
 - **Descripción:** Implementar en `desktop/server.py` la reserva segura de un puerto TCP disponible en `127.0.0.1`, el arranque programático de `uvicorn.Server` en hilo controlado con `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` ajustados exactamente a `127.0.0.1:<port>`, el sondeo de disponibilidad (`/api/core/ping/`) y el endpoint `/accounts/desktop-handshake/` que valida un nonce criptográfico de un solo uso para autenticar automáticamente la ventana `pywebview` en el perfil local del usuario (manteniendo opción de bloqueo por contraseña local si el usuario la activa).
 - **Objetivo:** Ofrecer experiencia de escritorio inmediata sin colisiones de puertos y protegida frente a accesos no autorizados de otros procesos/usuarios en el mismo host.
 - **Justificación técnica:** Un puerto fijo (ej. `8000`) falla si el desarrollador ya corre otro proyecto Django; un servidor local sin auth expone herramientas del agente a otros procesos locales (`TM-13`).
-- **Estado inicial:** `Por hacer`
+- **Estado actual:** `Terminado`
 - **Dependencias:** `KC-02-T01`.
 - **Archivos o componentes afectados:** `desktop/server.py`, `apps/accounts/desktop_auth.py`, `apps/accounts/views.py`, `apps/accounts/urls.py`, `tests/desktop/test_server_handshake.py`.
 - **Cambios requeridos:** Controlador `EmbeddedASGIServer` (`start`, `wait_until_ready`, `stop`), generación de `one_time_nonce` en memoria con expiración de 30 s e invalidación inmediata tras el primer consumo.
@@ -44,7 +44,8 @@
 - **Consideraciones de seguridad:** Cookie de sesión con `HttpOnly=True`, `SameSite='Strict'`; bind exclusivo a `127.0.0.1`.
 - **Criterios de aceptación:** El servidor inicia en cualquier puerto libre cuando el `8000` está ocupado, responde `200` en `/api/core/ping/`, autentica el primer uso del nonce y rechaza con `403` el segundo intento o peticiones sin cookie.
 - **Pruebas requeridas:** Tests de colisión de puerto, consumo único de nonce, expiración y parada limpia de Uvicorn.
-- **Evidencias esperadas:** Tests de integración ASGI/Desktop en verde.
+- **Evidencia del 2026-12-11:** Las pruebas de `python manage.py test tests.desktop.test_server_handshake` verificaron puerto 8000 ocupado, validación de host y origen, expiración y consumo concurrente del código, rechazo de una sesión previa, persistencia del bloqueo por contraseña y cierre del socket. En Windows se ejecutó también el intercambio real desde Chrome.
+- **Verificación de regresiones:** En Windows pasaron 96 pruebas de Django y se omitió una por permisos de enlaces simbólicos. En Linux pasaron las pruebas del servidor y el handshake con la comprobación de Chrome omitida. La prueba de arranque ASGI y Chrome comprobó el inicio de sesión web, SQLite WAL y SSE.
 - **Definition of Done:** Cumple `SEC-NET-01`, `SEC-AUTH-02` y `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)

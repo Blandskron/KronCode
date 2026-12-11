@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Sesión Desktop (KC-02-T02):** Uvicorn embebido en loopback con puerto dinámico, inicio de sesión por código de un solo uso y opción persistente de bloqueo por contraseña.
 - **Arranque de escritorio (KC-02-T01):** `python -m desktop` prepara la instalación con bloqueo de instancia, llave de Django en el llavero nativo o archivo privado, logs rotativos y respaldo SQLite verificado antes de migrar.
 - **Controles de Foundation (KC-01-T08):** Generador reproducible del catálogo de activos y comprobación con `--check`. La suite Django incluye el análisis AST de llamadas con `shell=True`, `os.system` y `eval`.
 - **Identidad de KronCode (KC-01-T07):** Isotipo SVG, favicon y manifiesto locales, color de navegador adaptado al tema y páginas 404 y 500 con un enlace de regreso.

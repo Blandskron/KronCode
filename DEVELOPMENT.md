@@ -68,6 +68,8 @@ Ejecuta `python -m desktop` para preparar y migrar una instalación Desktop. El 
 
 El launcher guarda la última versión inicializada en `desktop.toml`. Ante un cambio de versión, SQLite crea `kroncode.sqlite3.bak-<versión>` antes de migrar. Usa `bak-pre-desktop` para la primera adopción de una base existente. Si falla la migración, el archivo de respaldo se conserva para recuperación. Los logs rotativos quedan en `launcher.log` dentro del directorio local de logs.
 
+Para probar el servidor Desktop con una cuenta local que tenga contraseña, ejecuta `python -m desktop --serve --desktop-user <usuario>`. El launcher muestra la URL local de inicio de sesión y conserva el bloqueo hasta que cierres el servidor. El perfil y el bloqueo por contraseña se guardan en `desktop.toml`. En el siguiente arranque puedes usar `python -m desktop --serve` para reutilizar el perfil guardado. Las pruebas del inicio automático usan el cliente de arranque de Desktop y su código de un solo uso.
+
 Ejecuta `python manage.py test tests.desktop` para probar el arranque en directorios temporales. En Windows, la prueba del archivo privado comprueba la ACL del usuario que ejecuta la suite.
 
 ## Catálogo de activos
