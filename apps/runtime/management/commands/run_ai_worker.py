@@ -24,7 +24,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         backend_name = options['backend']
-        model_path = options['model-path']
+        model_path = options['model_path']
         
         self.stdout.write(self.style.SUCCESS(f'Inicializando AI Worker con backend: {backend_name}'))
         

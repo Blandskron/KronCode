@@ -53,7 +53,7 @@
         "id": "apps.runtime",
         "path": "apps/runtime",
         "roadmap_action": "REFACTOR",
-        "status": "worker_disconnected"
+        "status": "implemented_supervisor_and_local_worker"
       },
       {
         "id": "apps.tools",
@@ -84,6 +84,10 @@
       {
         "id": "run_ai_worker",
         "path": "apps/runtime/management/commands/run_ai_worker.py"
+      },
+      {
+        "id": "run_local_web",
+        "path": "apps/runtime/management/commands/run_local_web.py"
       }
     ],
     "configurations": [
@@ -500,6 +504,14 @@
         "path": "desktop/server.py"
       },
       {
+        "id": "GroupProcess",
+        "path": "apps/runtime/posix_group.py"
+      },
+      {
+        "id": "JobProcess",
+        "path": "apps/runtime/win32_job.py"
+      },
+      {
         "id": "LlamaCppBackend",
         "path": "apps/inference/backends/llamacpp.py"
       },
@@ -512,6 +524,10 @@
         "path": "apps/inference/backends/mock.py"
       },
       {
+        "id": "ProcessSupervisor",
+        "path": "apps/runtime/supervisor.py"
+      },
+      {
         "id": "ToolRegistry",
         "path": "apps/tools/registry.py"
       },
@@ -522,6 +538,10 @@
       {
         "id": "bootstrap_desktop",
         "path": "desktop/launcher.py"
+      },
+      {
+        "id": "clean_subprocess_env",
+        "path": "apps/core/process_env.py"
       },
       {
         "id": "configure_sqlite",
@@ -546,6 +566,10 @@
       {
         "id": "redact_secrets",
         "path": "apps/audit/utils.py"
+      },
+      {
+        "id": "register_worker",
+        "path": "apps/runtime/local_worker.py"
       },
       {
         "id": "serve_local_static",
@@ -623,6 +647,10 @@
       {
         "effective_test_count": 8,
         "path": "apps/projects/tests.py"
+      },
+      {
+        "effective_test_count": 8,
+        "path": "apps/runtime/tests.py"
       },
       {
         "effective_test_count": 8,
@@ -717,7 +745,7 @@
   },
   "current_phase": "Etapa 2 — Desktop Foundation (En progreso)",
   "last_updated": "2026-12-11",
-  "next_executable_task": "KC-02-T03",
+  "next_executable_task": "KC-02-T04",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

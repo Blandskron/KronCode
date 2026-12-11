@@ -2,7 +2,7 @@
 
 > **Estado de la Etapa:** `En progreso` (`29 SP` · 7 tareas · Hito objetivo: `v0.3.0-alpha.1`)
 > **Objetivo de la Etapa:** Transformar KronCode en una aplicación de escritorio nativa autónoma mediante el `Desktop Launcher`, `pywebview`, `Uvicorn` ASGI en puerto loopback dinámico, almacenamiento seguro en `keyring`, supervisión de procesos sin huérfanos y empaquetado reproducible con `PyInstaller --onedir` e instaladores iniciales.
-> **Siguiente tarea ejecutable:** **`KC-02-T03`**.
+> **Siguiente tarea ejecutable:** **`KC-02-T04`**.
 
 ---
 
@@ -57,7 +57,7 @@
 - **Descripción:** Refactorizar `apps/runtime` creando `apps/runtime/supervisor.py` (`ProcessSupervisor`), capaz de registrar, monitorear health/heartbeats, reiniciar con backoff controlado y detener todos los procesos hijos (`llama-server`, workers, shells PTY, servidores MCP), vinculándolos a un **Windows Job Object** con `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (vía `ctypes` `Win32 API`, sin requerir `pywin32` pesado) en Windows y a grupos de procesos (`start_new_session=True` + `os.killpg` + `PR_SET_PDEATHSIG` en Linux) en sistemas POSIX.
 - **Objetivo:** Garantizar al 100 % que cerrar o matar KronCode jamás deje procesos huérfanos consumiendo RAM/VRAM en segundo plano.
 - **Justificación técnica:** Resuelve el riesgo crítico `RSK-04` y reemplaza el polling desconectado de `run_ai_worker` por supervisión real.
-- **Estado inicial:** `Por hacer`
+- **Estado actual:** `Terminado`
 - **Dependencias:** `KC-02-T01`.
 - **Archivos o componentes afectados:** `apps/runtime/supervisor.py`, `apps/runtime/win32_job.py`, `apps/runtime/posix_group.py`, `apps/runtime/models.py`, `apps/runtime/tests.py`.
 - **Cambios requeridos:** Abstracción multiplataforma de árbol de procesos, registro de PIDs activos, apagado escalonado (`SIGTERM`/cierre limpio → espera 3 s → `SIGKILL`/`TerminateJobObject`).
@@ -66,6 +66,7 @@
 - **Criterios de aceptación:** Al lanzar 3 subprocesos hijos de larga duración y cerrar el supervisor (tanto por `shutdown()` normal como matando abruptamente un proceso padre en un test), los 3 hijos desaparecen del sistema en < 2 s.
 - **Pruebas requeridas:** Pruebas reales con procesos hijos `python -c "import time; time.sleep(60)"` verificando limpieza normal y por muerte abrupta del padre.
 - **Evidencias esperadas:** `python manage.py test apps.runtime` en verde con `0` procesos residuales.
+- **Evidencia del 2026-12-11:** Las pruebas de `apps.runtime` pasaron en Windows y Linux, con una omisión específica de plataforma en cada suite. Se verificaron tres procesos y un descendiente que dejaron de ejecutarse en menos de dos segundos tanto al cerrar el supervisor como al terminar abruptamente al padre. `run_local_web` respondió al ping, procesó un trabajo en SQLite con su worker y lo cerró al perder al padre. La verificación nativa de macOS queda pendiente.
 - **Definition of Done:** Cumple `ADR-0007` y `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)

@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from apps.core.process_env import clean_subprocess_env
 from apps.projects.services import CanonicalPathGuard, FileSystemException, WorkspaceService
 from .registry import registry
 
@@ -120,14 +121,6 @@ def replace_file_content(args, workspace, *, expected_digest):
         if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)
     return "Éxito: Archivo guardado correctamente."
-
-
-def clean_subprocess_env():
-    allowed = ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL")
-    env = {name: os.environ[name] for name in allowed if name in os.environ}
-    path_entries = [entry for entry in env.get("PATH", "").split(os.pathsep) if Path(entry).is_absolute()]
-    env["PATH"] = os.pathsep.join(path_entries)
-    return env
 
 
 def _run(argv, root, timeout):

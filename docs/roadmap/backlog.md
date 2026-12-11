@@ -45,7 +45,7 @@
 |---|---|---|:---:|---:|---|---|---|
 | `KC-02-T01` | Bootstrap `Desktop Launcher`: single-instance lock, `SECRET_KEY` en `keyring` y migración con backup | P0 | L | 5 | `KC-01-T04`, `KC-01-T05` | Etapa 3, Etapa 5 | Terminado |
 | `KC-02-T02` | Servidor `Uvicorn` embebido en puerto loopback dinámico y handshake de sesión Desktop | P0 | L | 5 | `KC-02-T01` | Etapa 3, Etapa 5 | Terminado |
-| `KC-02-T03` | Supervisor de procesos multiplataforma sin huérfanos (Windows Job Objects y POSIX PGID) | P0 | L | 5 | `KC-02-T01` | `KC-02-T02` | Por hacer |
+| `KC-02-T03` | Supervisor de procesos multiplataforma sin huérfanos (Windows Job Objects y POSIX PGID) | P0 | L | 5 | `KC-02-T01` | `KC-02-T02` | Terminado |
 | `KC-02-T04` | Ventana nativa `pywebview`, pantalla de recuperación de arranque y `js_api` mínima segura | P0 | L | 5 | `KC-02-T02`, `KC-02-T03` | Etapa 3 | Por hacer |
 | `KC-02-T05` | Especificación `PyInstaller --onedir` reproducible (`kroncode.spec`) y `collectstatic` integrado | P0 | L | 5 | `KC-02-T04`, `KC-01-T07` | — | Por hacer |
 | `KC-02-T06` | Constructores iniciales de instaladores Tier 1 (Inno Setup Windows y AppImage/DEB Linux) | P1 | M | 3 | `KC-02-T05` | — | Por hacer |
@@ -207,5 +207,5 @@
 
 - **Total de Etapas:** 14 (`Etapa 0` a `Etapa 13`)
 - **Total de Tareas Individuales:** **81 tareas** (100 % en escala Fibonacci estricta `1, 2, 3, 5, 8`; **0 tareas `XXL / 13`** sin descomponer)
-- **Total de Story Points:** **397 SP** (`57 SP` completados · `340 SP` pendientes)
+- **Total de Story Points:** **397 SP** (`62 SP` completados · `335 SP` pendientes)
 - **Distribución por prioridad:** `P0`: 52 tareas · `P1`: 20 tareas · `P2`: 7 tareas · `P3`: 2 tareas

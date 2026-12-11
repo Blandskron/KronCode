@@ -4,7 +4,7 @@
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
 > **Fecha de consolidación:** 2026-12-10
 > **Etapa Actual:** **Etapa 2 — Desktop Foundation (`En progreso`)**. Las etapas 0 y 1 están terminadas.
-> **Siguiente tarea ejecutable:** **`KC-02-T03`** (*Supervisor de procesos multiplataforma*, ver [`phases/phase_02_desktop.md`](phases/phase_02_desktop.md))
+> **Siguiente tarea ejecutable:** **`KC-02-T04`** (*Ventana nativa y recuperación de arranque*, ver [`phases/phase_02_desktop.md`](phases/phase_02_desktop.md))
 > **Registro histórico:** [Roadmap inicial de Blandskron AI (ciclos 0–11)](legacy_roadmap_v1.md) y [trazabilidad de los sprints posteriores](../discovery/gap_analysis.md).
 
 ---

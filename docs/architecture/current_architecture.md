@@ -77,7 +77,7 @@ flowchart TD
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
 | `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic y adaptadores `LlamaCppBackend` / `MockBackend` cargados dentro del mismo proceso llamador. |
 | `apps.models_registry` | `LocalModel` | Ninguna | Inactivo; tabla vacía no conectada al motor ni a la UI. |
-| `apps.runtime` | `InferenceJob` | Ninguna | Desconectado del flujo web; `run_ai_worker` procesa `InferenceJob`, que nadie crea. |
+| `apps.runtime` | `InferenceJob` | Ninguna | `run_local_web` inicia un worker supervisado que procesa `InferenceJob`. Las vistas de chat y agentes aún ejecutan inferencia por sus propios flujos. |
 | `apps.audit` | `AuditEvent` | `/audit/` | Registra login, logout y ejecuciones de herramientas. La vista paginada muestra eventos propios y permite a superusuarios consultar por usuario. |
 
 ---

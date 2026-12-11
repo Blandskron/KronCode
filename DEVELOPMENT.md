@@ -38,7 +38,7 @@ Ejecuta Uvicorn desde el directorio de `manage.py`. Con `DJANGO_DEBUG=False`, el
 python -m uvicorn config.asgi:application --host 127.0.0.1 --no-proxy-headers
 ```
 
-`start.ps1` y `start.sh` preparan los directorios, actualizan la base y los estáticos, e inician Uvicorn y el worker. Abre `http://127.0.0.1:8000` para entrar en la aplicación.
+`start.ps1` y `start.sh` preparan los directorios, actualizan la base y los estáticos, y ejecutan `python manage.py run_local_web`. Ese comando inicia Uvicorn y el worker supervisado. Abre `http://127.0.0.1:8000` para entrar en la aplicación. El worker escribe su salida en `worker.log` dentro del directorio local de logs.
 
 Crea un administrador, si lo necesitas, con `python manage.py createsuperuser`. Si una instalación anterior conserva el administrador de demostración, usa `python manage.py changepassword admin` para actualizar su contraseña.
 
@@ -71,6 +71,8 @@ El launcher guarda la última versión inicializada en `desktop.toml`. Ante un c
 Para probar el servidor Desktop con una cuenta local que tenga contraseña, ejecuta `python -m desktop --serve --desktop-user <usuario>`. El launcher muestra la URL local de inicio de sesión y conserva el bloqueo hasta que cierres el servidor. El perfil y el bloqueo por contraseña se guardan en `desktop.toml`. En el siguiente arranque puedes usar `python -m desktop --serve` para reutilizar el perfil guardado. Las pruebas del inicio automático usan el cliente de arranque de Desktop y su código de un solo uso.
 
 Ejecuta `python manage.py test tests.desktop` para probar el arranque en directorios temporales. En Windows, la prueba del archivo privado comprueba la ACL del usuario que ejecuta la suite.
+
+Ejecuta `python manage.py test apps.runtime` para verificar reinicios, heartbeats, filtrado del entorno y cierre de árboles reales. La prueba usa procesos Python temporales y mata exclusivamente al padre que creó como parte del escenario de cierre abrupto.
 
 ## Catálogo de activos
 

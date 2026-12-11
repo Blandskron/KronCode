@@ -18,15 +18,5 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $kronPython manage.py collectstatic --noinput
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$kronLogDir = & $kronPython -c 'from config.settings import LOCAL_PATHS; print(LOCAL_PATHS.logs)'
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$kronWorker = Start-Process -FilePath $kronPython -ArgumentList @("manage.py", "run_ai_worker") `
-    -RedirectStandardOutput (Join-Path $kronLogDir "worker.log") `
-    -RedirectStandardError (Join-Path $kronLogDir "worker-error.log") -WindowStyle Hidden -PassThru
-
-try {
-    & $kronPython -m uvicorn config.asgi:application --host 127.0.0.1 --no-proxy-headers
-    exit $LASTEXITCODE
-} finally {
-    if (!$kronWorker.HasExited) { $kronWorker.Kill() }
-}
+& $kronPython manage.py run_local_web
+exit $LASTEXITCODE

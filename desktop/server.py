@@ -15,6 +15,7 @@ from apps.accounts.desktop_auth import DesktopSession, bind_desktop_session, sel
 from apps.core.middleware import guard_local_asgi
 from apps.core.paths import local_config_path
 from apps.core.static_asgi import serve_local_static
+from apps.runtime.supervisor import ProcessSupervisor
 from desktop.config import DesktopState
 from desktop.launcher import BootstrapError, bootstrap
 
@@ -25,10 +26,11 @@ LOOPBACK = "127.0.0.1"
 class EmbeddedASGIServer:
     """Servidor Uvicorn sobre un socket que el launcher ya reservó."""
 
-    def __init__(self, listener, application):
+    def __init__(self, listener, application, *, supervisor=None):
         self._listener = listener
         self.port = listener.getsockname()[1]
         self.origin = f"http://{LOOPBACK}:{self.port}"
+        self.supervisor = supervisor
         config = uvicorn.Config(
             application, host=LOOPBACK, port=self.port, loop="asyncio",
             ws="none", lifespan="off", workers=1, proxy_headers=False, access_log=False,
@@ -99,7 +101,7 @@ def desktop_server(username: str | None = None, *, require_password: bool | None
             listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         listener.bind((LOOPBACK, 0))
         port = listener.getsockname()[1]
-        with _desktop_environment(port), bootstrap():
+        with _desktop_environment(port), bootstrap(), ProcessSupervisor() as supervisor:
             config_path = local_config_path()
             state = DesktopState.load(config_path)
             locked = state.require_password if require_password is None else require_password
@@ -111,7 +113,7 @@ def desktop_server(username: str | None = None, *, require_password: bool | None
             call_command("collectstatic", interactive=False, verbosity=0)
             application = bind_desktop_session(get_asgi_application(), session)
             application = guard_local_asgi(serve_local_static(application), desktop_authority=f"{LOOPBACK}:{port}")
-            server = EmbeddedASGIServer(listener, application)
+            server = EmbeddedASGIServer(listener, application, supervisor=supervisor)
             try:
                 server.start()
                 server.wait_until_ready()

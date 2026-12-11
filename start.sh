@@ -13,9 +13,4 @@ python manage.py prepare_local_data
 python manage.py migrate --noinput
 python manage.py collectstatic --noinput
 
-kron_log_dir="$(python -c 'from config.settings import LOCAL_PATHS; print(LOCAL_PATHS.logs)')"
-python manage.py run_ai_worker > "$kron_log_dir/worker.log" 2>&1 &
-kron_worker_pid=$!
-trap 'kill "$kron_worker_pid" 2>/dev/null || true' EXIT
-
-python -m uvicorn config.asgi:application --host 127.0.0.1 --no-proxy-headers
+exec python manage.py run_local_web

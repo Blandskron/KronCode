@@ -41,6 +41,8 @@ El launcher elige el llavero nativo y distingue las instalaciones por su directo
 
 `KC-02-T02` añade `desktop.server.desktop_server()`, que conserva el bloqueo de la instalación durante el ciclo de vida de Uvicorn. ASGI valida el host y el origen exactos del puerto asignado. El perfil seleccionado y su modo de autenticación se guardan en `desktop.toml`. La cookie Desktop queda asociada al arranque actual. Al volver a autenticarse se cambia el identificador de sesión, de modo que la cookie anterior sigue invalidada. El paquete usa los mismos recursos estáticos y vistas Django que el modo web.
 
+`KC-02-T03` incorpora `ProcessSupervisor` al ciclo de vida de Desktop. `run_local_web` registra el worker existente con hasta dos reintentos y conserva el log local. El supervisor administra PIDs en memoria, puede comprobar heartbeats, filtra las variables heredadas y aplica el cierre al árbol de cada servicio. Uvicorn embebido sigue ejecutándose en un hilo.
+
 La siguiente secuencia describe el diseño final del launcher.
 
 ```mermaid
@@ -79,9 +81,9 @@ stateDiagram-v2
     - Si hay un archivo sin guardar en Monaco o una descarga/sesión agéntica activa, solicita confirmación en el diálogo nativo del IDE.
     - Señaliza a `RuntimeManager.shutdown(timeout=5.0)`: cierra sesiones PTY, detiene servidores MCP, envía terminación a `llama-server` y pausa descargas `.part` guardando su offset.
     - Detiene `uvicorn_server.should_exit = True` y cierra conexiones SQLite (`WAL checkpoint`).
-14. **Prevención garantizada de procesos huérfanos a nivel de SO:**
-    - **Windows:** El `Desktop Launcher` crea un **Windows Job Object** con la bandera `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` y asigna todos los subprocesos hijos (`llama-server.exe`, shells, MCP). Incluso si `KronCode.exe` es terminado forzosamente desde el Administrador de Tareas (`TerminateProcess`), el kernel de Windows mata instantáneamente todo el árbol de procesos hijos.
-    - **Linux y macOS:** Cada subproceso se lanza en su propio grupo controlado o con `prctl(PR_SET_PDEATHSIG, SIGTERM)` en Linux + un hilo *watchdog* en los workers que monitorea `os.getppid()`; al cerrar el launcher se envía `SIGTERM` al grupo de procesos (`os.killpg`) seguido de `SIGKILL` tras 3 segundos de gracia.
+14. **Cierre de árboles supervisados:**
+    - **Windows:** Cada proceso nace suspendido y asignado a un Job Object no heredable. El último handle cierra el árbol con `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. Si Windows rechaza la asignación, el ejecutable no llega a correr. [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) · [Asignación en la creación](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute)
+    - **POSIX:** Un guardián permanece fuera del grupo de la carga y detecta la pérdida del canal de control del launcher. Envía `SIGTERM` y `SIGKILL` al grupo dentro del plazo de cierre. En Linux, el guardián puede recoger descendientes adoptados y el hijo directo recibe una señal si el guardián muere. El cierre por grupo cubre a los procesos que permanecen en él. [Señal de muerte del padre](https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html)
 15. **Gestión de actualizaciones (`Update Manager`):** Verificación periódica opcional (desactivable para entornos offline) contra el manifiesto firmado de GitHub Releases; descarga en segundo plano verificada con SHA-256 + firma digital, notificando al usuario para aplicar al reiniciar.
 
 ---

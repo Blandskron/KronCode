@@ -34,7 +34,7 @@
     },
     "apps.runtime": {
       "roadmap_action": "REFACTOR",
-      "status": "worker_disconnected"
+      "status": "implemented_supervisor_and_local_worker"
     },
     "apps.tools": {
       "roadmap_action": "REFACTOR",
@@ -96,18 +96,23 @@
     "DesktopSession": "apps/accounts/desktop_auth.py",
     "DesktopState": "desktop/config.py",
     "EmbeddedASGIServer": "desktop/server.py",
+    "GroupProcess": "apps/runtime/posix_group.py",
+    "JobProcess": "apps/runtime/win32_job.py",
     "LlamaCppBackend": "apps/inference/backends/llamacpp.py",
     "LocalPaths": "apps/core/paths.py",
     "MockBackend": "apps/inference/backends/mock.py",
+    "ProcessSupervisor": "apps/runtime/supervisor.py",
     "ToolRegistry": "apps/tools/registry.py",
     "WorkspaceService": "apps/projects/services.py",
     "bootstrap_desktop": "desktop/launcher.py",
+    "clean_subprocess_env": "apps/core/process_env.py",
     "configure_sqlite": "apps/core/db.py",
     "desktop_server": "desktop/server.py",
     "django_secret_key": "apps/core/secrets.py",
     "guard_local_asgi": "apps/core/middleware.py",
     "instance_lock": "desktop/lock.py",
     "redact_secrets": "apps/audit/utils.py",
+    "register_worker": "apps/runtime/local_worker.py",
     "serve_local_static": "apps/core/static_asgi.py"
   },
   "slogan": "Your Code. Your Models. Your Agents.",

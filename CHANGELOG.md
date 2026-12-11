@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Supervisor de procesos (KC-02-T03):** Job Objects en Windows, grupos con guardián en POSIX, reinicio acotado, heartbeats opcionales y cierre coordinado. El arranque web supervisa el worker de inferencia.
 - **Sesión Desktop (KC-02-T02):** Uvicorn embebido en loopback con puerto dinámico, inicio de sesión por código de un solo uso y opción persistente de bloqueo por contraseña.
 - **Arranque de escritorio (KC-02-T01):** `python -m desktop` prepara la instalación con bloqueo de instancia, llave de Django en el llavero nativo o archivo privado, logs rotativos y respaldo SQLite verificado antes de migrar.
 - **Controles de Foundation (KC-01-T08):** Generador reproducible del catálogo de activos y comprobación con `--check`. La suite Django incluye el análisis AST de llamadas con `shell=True`, `os.system` y `eval`.
@@ -21,6 +22,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Backlog:** Los pendientes detectados en los ciclos 12–17 se consolidaron en el roadmap. La [trazabilidad](docs/discovery/gap_analysis.md#2-trazabilidad-de-sprints-previos) conserva la relación con los sprints anteriores.
 
 ### Fixed
+- **Worker local:** `run_ai_worker` lee correctamente la opción `--model-path` de Django.
 - **Credenciales iniciales:** Los instaladores dejan la creación del administrador al usuario. Si la instalación carece de una clave Django configurada, genera una y la guarda en su directorio de configuración.
 - **Chat en ASGI:** Uvicorn entrega los eventos SSE a medida que el backend genera la respuesta.
 - **Seguridad del chat (KC-01-T03):** El historial y las respuestas en streaming insertan fragmentos saneados. Se conservan el formato Markdown y el resaltado, y se usa texto plano si el saneamiento falla.

@@ -7,10 +7,10 @@ KronCode evoluciona Blandskron AI hacia un entorno de desarrollo agéntico, *loc
 
 - **Fuente Única de Verdad del Plan Maestro:** [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md) y [`docs/index.md`](docs/index.md).
 - **Última etapa completada:** `Etapa 1 — KronCode Foundation` (2026-12-11).
-- **Siguiente Tarea Ejecutable:** **`KC-02-T03`** en [`docs/roadmap/phases/phase_02_desktop.md`](docs/roadmap/phases/phase_02_desktop.md) (ver también pistas paralelas en [`docs/roadmap/dependency_graph.md`](docs/roadmap/dependency_graph.md)).
+- **Siguiente Tarea Ejecutable:** **`KC-02-T04`** en [`docs/roadmap/phases/phase_02_desktop.md`](docs/roadmap/phases/phase_02_desktop.md) (ver también pistas paralelas en [`docs/roadmap/dependency_graph.md`](docs/roadmap/dependency_graph.md)).
 
 ## 2. Mapa de Dominios Real (Arquitectura Actual → Objetivo)
-El proyecto es un **Monolito Modular Django**. Todo el código de dominio reside en `apps/` (con `desktop/` planificado en Etapa 2 para el Desktop Launcher):
+El proyecto es un **Monolito Modular Django**. El código de dominio reside en `apps/` y `desktop/` coordina el ciclo de vida del Desktop Launcher:
 - `apps/core`: Salud del sistema y configuración transversal (evoluciona con `HardwareManager` y `platformdirs`).
 - `apps/accounts`: Autenticación local, usuarios y preferencias (evoluciona con handshake Desktop y bóveda `keyring`).
 - `apps/chat`: Hilos conversacionales y streaming SSE por turnos tipados.
@@ -19,7 +19,7 @@ El proyecto es un **Monolito Modular Django**. Todo el código de dominio reside
 - `apps/tools`: Catálogo de herramientas con esquemas Pydantic (evoluciona con `PermissionEngine` determinista y `shell=False` estricto).
 - `apps/inference`: Contratos Pydantic y adaptadores de inferencia (evoluciona al `Universal Inference Gateway` BYOM/BYOK/BYOE).
 - `apps/models_registry`: Modelo `LocalModel` (actualmente desconectado; evoluciona en Etapa 3/4 al `KronCode Model Manager` y `Provider Registry`).
-- `apps/runtime`: Modelo `InferenceJob` y worker (actualmente desconectado; evoluciona en Etapa 2/3/5 al `ProcessSupervisor`, `Terminal Engine PTY/ConPTY` y `DownloadManager`).
+- `apps/runtime`: `ProcessSupervisor`, worker local supervisado y cola `InferenceJob`. Los adaptadores de inferencia persistente, terminal y descargas se incorporarán en tareas posteriores.
 - `apps/audit`: Censura de secretos (`redact_secrets`) y eventos de auditoría (`AuditEvent`, evoluciona al `Audit Engine & Privacy Inspector`).
 - *(Planificada Etapa 9)* `apps/skills_mcp`: Gestión jerárquica de `AGENTS.md`/`SKILL.md` y cliente/servidor **MCP**.
 
