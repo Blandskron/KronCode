@@ -46,7 +46,7 @@ Cuando operen dos o más agentes autónomos (o desarrolladores humanos) simultá
 
 ### Ventana de paralelización A — Cierre de la Etapa 1
 
-El [backlog de Foundation](backlog.md#etapa-1--kroncode-foundation-31-sp--en-progreso) registra la disponibilidad de cada tarea. Con `KC-01-T06` y `KC-01-T07` terminadas, queda `KC-01-T08` para automatizar el catálogo y cerrar la etapa.
+El [backlog de Foundation](backlog.md#etapa-1--kroncode-foundation-31-sp--terminado) registra las ocho tareas completadas. El cierre habilita las pistas de la siguiente ventana.
 
 ### Ventana de Paralelización B — Tras Cerrar la Etapa 1 (3 Etapas Completas en Paralelo)
 Una vez completada la **Etapa 1**, **tres flujos mayores no tienen conflicto de archivos entre sí**:
@@ -70,4 +70,4 @@ Una vez completada la **Etapa 1**, **tres flujos mayores no tienen conflicto de 
 
 1. **Migraciones Django:** Solo una pista activa por aplicación Django puede generar archivos `migrations/000X_*.py` al mismo tiempo. Si dos pistas necesitan añadir modelos en el mismo sprint, están particionadas en apps distintas (ej. `apps/models_registry` vs `apps/projects` vs `apps/skills_mcp`).
 2. **Archivo `config/urls.py` y `config/settings.py`:** Los puntos de montaje de rutas (`include('apps.<app>.urls')`) se registran una sola vez en las tareas base de la Etapa 1/2 para que las etapas posteriores solo editen el `urls.py` interno de su propia app.
-3. **Catálogo `docs/generated/asset-catalog.json`:** En la Etapa 1 (`KC-01-T08`) se construye el comando determinista `python manage.py generate_asset_catalog` con claves ordenadas alfabéticamente (`sort_keys=True`), eliminando colisiones arbitrarias al regenerarlo.
+3. **Catálogo `docs/generated/asset-catalog.json`:** Regenera con `python manage.py generate_asset_catalog` y usa `--check` para verificar la sincronización. El orden de claves y listas es estable y las rutas usan separadores POSIX.

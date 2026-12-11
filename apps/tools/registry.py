@@ -12,13 +12,14 @@ class ToolRegistry:
     @classmethod
     def register(
         cls, name: str, func: Callable, schema: Type[BaseModel], description: str,
-        *, requires_approval: bool = False,
+        *, requires_approval: bool = False, mutating: bool = False,
     ):
         cls._tools[name] = {
             'func': func,
             'schema': schema,
             'description': description,
             'requires_approval': requires_approval,
+            'mutating': mutating,
         }
 
     @classmethod

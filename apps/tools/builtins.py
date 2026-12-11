@@ -256,21 +256,21 @@ registry.register("read_file", read_file, ReadFileArgs, "Lee un archivo del work
 registry.register("grep_search", grep_search, GrepSearchArgs, "Busca texto en el workspace.")
 registry.register(
     "replace_file_content", replace_file_content, ReplaceContentArgs,
-    "Propone reemplazar una coincidencia exacta en un archivo.", requires_approval=True,
+    "Propone reemplazar una coincidencia exacta en un archivo.", requires_approval=True, mutating=True,
 )
 registry.register(
     "run_command", run_command, RunCommandArgs,
     "Consulta la versión de un ejecutable autorizado con argumentos explícitos.", requires_approval=True,
 )
 registry.register(
-    "run_tests", run_tests, RunTestsArgs, "Ejecuta las pruebas del workspace.", requires_approval=True,
+    "run_tests", run_tests, RunTestsArgs, "Ejecuta las pruebas del workspace.", requires_approval=True, mutating=True,
 )
 registry.register(
     "git_status", git_status, ToolArgs, "Consulta los cambios del repositorio.", requires_approval=True,
 )
 registry.register(
-    "git_commit", git_commit, GitCommitArgs, "Crea un commit para un archivo.", requires_approval=True,
+    "git_commit", git_commit, GitCommitArgs, "Crea un commit para un archivo.", requires_approval=True, mutating=True,
 )
 registry.register(
-    "git_restore", git_restore, GitRestoreArgs, "Restaura un archivo del repositorio.", requires_approval=True,
+    "git_restore", git_restore, GitRestoreArgs, "Restaura un archivo del repositorio.", requires_approval=True, mutating=True,
 )

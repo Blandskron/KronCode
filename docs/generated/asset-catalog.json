@@ -1,125 +1,401 @@
 {
-  "project": "KronCode (evolving from Blandskron AI)",
-  "slogan": "Your Code. Your Models. Your Agents.",
-  "version": "1.0.0-discovery",
-  "current_phase": "Etapa 1 — KronCode Foundation (En progreso)",
-  "next_executable_task": "KC-01-T08",
-  "last_updated": "2026-12-11",
   "assets": {
     "apps": [
-      { "id": "apps.accounts", "path": "apps/accounts", "status": "implemented_local_auth_and_preferences", "roadmap_action": "IMPROVE" },
-      { "id": "apps.agents", "path": "apps/agents", "status": "implemented_prototype", "roadmap_action": "REFACTOR" },
-      { "id": "apps.audit", "path": "apps/audit", "status": "implemented_operational", "roadmap_action": "IMPROVE" },
-      { "id": "apps.chat", "path": "apps/chat", "status": "implemented_operational", "roadmap_action": "IMPROVE" },
-      { "id": "apps.core", "path": "apps/core", "status": "implemented_local_platform_and_health", "roadmap_action": "IMPROVE" },
-      { "id": "apps.inference", "path": "apps/inference", "status": "implemented_local_basic", "roadmap_action": "REFACTOR" },
-      { "id": "apps.models_registry", "path": "apps/models_registry", "status": "model_stub_disconnected", "roadmap_action": "IMPROVE" },
-      { "id": "apps.projects", "path": "apps/projects", "status": "implemented_workspace_tree_and_search", "roadmap_action": "IMPROVE" },
-      { "id": "apps.runtime", "path": "apps/runtime", "status": "worker_disconnected", "roadmap_action": "REFACTOR" },
-      { "id": "apps.tools", "path": "apps/tools", "status": "implemented_validated_and_audited_tools", "roadmap_action": "REFACTOR" }
-    ],
-    "models": [
-      { "app": "accounts", "name": "User", "path": "apps/accounts/models.py" },
-      { "app": "accounts", "name": "UserPreferences", "path": "apps/accounts/models.py" },
-      { "app": "agents", "name": "AgentSession", "path": "apps/agents/models.py" },
-      { "app": "agents", "name": "AgentStep", "path": "apps/agents/models.py" },
-      { "app": "audit", "name": "AuditEvent", "path": "apps/audit/models.py" },
-      { "app": "chat", "name": "ChatThread", "path": "apps/chat/models.py" },
-      { "app": "chat", "name": "ChatMessage", "path": "apps/chat/models.py" },
-      { "app": "models_registry", "name": "LocalModel", "path": "apps/models_registry/models.py" },
-      { "app": "projects", "name": "Workspace", "path": "apps/projects/models.py" },
-      { "app": "runtime", "name": "InferenceJob", "path": "apps/runtime/models.py" }
-    ],
-    "services": [
-      { "id": "AgentOrchestrator", "path": "apps/agents/orchestrator.py" },
-      { "id": "redact_secrets", "path": "apps/audit/utils.py" },
-      { "id": "BackendRegistry", "path": "apps/inference/registry.py" },
-      { "id": "LlamaCppBackend", "path": "apps/inference/backends/llamacpp.py" },
-      { "id": "MockBackend", "path": "apps/inference/backends/mock.py" },
-      { "id": "WorkspaceService", "path": "apps/projects/services.py" },
-      { "id": "CanonicalPathGuard", "path": "apps/projects/services.py" },
-      { "id": "LocalPaths", "path": "apps/core/paths.py" },
-      { "id": "configure_sqlite", "path": "apps/core/db.py" },
-      { "id": "serve_local_static", "path": "apps/core/static_asgi.py" },
-      { "id": "guard_local_asgi", "path": "apps/core/middleware.py" },
-      { "id": "django_secret_key", "path": "apps/core/secrets.py" },
-      { "id": "ToolRegistry", "path": "apps/tools/registry.py" }
-    ],
-    "tools": [
-      { "name": "list_dir", "path": "apps/tools/builtins.py", "mutating": false },
-      { "name": "read_file", "path": "apps/tools/builtins.py", "mutating": false },
-      { "name": "grep_search", "path": "apps/tools/builtins.py", "mutating": false },
-      { "name": "replace_file_content", "path": "apps/tools/builtins.py", "mutating": true, "requires_approval": true },
-      { "name": "run_command", "path": "apps/tools/builtins.py", "mutating": false, "requires_approval": true },
-      { "name": "run_tests", "path": "apps/tools/builtins.py", "mutating": true, "requires_approval": true },
-      { "name": "git_status", "path": "apps/tools/builtins.py", "mutating": false, "requires_approval": true },
-      { "name": "git_commit", "path": "apps/tools/builtins.py", "mutating": true, "requires_approval": true },
-      { "name": "git_restore", "path": "apps/tools/builtins.py", "mutating": true, "requires_approval": true }
-    ],
-    "skills": [
-      { "id": "analyze-project", "name": "Analizar Proyecto", "path": ".agents/skills/analyze-project/SKILL.md" },
-      { "id": "manage-blandskron-skills", "name": "Gestión de Skills para Blandskron AI", "path": ".agents/skills/manage-blandskron-skills/SKILL.md" },
-      { "id": "code_reviewer", "name": "Code Reviewer", "path": "skills/code_reviewer.md" }
-    ],
-    "commands": [
-      { "name": "run_ai_worker", "path": "apps/runtime/management/commands/run_ai_worker.py" },
-      { "name": "prepare_local_data", "path": "apps/core/management/commands/prepare_local_data.py" }
-    ],
-    "configurations": [
-      { "id": "django_settings", "path": "config/settings.py" },
-      { "id": "django_urls", "path": "config/urls.py" },
-      { "id": "django_asgi", "path": "config/asgi.py" },
-      { "id": "django_wsgi", "path": "config/wsgi.py" }
-    ],
-    "vendor": {
-      "manifest": "static/vendor/manifest.json",
-      "scripts": [
-        "static/vendor/dompurify/purify.min.js",
-        "static/vendor/marked/marked.umd.js",
-        "static/vendor/highlightjs/highlight.min.js"
-      ]
-    },
-    "forms": [
-      { "id": "RegistrationForm", "path": "apps/accounts/forms.py" },
-      { "id": "ThemeForm", "path": "apps/accounts/forms.py" },
-      { "id": "ThreadSettingsForm", "path": "apps/chat/forms.py" },
-      { "id": "WorkspaceForm", "path": "apps/projects/forms.py" }
+      {
+        "id": "apps.accounts",
+        "path": "apps/accounts",
+        "roadmap_action": "IMPROVE",
+        "status": "implemented_local_auth_and_preferences"
+      },
+      {
+        "id": "apps.agents",
+        "path": "apps/agents",
+        "roadmap_action": "REFACTOR",
+        "status": "implemented_prototype"
+      },
+      {
+        "id": "apps.audit",
+        "path": "apps/audit",
+        "roadmap_action": "IMPROVE",
+        "status": "implemented_operational"
+      },
+      {
+        "id": "apps.chat",
+        "path": "apps/chat",
+        "roadmap_action": "IMPROVE",
+        "status": "implemented_operational"
+      },
+      {
+        "id": "apps.core",
+        "path": "apps/core",
+        "roadmap_action": "IMPROVE",
+        "status": "implemented_local_platform_and_health"
+      },
+      {
+        "id": "apps.inference",
+        "path": "apps/inference",
+        "roadmap_action": "REFACTOR",
+        "status": "implemented_local_basic"
+      },
+      {
+        "id": "apps.models_registry",
+        "path": "apps/models_registry",
+        "roadmap_action": "IMPROVE",
+        "status": "model_stub_disconnected"
+      },
+      {
+        "id": "apps.projects",
+        "path": "apps/projects",
+        "roadmap_action": "IMPROVE",
+        "status": "implemented_workspace_tree_and_search"
+      },
+      {
+        "id": "apps.runtime",
+        "path": "apps/runtime",
+        "roadmap_action": "REFACTOR",
+        "status": "worker_disconnected"
+      },
+      {
+        "id": "apps.tools",
+        "path": "apps/tools",
+        "roadmap_action": "REFACTOR",
+        "status": "implemented_validated_and_audited_tools"
+      }
     ],
     "branding": [
-      { "id": "kroncode_icon", "path": "static/img/kroncode-icon.svg" },
-      { "id": "web_manifest", "path": "static/manifest.webmanifest" }
+      {
+        "id": "kroncode_icon",
+        "path": "static/img/kroncode-icon.svg"
+      },
+      {
+        "id": "web_manifest",
+        "path": "static/manifest.webmanifest"
+      }
     ],
-    "scripts": [
-      "static/js/theme-boot.js",
-      "static/js/theme.js",
-      "static/js/chat.js",
-      "static/js/app.js",
-      "static/js/project-crumbs.js"
+    "commands": [
+      {
+        "id": "generate_asset_catalog",
+        "path": "apps/core/management/commands/generate_asset_catalog.py"
+      },
+      {
+        "id": "prepare_local_data",
+        "path": "apps/core/management/commands/prepare_local_data.py"
+      },
+      {
+        "id": "run_ai_worker",
+        "path": "apps/runtime/management/commands/run_ai_worker.py"
+      }
     ],
-    "templates": [
-      "templates/base/base.html",
-      "templates/base/auth.html",
-      "templates/base/_brand.html",
-      "templates/base/_brand_head.html",
-      "templates/base/error.html",
-      "templates/404.html",
-      "templates/500.html",
-      "templates/base/_icons.html",
-      "templates/base/_theme_switch.html",
-      "templates/accounts/login.html",
-      "templates/accounts/register.html",
-      "templates/accounts/profile.html",
-      "templates/accounts/settings.html",
-      "templates/accounts/password_change.html",
-      "templates/audit/list.html",
-      "templates/chat/list.html",
-      "templates/chat/room.html",
-      "templates/chat/_delete_message.html",
-      "templates/projects/list.html",
-      "templates/projects/detail.html",
-      "templates/agents/list.html",
-      "templates/agents/detail.html",
-      "templates/agents/_status_badge.html"
+    "configurations": [
+      {
+        "id": "django_asgi",
+        "path": "config/asgi.py"
+      },
+      {
+        "id": "django_settings",
+        "path": "config/settings.py"
+      },
+      {
+        "id": "django_urls",
+        "path": "config/urls.py"
+      },
+      {
+        "id": "django_wsgi",
+        "path": "config/wsgi.py"
+      }
+    ],
+    "decisions": [
+      {
+        "id": "ADR-0001",
+        "path": "docs/decisions/ADR-0001-django-monolith.md",
+        "title": "Arquitectura de Monolito Django"
+      },
+      {
+        "id": "ADR-0002",
+        "path": "docs/decisions/ADR-0002-local-inference.md",
+        "title": "Inferencia Local (Local-First)"
+      },
+      {
+        "id": "ADR-0003",
+        "path": "docs/decisions/ADR-0003-gguf-default-format.md",
+        "title": "Formato GGUF por Defecto"
+      },
+      {
+        "id": "ADR-0004",
+        "path": "docs/decisions/ADR-0004-controlled-tool-execution.md",
+        "title": "Ejecución Controlada de Herramientas (Sandboxing)"
+      },
+      {
+        "id": "ADR-0005",
+        "path": "docs/decisions/ADR-0005-worker-process.md",
+        "title": "Proceso Worker de Inferencia Independiente"
+      },
+      {
+        "id": "ADR-0006",
+        "path": "docs/decisions/ADR-0006-frontend-vendor-and-xss-sanitization.md",
+        "title": "Sanitización HTML Obligatoria con DOMPurify y Vendorizado Offline de Activos Frontend"
+      },
+      {
+        "id": "ADR-0007",
+        "path": "docs/decisions/ADR-0007-desktop-architecture-pywebview-uvicorn.md",
+        "title": "Arquitectura de Escritorio Nativa con pywebview, Uvicorn ASGI, platformdirs, Keyring y PyInstaller"
+      },
+      {
+        "id": "ADR-0008",
+        "path": "docs/decisions/ADR-0008-universal-inference-gateway-and-llama-server.md",
+        "title": "Universal Inference Gateway con Adaptadores Ligeros `httpx` y Subproceso Supervisado `llama-server`"
+      },
+      {
+        "id": "ADR-0009",
+        "path": "docs/decisions/ADR-0009-context-engine-treesitter-sqlite-vec.md",
+        "title": "Context Engine Local Incremental con Tree-sitter, SQLite FTS5 y sqlite-vec"
+      },
+      {
+        "id": "ADR-0010",
+        "path": "docs/decisions/ADR-0010-permission-engine-and-safe-checkpoints.md",
+        "title": "Permission Engine Determinista, Prohibición Estricta de `shell=True`, Sandboxing Honesto y Checkpoints No Destructivos"
+      },
+      {
+        "id": "ADR-0011",
+        "path": "docs/decisions/ADR-0011-skills-mcp-and-kron-ecosystem.md",
+        "title": "Integración Desacoplada con Skills Estándar, MCP y Ecosistema Kron (`KronForge` y `Agnara`)"
+      }
+    ],
+    "documents": [
+      {
+        "id": "acceptance_criteria",
+        "path": "docs/quality/acceptance_criteria.md"
+      },
+      {
+        "id": "agents_guide",
+        "path": "AGENTS.md"
+      },
+      {
+        "id": "arch_agentic",
+        "path": "docs/architecture/agentic_architecture.md"
+      },
+      {
+        "id": "arch_context_engine",
+        "path": "docs/architecture/context_engine.md"
+      },
+      {
+        "id": "arch_current",
+        "path": "docs/architecture/current_architecture.md"
+      },
+      {
+        "id": "arch_desktop",
+        "path": "docs/architecture/desktop_architecture.md"
+      },
+      {
+        "id": "arch_inference",
+        "path": "docs/architecture/inference_architecture.md"
+      },
+      {
+        "id": "arch_target",
+        "path": "docs/architecture/target_architecture.md"
+      },
+      {
+        "id": "compatibility_matrix",
+        "path": "docs/distribution/compatibility_matrix.md"
+      },
+      {
+        "id": "discovery_audit",
+        "path": "docs/discovery/repository_audit.md"
+      },
+      {
+        "id": "discovery_gaps",
+        "path": "docs/discovery/gap_analysis.md"
+      },
+      {
+        "id": "discovery_tech_eval",
+        "path": "docs/discovery/technology_evaluation.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0001-django-monolith",
+        "path": "docs/decisions/ADR-0001-django-monolith.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0002-local-inference",
+        "path": "docs/decisions/ADR-0002-local-inference.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0003-gguf-default-format",
+        "path": "docs/decisions/ADR-0003-gguf-default-format.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0004-controlled-tool-execution",
+        "path": "docs/decisions/ADR-0004-controlled-tool-execution.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0005-worker-process",
+        "path": "docs/decisions/ADR-0005-worker-process.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0006-frontend-vendor-and-xss-sanitization",
+        "path": "docs/decisions/ADR-0006-frontend-vendor-and-xss-sanitization.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0007-desktop-architecture-pywebview-uvicorn",
+        "path": "docs/decisions/ADR-0007-desktop-architecture-pywebview-uvicorn.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0008-universal-inference-gateway-and-llama-server",
+        "path": "docs/decisions/ADR-0008-universal-inference-gateway-and-llama-server.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0009-context-engine-treesitter-sqlite-vec",
+        "path": "docs/decisions/ADR-0009-context-engine-treesitter-sqlite-vec.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0010-permission-engine-and-safe-checkpoints",
+        "path": "docs/decisions/ADR-0010-permission-engine-and-safe-checkpoints.md"
+      },
+      {
+        "id": "docs/decisions/ADR-0011-skills-mcp-and-kron-ecosystem",
+        "path": "docs/decisions/ADR-0011-skills-mcp-and-kron-ecosystem.md"
+      },
+      {
+        "id": "docs/product/casos_de_uso_y_personas",
+        "path": "docs/product/casos_de_uso_y_personas.md"
+      },
+      {
+        "id": "docs/product/glosario",
+        "path": "docs/product/glosario.md"
+      },
+      {
+        "id": "docs/roadmap/legacy_roadmap_v1",
+        "path": "docs/roadmap/legacy_roadmap_v1.md"
+      },
+      {
+        "id": "docs_index",
+        "path": "docs/index.md"
+      },
+      {
+        "id": "packaging_strategy",
+        "path": "docs/distribution/packaging_strategy.md"
+      },
+      {
+        "id": "phase_00",
+        "path": "docs/roadmap/phases/phase_00_discovery.md"
+      },
+      {
+        "id": "phase_01",
+        "path": "docs/roadmap/phases/phase_01_foundation.md"
+      },
+      {
+        "id": "phase_02",
+        "path": "docs/roadmap/phases/phase_02_desktop.md"
+      },
+      {
+        "id": "phase_03",
+        "path": "docs/roadmap/phases/phase_03_inference.md"
+      },
+      {
+        "id": "phase_04",
+        "path": "docs/roadmap/phases/phase_04_models_hardware.md"
+      },
+      {
+        "id": "phase_05",
+        "path": "docs/roadmap/phases/phase_05_ide_workspace.md"
+      },
+      {
+        "id": "phase_06",
+        "path": "docs/roadmap/phases/phase_06_context_engine.md"
+      },
+      {
+        "id": "phase_07",
+        "path": "docs/roadmap/phases/phase_07_agentic_core.md"
+      },
+      {
+        "id": "phase_08",
+        "path": "docs/roadmap/phases/phase_08_git_changes.md"
+      },
+      {
+        "id": "phase_09",
+        "path": "docs/roadmap/phases/phase_09_skills_mcp.md"
+      },
+      {
+        "id": "phase_10",
+        "path": "docs/roadmap/phases/phase_10_multiagent.md"
+      },
+      {
+        "id": "phase_11",
+        "path": "docs/roadmap/phases/phase_11_advanced_dx.md"
+      },
+      {
+        "id": "phase_12",
+        "path": "docs/roadmap/phases/phase_12_production.md"
+      },
+      {
+        "id": "phase_13",
+        "path": "docs/roadmap/phases/phase_13_ecosystem.md"
+      },
+      {
+        "id": "product_benchmark",
+        "path": "docs/product/benchmark.md"
+      },
+      {
+        "id": "product_requirements",
+        "path": "docs/product/product_requirements.md"
+      },
+      {
+        "id": "product_vision",
+        "path": "docs/product/vision.md"
+      },
+      {
+        "id": "quality_gates",
+        "path": "docs/quality/quality_gates.md"
+      },
+      {
+        "id": "roadmap_backlog",
+        "path": "docs/roadmap/backlog.md"
+      },
+      {
+        "id": "roadmap_dependencies",
+        "path": "docs/roadmap/dependency_graph.md"
+      },
+      {
+        "id": "roadmap_master",
+        "path": "docs/roadmap/ROADMAP.md"
+      },
+      {
+        "id": "roadmap_releases",
+        "path": "docs/roadmap/release_plan.md"
+      },
+      {
+        "id": "sec_permission_model",
+        "path": "docs/security/permission_model.md"
+      },
+      {
+        "id": "sec_requirements",
+        "path": "docs/security/security_requirements.md"
+      },
+      {
+        "id": "sec_threat_model",
+        "path": "docs/security/threat_model.md"
+      },
+      {
+        "id": "testing_strategy",
+        "path": "docs/quality/testing_strategy.md"
+      }
+    ],
+    "forms": [
+      {
+        "id": "RegistrationForm",
+        "path": "apps/accounts/forms.py"
+      },
+      {
+        "id": "ThemeForm",
+        "path": "apps/accounts/forms.py"
+      },
+      {
+        "id": "ThreadSettingsForm",
+        "path": "apps/chat/forms.py"
+      },
+      {
+        "id": "WorkspaceForm",
+        "path": "apps/projects/forms.py"
+      }
     ],
     "migrations": [
       "apps/accounts/migrations/0001_initial.py",
@@ -134,72 +410,277 @@
       "apps/projects/migrations/0001_initial.py",
       "apps/runtime/migrations/0001_initial.py"
     ],
+    "models": [
+      {
+        "app": "accounts",
+        "name": "User",
+        "path": "apps/accounts/models.py"
+      },
+      {
+        "app": "accounts",
+        "name": "UserPreferences",
+        "path": "apps/accounts/models.py"
+      },
+      {
+        "app": "agents",
+        "name": "AgentSession",
+        "path": "apps/agents/models.py"
+      },
+      {
+        "app": "agents",
+        "name": "AgentStep",
+        "path": "apps/agents/models.py"
+      },
+      {
+        "app": "audit",
+        "name": "AuditEvent",
+        "path": "apps/audit/models.py"
+      },
+      {
+        "app": "chat",
+        "name": "ChatMessage",
+        "path": "apps/chat/models.py"
+      },
+      {
+        "app": "chat",
+        "name": "ChatThread",
+        "path": "apps/chat/models.py"
+      },
+      {
+        "app": "models_registry",
+        "name": "LocalModel",
+        "path": "apps/models_registry/models.py"
+      },
+      {
+        "app": "projects",
+        "name": "Workspace",
+        "path": "apps/projects/models.py"
+      },
+      {
+        "app": "runtime",
+        "name": "InferenceJob",
+        "path": "apps/runtime/models.py"
+      }
+    ],
+    "scripts": [
+      "static/js/app.js",
+      "static/js/chat.js",
+      "static/js/project-crumbs.js",
+      "static/js/theme-boot.js",
+      "static/js/theme.js"
+    ],
+    "services": [
+      {
+        "id": "AgentOrchestrator",
+        "path": "apps/agents/orchestrator.py"
+      },
+      {
+        "id": "BackendRegistry",
+        "path": "apps/inference/registry.py"
+      },
+      {
+        "id": "CanonicalPathGuard",
+        "path": "apps/projects/services.py"
+      },
+      {
+        "id": "LlamaCppBackend",
+        "path": "apps/inference/backends/llamacpp.py"
+      },
+      {
+        "id": "LocalPaths",
+        "path": "apps/core/paths.py"
+      },
+      {
+        "id": "MockBackend",
+        "path": "apps/inference/backends/mock.py"
+      },
+      {
+        "id": "ToolRegistry",
+        "path": "apps/tools/registry.py"
+      },
+      {
+        "id": "WorkspaceService",
+        "path": "apps/projects/services.py"
+      },
+      {
+        "id": "configure_sqlite",
+        "path": "apps/core/db.py"
+      },
+      {
+        "id": "django_secret_key",
+        "path": "apps/core/secrets.py"
+      },
+      {
+        "id": "guard_local_asgi",
+        "path": "apps/core/middleware.py"
+      },
+      {
+        "id": "redact_secrets",
+        "path": "apps/audit/utils.py"
+      },
+      {
+        "id": "serve_local_static",
+        "path": "apps/core/static_asgi.py"
+      }
+    ],
+    "skills": [
+      {
+        "id": "analyze-project",
+        "name": "Analizar Proyecto",
+        "path": ".agents/skills/analyze-project/SKILL.md"
+      },
+      {
+        "id": "code_reviewer",
+        "name": "Code Reviewer",
+        "path": "skills/code_reviewer.md"
+      },
+      {
+        "id": "manage-blandskron-skills",
+        "name": "Gestión de Skills para Blandskron AI",
+        "path": ".agents/skills/manage-blandskron-skills/SKILL.md"
+      }
+    ],
+    "templates": [
+      "templates/404.html",
+      "templates/500.html",
+      "templates/accounts/login.html",
+      "templates/accounts/password_change.html",
+      "templates/accounts/profile.html",
+      "templates/accounts/register.html",
+      "templates/accounts/settings.html",
+      "templates/agents/_status_badge.html",
+      "templates/agents/detail.html",
+      "templates/agents/list.html",
+      "templates/audit/list.html",
+      "templates/base/_brand.html",
+      "templates/base/_brand_head.html",
+      "templates/base/_icons.html",
+      "templates/base/_theme_switch.html",
+      "templates/base/auth.html",
+      "templates/base/base.html",
+      "templates/base/error.html",
+      "templates/chat/_delete_message.html",
+      "templates/chat/list.html",
+      "templates/chat/room.html",
+      "templates/projects/detail.html",
+      "templates/projects/list.html"
+    ],
     "tests": [
-      { "path": "apps/accounts/tests.py", "effective_test_count": 4 },
-      { "path": "apps/agents/tests.py", "effective_test_count": 8 },
-      { "path": "apps/audit/tests.py", "effective_test_count": 11 },
-      { "path": "apps/chat/tests.py", "effective_test_count": 15 },
-      { "path": "apps/core/tests.py", "effective_test_count": 18 },
-      { "path": "apps/projects/tests.py", "effective_test_count": 8 },
-      { "path": "apps/tools/tests.py", "effective_test_count": 8 },
-      { "path": "tests/browser/chat-rendering.mjs", "effective_test_count": 2 },
-      { "path": "tests/smoke/local_asgi.py", "effective_test_count": 1 },
-      { "path": "tests/browser/local-security.mjs", "effective_test_count": 1 }
+      {
+        "effective_test_count": 4,
+        "path": "apps/accounts/tests.py"
+      },
+      {
+        "effective_test_count": 8,
+        "path": "apps/agents/tests.py"
+      },
+      {
+        "effective_test_count": 11,
+        "path": "apps/audit/tests.py"
+      },
+      {
+        "effective_test_count": 15,
+        "path": "apps/chat/tests.py"
+      },
+      {
+        "effective_test_count": 4,
+        "path": "apps/core/test_asset_catalog.py"
+      },
+      {
+        "effective_test_count": 18,
+        "path": "apps/core/tests.py"
+      },
+      {
+        "effective_test_count": 8,
+        "path": "apps/projects/tests.py"
+      },
+      {
+        "effective_test_count": 8,
+        "path": "apps/tools/tests.py"
+      },
+      {
+        "effective_test_count": 2,
+        "path": "tests/browser/chat-rendering.mjs"
+      },
+      {
+        "effective_test_count": 1,
+        "path": "tests/browser/local-security.mjs"
+      },
+      {
+        "effective_test_count": 4,
+        "path": "tests/security/test_static_security_gates.py"
+      },
+      {
+        "effective_test_count": 1,
+        "path": "tests/smoke/local_asgi.py"
+      }
     ],
-    "decisions": [
-      { "id": "ADR-0001", "title": "Arquitectura de Monolito Django", "path": "docs/decisions/ADR-0001-django-monolith.md" },
-      { "id": "ADR-0002", "title": "Inferencia Local (Local-First)", "path": "docs/decisions/ADR-0002-local-inference.md" },
-      { "id": "ADR-0003", "title": "Formato GGUF por Defecto", "path": "docs/decisions/ADR-0003-gguf-default-format.md" },
-      { "id": "ADR-0004", "title": "Ejecución Controlada de Herramientas (Sandboxing)", "path": "docs/decisions/ADR-0004-controlled-tool-execution.md" },
-      { "id": "ADR-0005", "title": "Proceso Worker de Inferencia Independiente", "path": "docs/decisions/ADR-0005-worker-process.md" },
-      { "id": "ADR-0006", "title": "Sanitización HTML con DOMPurify y Vendorizado Offline Frontend", "path": "docs/decisions/ADR-0006-frontend-vendor-and-xss-sanitization.md" },
-      { "id": "ADR-0007", "title": "Arquitectura de Escritorio Nativa con pywebview, Uvicorn, platformdirs, Keyring y PyInstaller", "path": "docs/decisions/ADR-0007-desktop-architecture-pywebview-uvicorn.md" },
-      { "id": "ADR-0008", "title": "Universal Inference Gateway con Adaptadores httpx y Subproceso llama-server", "path": "docs/decisions/ADR-0008-universal-inference-gateway-and-llama-server.md" },
-      { "id": "ADR-0009", "title": "Context Engine Local Incremental con Tree-sitter, SQLite FTS5 y sqlite-vec", "path": "docs/decisions/ADR-0009-context-engine-treesitter-sqlite-vec.md" },
-      { "id": "ADR-0010", "title": "Permission Engine Determinista, Prohibición shell=True, Sandboxing Honesto y Checkpoints", "path": "docs/decisions/ADR-0010-permission-engine-and-safe-checkpoints.md" },
-      { "id": "ADR-0011", "title": "Integración Desacoplada con Skills Estándar, MCP y Ecosistema Kron", "path": "docs/decisions/ADR-0011-skills-mcp-and-kron-ecosystem.md" }
+    "tools": [
+      {
+        "mutating": true,
+        "name": "git_commit",
+        "path": "apps/tools/builtins.py",
+        "requires_approval": true
+      },
+      {
+        "mutating": true,
+        "name": "git_restore",
+        "path": "apps/tools/builtins.py",
+        "requires_approval": true
+      },
+      {
+        "mutating": false,
+        "name": "git_status",
+        "path": "apps/tools/builtins.py",
+        "requires_approval": true
+      },
+      {
+        "mutating": false,
+        "name": "grep_search",
+        "path": "apps/tools/builtins.py"
+      },
+      {
+        "mutating": false,
+        "name": "list_dir",
+        "path": "apps/tools/builtins.py"
+      },
+      {
+        "mutating": false,
+        "name": "read_file",
+        "path": "apps/tools/builtins.py"
+      },
+      {
+        "mutating": true,
+        "name": "replace_file_content",
+        "path": "apps/tools/builtins.py",
+        "requires_approval": true
+      },
+      {
+        "mutating": false,
+        "name": "run_command",
+        "path": "apps/tools/builtins.py",
+        "requires_approval": true
+      },
+      {
+        "mutating": true,
+        "name": "run_tests",
+        "path": "apps/tools/builtins.py",
+        "requires_approval": true
+      }
     ],
-    "documents": [
-      { "id": "agents_guide", "path": "AGENTS.md" },
-      { "id": "docs_index", "path": "docs/index.md" },
-      { "id": "product_vision", "path": "docs/product/vision.md" },
-      { "id": "product_requirements", "path": "docs/product/product_requirements.md" },
-      { "id": "product_benchmark", "path": "docs/product/benchmark.md" },
-      { "id": "discovery_audit", "path": "docs/discovery/repository_audit.md" },
-      { "id": "discovery_gaps", "path": "docs/discovery/gap_analysis.md" },
-      { "id": "discovery_tech_eval", "path": "docs/discovery/technology_evaluation.md" },
-      { "id": "arch_current", "path": "docs/architecture/current_architecture.md" },
-      { "id": "arch_target", "path": "docs/architecture/target_architecture.md" },
-      { "id": "arch_desktop", "path": "docs/architecture/desktop_architecture.md" },
-      { "id": "arch_inference", "path": "docs/architecture/inference_architecture.md" },
-      { "id": "arch_agentic", "path": "docs/architecture/agentic_architecture.md" },
-      { "id": "arch_context_engine", "path": "docs/architecture/context_engine.md" },
-      { "id": "sec_threat_model", "path": "docs/security/threat_model.md" },
-      { "id": "sec_permission_model", "path": "docs/security/permission_model.md" },
-      { "id": "sec_requirements", "path": "docs/security/security_requirements.md" },
-      { "id": "roadmap_master", "path": "docs/roadmap/ROADMAP.md" },
-      { "id": "roadmap_dependencies", "path": "docs/roadmap/dependency_graph.md" },
-      { "id": "roadmap_backlog", "path": "docs/roadmap/backlog.md" },
-      { "id": "roadmap_releases", "path": "docs/roadmap/release_plan.md" },
-      { "id": "phase_00", "path": "docs/roadmap/phases/phase_00_discovery.md" },
-      { "id": "phase_01", "path": "docs/roadmap/phases/phase_01_foundation.md" },
-      { "id": "phase_02", "path": "docs/roadmap/phases/phase_02_desktop.md" },
-      { "id": "phase_03", "path": "docs/roadmap/phases/phase_03_inference.md" },
-      { "id": "phase_04", "path": "docs/roadmap/phases/phase_04_models_hardware.md" },
-      { "id": "phase_05", "path": "docs/roadmap/phases/phase_05_ide_workspace.md" },
-      { "id": "phase_06", "path": "docs/roadmap/phases/phase_06_context_engine.md" },
-      { "id": "phase_07", "path": "docs/roadmap/phases/phase_07_agentic_core.md" },
-      { "id": "phase_08", "path": "docs/roadmap/phases/phase_08_git_changes.md" },
-      { "id": "phase_09", "path": "docs/roadmap/phases/phase_09_skills_mcp.md" },
-      { "id": "phase_10", "path": "docs/roadmap/phases/phase_10_multiagent.md" },
-      { "id": "phase_11", "path": "docs/roadmap/phases/phase_11_advanced_dx.md" },
-      { "id": "phase_12", "path": "docs/roadmap/phases/phase_12_production.md" },
-      { "id": "phase_13", "path": "docs/roadmap/phases/phase_13_ecosystem.md" },
-      { "id": "quality_gates", "path": "docs/quality/quality_gates.md" },
-      { "id": "testing_strategy", "path": "docs/quality/testing_strategy.md" },
-      { "id": "acceptance_criteria", "path": "docs/quality/acceptance_criteria.md" },
-      { "id": "packaging_strategy", "path": "docs/distribution/packaging_strategy.md" },
-      { "id": "compatibility_matrix", "path": "docs/distribution/compatibility_matrix.md" }
-    ]
-  }
+    "vendor": {
+      "manifest": "static/vendor/manifest.json",
+      "scripts": [
+        "static/vendor/dompurify/purify.min.js",
+        "static/vendor/highlightjs/highlight.min.js",
+        "static/vendor/marked/marked.umd.js"
+      ]
+    }
+  },
+  "current_phase": "Etapa 2 — Desktop Foundation (Por hacer)",
+  "last_updated": "2026-12-11",
+  "next_executable_task": "KC-02-T01",
+  "project": "KronCode (evolving from Blandskron AI)",
+  "slogan": "Your Code. Your Models. Your Agents.",
+  "version": "1.0.0-discovery"
 }

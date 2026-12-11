@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Controles de Foundation (KC-01-T08):** Generador reproducible del catálogo de activos y comprobación con `--check`. La suite Django incluye el análisis AST de llamadas con `shell=True`, `os.system` y `eval`.
 - **Identidad de KronCode (KC-01-T07):** Isotipo SVG, favicon y manifiesto locales, color de navegador adaptado al tema y páginas 404 y 500 con un enlace de regreso.
 - **Conversaciones y cuenta (KC-01-T06):** Edición del título y las instrucciones, borrado de mensajes, preferencias de tema por cuenta y cambio de contraseña.
 - **Seguridad local (KC-01-T05):** Control de host y origen en Django y ASGI, política CSP que limita los scripts al mismo origen y un endpoint público mínimo de disponibilidad. Las métricas de salud requieren sesión.

@@ -1,8 +1,8 @@
 # Etapa 1 — KronCode Foundation
 
-> **Estado de la Etapa:** `En progreso` (`31 SP` · 8 tareas · Hito objetivo: `v0.2.0-proto`)
+> **Estado de la Etapa:** `Terminado` (`31 SP` · 8 tareas · Hito objetivo: `v0.2.0-proto`)
 > **Objetivo de la Etapa:** Cerrar todas las vulnerabilidades críticas heredadas (`shell=True`, escape por symlinks, XSS, CDN online, `admin/admin`), actualizar la base tecnológica a **Django 5.2 LTS + Uvicorn ASGI + SQLite WAL + `platformdirs`**, realizar el rebranding integral a **KronCode** y dejar automatizado el catálogo de activos.
-> **Siguiente tarea ejecutable:** **`KC-01-T08`**
+> **Siguiente tarea ejecutable:** **`KC-02-T01`** en [Desktop Foundation](phase_02_desktop.md).
 
 ---
 
@@ -201,16 +201,20 @@
 - **Título:** Comando generador determinista de `asset-catalog.json` y test AST anti-`shell=True`
 - **Descripción:** Implementar el comando `python manage.py generate_asset_catalog` (y modo `--check` para CI) que inspeccione dinámicamente `django.apps`, modelos ORM, `ToolRegistry`, comandos de management, skills, plantillas, migraciones, pruebas y ADRs para generar `docs/generated/asset-catalog.json` (Sprint 17.10), junto con la suite `tests/security/test_static_security_gates.py` que analiza el AST de Python prohibiendo `shell=True`, `os.system`, `eval` y verificando que el catálogo esté sincronizado.
 - **Objetivo:** Automatizar los Quality Gates `QG-01` y `QG-02` evitando que la documentación y el catálogo vuelvan a desincronizarse del código real.
-- **Justificación técnica:** `AGENTS.md` exige mantener `asset-catalog.json` sincronizado; hoy está casi vacío porque se editaba a mano.
-- **Estado inicial:** `Por hacer`
+- **Justificación técnica:** `AGENTS.md` exige mantener `asset-catalog.json` sincronizado. Regenerarlo evita que el inventario dependa de ediciones manuales.
+- **Estado actual:** `Terminado`
 - **Dependencias:** `KC-01-T01`, `KC-01-T04`.
 - **Archivos o componentes afectados:** `apps/core/management/commands/generate_asset_catalog.py`, `docs/generated/asset-catalog.json`, `tests/security/test_static_security_gates.py`.
-- **Cambios requeridos:** Introspección determinista con ordenamiento alfabético de claves/listas y validación por esquema compatible con `KronForge`; test AST sobre todo el árbol Python del proyecto.
+- **Cambios requeridos:** Introspección determinista con claves y listas ordenadas, validación mediante el esquema local del catálogo y prueba AST sobre el código Python propio. La integración del esquema con KronForge queda en `KC-13-T02`.
 - **Riesgos:** Rutas con separadores Windows `\` vs POSIX `/` al correr en distintos SO (normalizar siempre a `/` POSIX en el JSON generado).
 - **Consideraciones de seguridad:** El escáner AST impide regresiones accidentales hacia `shell=True` por futuros agentes.
 - **Criterios de aceptación:** `python manage.py generate_asset_catalog --check` retorna `exit code 0` cuando está sincronizado y `!= 0` ante cambios no catalogados; el test AST detecta y bloquea cualquier uso simulado de `shell=True`.
 - **Pruebas requeridas:** Tests unitarios del generador de catálogo y del analizador AST.
 - **Evidencias esperadas:** `asset-catalog.json` poblado al 100 % automáticamente y suite completa de Etapa 1 en verde (`v0.2.0-proto`).
+- **Evidencia del 2026-12-11:**
+  - `python manage.py generate_asset_catalog --check` verificó el catálogo. Las pruebas confirmaron la reproducibilidad, los errores ante cambios y la detección AST en fragmentos analizados sin ejecutarlos.
+  - `python manage.py test --verbosity 1` encontró 80 pruebas en Windows. Pasaron 78 y se omitieron dos pruebas de enlaces del sistema de archivos por permisos.
+  - `python tests/smoke/local_asgi.py --journal-mode wal --chrome <ejecutable>` verificó el arranque con `DEBUG=False`, SQLite WAL, SSE y los flujos de interfaz en Chrome.
 - **Definition of Done:** Cumple `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `2` (`S`)

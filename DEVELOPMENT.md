@@ -61,3 +61,15 @@ python tests/smoke/local_asgi.py
 ```
 
 La prueba de arranque usa una base temporal, un backend simulado y un puerto local efímero. Con Node y Chrome instalados, puedes incluir las comprobaciones de interfaz con `python tests/smoke/local_asgi.py --chrome "<ruta de Chrome>"`.
+
+## Catálogo de activos
+
+Regenera el catálogo cuando cambien los activos del repositorio. Usa `--check` en una comprobación de CI para detectar diferencias sin reescribir el archivo.
+
+```bash
+python manage.py generate_asset_catalog
+python manage.py generate_asset_catalog --check
+python manage.py test tests.security
+```
+
+El generador toma la etapa y la próxima tarea del roadmap. Los metadatos editoriales se mantienen en [asset-catalog.metadata.json](docs/asset-catalog.metadata.json). La suite Django también revisa la sincronización del catálogo y analiza el código Python del repositorio para detectar llamadas prohibidas.

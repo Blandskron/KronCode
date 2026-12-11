@@ -22,7 +22,7 @@
 
 ---
 
-## Etapa 1 — KronCode Foundation (`31 SP` · **En progreso**)
+## Etapa 1 — KronCode Foundation (`31 SP` · **Terminado**)
 *Detalle completo en [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
@@ -34,7 +34,7 @@
 | `KC-01-T05` | Saneamiento de seguridad base: eliminar `admin/admin`, CSP estricta y salud protegida | P0 | M | 3 | `KC-01-T03`, `KC-01-T04` | `KC-01-T02` | Terminado |
 | `KC-01-T06` | Gestión completa de conversaciones, ajustes `UserPreferences` (`system`) e i18n `es` | P1 | M | 3 | `KC-01-T04` | `KC-01-T07` | Terminado |
 | `KC-01-T07` | Rebranding integral de interfaz, plantillas `404`/`500` e identidad SVG a **KronCode** | P1 | L | 5 | `KC-01-T03` | `KC-01-T06` | Terminado |
-| `KC-01-T08` | Comando generador determinista de `asset-catalog.json` y test AST anti-`shell=True` | P0 | S | 2 | `KC-01-T01`, `KC-01-T04` | `KC-01-T06`, `KC-01-T07` | Por hacer |
+| `KC-01-T08` | Comando generador determinista de `asset-catalog.json` y test AST anti-`shell=True` | P0 | S | 2 | `KC-01-T01`, `KC-01-T04` | `KC-01-T06`, `KC-01-T07` | Terminado |
 
 ---
 
@@ -207,5 +207,5 @@
 
 - **Total de Etapas:** 14 (`Etapa 0` a `Etapa 13`)
 - **Total de Tareas Individuales:** **81 tareas** (100 % en escala Fibonacci estricta `1, 2, 3, 5, 8`; **0 tareas `XXL / 13`** sin descomponer)
-- **Total de Story Points:** **397 SP** (`45 SP` completados · `352 SP` pendientes)
+- **Total de Story Points:** **397 SP** (`47 SP` completados · `350 SP` pendientes)
 - **Distribución por prioridad:** `P0`: 52 tareas · `P1`: 20 tareas · `P2`: 7 tareas · `P3`: 2 tareas
