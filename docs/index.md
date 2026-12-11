@@ -2,7 +2,7 @@
 
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Evolución desde:** Blandskron AI v1.0.0 → **KronCode**
-> **Etapa Actual:** **Etapa 2 — Desktop Foundation (`En progreso`)** · **Siguiente tarea ejecutable:** **`KC-02-T05`** en [`docs/roadmap/phases/phase_02_desktop.md`](roadmap/phases/phase_02_desktop.md)
+> **Etapa actual y siguiente tarea ejecutable:** ver la cabecera del [roadmap](roadmap/ROADMAP.md)
 > **Última actualización:** 2026-12-11
 
 ---
@@ -11,7 +11,7 @@
 
 - **[Guía Universal para Agentes (`AGENTS.md`)](../AGENTS.md)**: Protocolo obligatorio *agents-first*, mapa real de dominios, flujo de modificación y Definition of Done.
 - **[Roadmap Maestro — Fuente Única de Verdad (`roadmap/ROADMAP.md`)](roadmap/ROADMAP.md)**: Mapa de las 14 etapas incrementales, protocolo de continuación entre agentes, matriz de riesgos y estimaciones Fibonacci.
-- **[Backlog Priorizado Completo (`roadmap/backlog.md`)](roadmap/backlog.md)**: Las 81 tareas individuales (397 Story Points) priorizadas y trazadas.
+- **[Backlog Priorizado Completo (`roadmap/backlog.md`)](roadmap/backlog.md)**: Las 65 tareas pendientes (330 Story Points) priorizadas y trazadas.
 - **[Catálogo Estructurado de Activos (`generated/asset-catalog.json`)](generated/asset-catalog.json)**: Inventario legible por máquina del estado real del código y de la documentación.
 
 ---
@@ -21,13 +21,8 @@
 ### Producto y Posicionamiento (`docs/product/`)
 - [`product/vision.md`](product/vision.md) — Visión de KronCode, diferenciadores soberanos, principios innegociables y perfiles de usuario.
 - [`product/product_requirements.md`](product/product_requirements.md) — Especificación formal de requisitos funcionales (`MUST`/`SHOULD`/`COULD`) y no funcionales medibles.
-- [`product/benchmark.md`](product/benchmark.md) — Benchmark comparativo de 15 plataformas (Antigravity, Codex, Claude Code, Cursor, Windsurf, Cline, Roo Code, Aider, Continue, OpenHands, OpenCode, VS Code, LM Studio, Ollama, Jan) con licencias y fuentes verificadas.
-- [Glosario](product/glosario.md) · [Casos de uso fundacionales](product/casos_de_uso_y_personas.md).
-
-### Discovery y Diagnóstico (`docs/discovery/`)
-- [Auditoría del commit de Discovery](discovery/repository_audit.md) — Evidencias y clasificación de los componentes evaluados en la Etapa 0.
-- [Brechas y trazabilidad de los sprints previos](discovery/gap_analysis.md) — Cruce entre los hallazgos iniciales y las tareas del roadmap vigente.
-- [Evaluación tecnológica de Discovery](discovery/technology_evaluation.md) — Comparativa que sustentó las decisiones de arquitectura.
+- [`product/benchmark.md`](product/benchmark.md) — Benchmark comparativo de 15 plataformas y evaluación tecnológica del stack (Antigravity, Codex, Claude Code, Cursor, Windsurf, Cline, Roo Code, Aider, Continue, OpenHands, OpenCode, VS Code, LM Studio, Ollama, Jan) con licencias y fuentes verificadas.
+- [Glosario](product/glosario.md).
 
 ### Arquitectura del Sistema (`docs/architecture/`)
 - [`architecture/current_architecture.md`](architecture/current_architecture.md) — Arquitectura operativa, módulos, rutas y controles implementados.
@@ -43,17 +38,15 @@
 - [`security/security_requirements.md`](security/security_requirements.md) — Requisitos obligatorios verificables (`SEC-NET`, `SEC-AUTH`, `SEC-WEB`, `SEC-FS`, `SEC-PROC`, `SEC-SEC`, `SEC-SUP`).
 
 ### Roadmap, Versiones y Fases Ejecutables (`docs/roadmap/`)
-- [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) — Plan maestro incremental de las 14 etapas y matriz de riesgos.
+- [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) — Etapas pendientes del plan maestro y matriz de riesgos.
 - [`roadmap/dependency_graph.md`](roadmap/dependency_graph.md) — Grafo de dependencias técnicas, ruta crítica y ventanas de paralelización multiagente sin conflictos.
-- [`roadmap/backlog.md`](roadmap/backlog.md) — Backlog completo priorizado (81 tareas · 397 SP).
+- [`roadmap/backlog.md`](roadmap/backlog.md) — Backlog de tareas pendientes (65 tareas · 330 SP).
 - [`roadmap/release_plan.md`](roadmap/release_plan.md) — Estrategia de versiones (`Prototipo → Alpha → MVP → Beta → RC → v1.0.0 Estable → v1.1+`).
 - **Fases detalladas (`roadmap/phases/`):**
-  - [`phase_00_discovery.md`](roadmap/phases/phase_00_discovery.md) · [`phase_01_foundation.md`](roadmap/phases/phase_01_foundation.md) · [`phase_02_desktop.md`](roadmap/phases/phase_02_desktop.md) · [`phase_03_inference.md`](roadmap/phases/phase_03_inference.md) · [`phase_04_models_hardware.md`](roadmap/phases/phase_04_models_hardware.md) · [`phase_05_ide_workspace.md`](roadmap/phases/phase_05_ide_workspace.md) · [`phase_06_context_engine.md`](roadmap/phases/phase_06_context_engine.md) · [`phase_07_agentic_core.md`](roadmap/phases/phase_07_agentic_core.md) · [`phase_08_git_changes.md`](roadmap/phases/phase_08_git_changes.md) · [`phase_09_skills_mcp.md`](roadmap/phases/phase_09_skills_mcp.md) · [`phase_10_multiagent.md`](roadmap/phases/phase_10_multiagent.md) · [`phase_11_advanced_dx.md`](roadmap/phases/phase_11_advanced_dx.md) · [`phase_12_production.md`](roadmap/phases/phase_12_production.md) · [`phase_13_ecosystem.md`](roadmap/phases/phase_13_ecosystem.md)
-- *Registro histórico conservado:* [`roadmap/legacy_roadmap_v1.md`](roadmap/legacy_roadmap_v1.md) (Ciclos 0–11 iniciales de Blandskron AI v1.0).
+  - [`phase_02_desktop.md`](roadmap/phases/phase_02_desktop.md) · [`phase_03_inference.md`](roadmap/phases/phase_03_inference.md) · [`phase_04_models_hardware.md`](roadmap/phases/phase_04_models_hardware.md) · [`phase_05_ide_workspace.md`](roadmap/phases/phase_05_ide_workspace.md) · [`phase_06_context_engine.md`](roadmap/phases/phase_06_context_engine.md) · [`phase_07_agentic_core.md`](roadmap/phases/phase_07_agentic_core.md) · [`phase_08_git_changes.md`](roadmap/phases/phase_08_git_changes.md) · [`phase_09_skills_mcp.md`](roadmap/phases/phase_09_skills_mcp.md) · [`phase_10_multiagent.md`](roadmap/phases/phase_10_multiagent.md) · [`phase_11_advanced_dx.md`](roadmap/phases/phase_11_advanced_dx.md) · [`phase_12_production.md`](roadmap/phases/phase_12_production.md) · [`phase_13_ecosystem.md`](roadmap/phases/phase_13_ecosystem.md)
 
 ### Calidad y Distribución (`docs/quality/` y `docs/distribution/`)
-- [`quality/quality_gates.md`](quality/quality_gates.md) — Los 6 Quality Gates bloqueantes, línea base real vs objetivos medibles y protocolo `KronEval`.
-- [`quality/testing_strategy.md`](quality/testing_strategy.md) — Estrategia integral cubriendo las 17 categorías de pruebas automatizadas.
+- [`quality/quality_gates.md`](quality/quality_gates.md) — Los 6 Quality Gates bloqueantes, métricas objetivo, protocolo `KronEval` y las 17 categorías de pruebas automatizadas.
 - [`quality/acceptance_criteria.md`](quality/acceptance_criteria.md) — Flujo BLANDSKRON (`Por hacer → En progreso → Presentar → Terminado`) y Definition of Done Global.
 - [`distribution/packaging_strategy.md`](distribution/packaging_strategy.md) — Estrategia de compilación `PyInstaller --onedir`, instaladores nativos, firma, notarización, SBOM y CI/CD GitHub Actions.
 - [`distribution/compatibility_matrix.md`](distribution/compatibility_matrix.md) — Matriz verificable de sistemas operativos, arquitecturas y aceleradores GPU/CPU.

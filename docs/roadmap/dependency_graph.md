@@ -6,13 +6,11 @@
 
 ---
 
-## 1. Grafo Macro de Dependencias entre las 14 Etapas
+## 1. Grafo Macro de Dependencias entre las Etapas Pendientes
 
 ```mermaid
 flowchart TD
-    E0["Etapa 0: Discovery & Architecture\n(TERMINADO)"] --> E1["Etapa 1: KronCode Foundation\n(Seguridad Base, Offline Vendor, Django 5.2, WAL, platformdirs)"]
-
-    E1 --> E2["Etapa 2: Desktop Foundation\n(Launcher, pywebview, Uvicorn, Keyring, Supervisor, PyInstaller)"]
+    E1(["Etapas 0 y 1 terminadas"]) --> E2["Etapa 2: Desktop Foundation\n(Launcher, pywebview, Uvicorn, Keyring, Supervisor, PyInstaller)"]
     E1 --> E3["Etapa 3: Universal Inference Engine\n(Gateway BYOM/BYOK/BYOE, llama-server, httpx Adapters, Cancelación)"]
     E1 --> E5["Etapa 5: Development Workspace (IDE)\n(Layout IDE, Monaco Offline, xterm.js PTY, Diffs, File API)"]
 
@@ -36,7 +34,7 @@ flowchart TD
 
 La secuencia mínima que determina la obtención de un **IDE Agéntico Seguro completo** es:
 
-`Etapa 0` → **`Etapa 1` (Saneamiento y Seguridad Base)** → **`Etapa 3` (Universal Inference Gateway)** + **`Etapa 5` (IDE Monaco + Terminal)** → **`Etapa 6` (Context Engine)** → **`Etapa 7` (Secure Agentic Core & Checkpoints)** → **`Etapa 10` / `Etapa 12` (Estabilización y Empaquetado Firmado `v1.0.0`)**.
+**`Etapa 3` (Universal Inference Gateway)** + **`Etapa 5` (IDE Monaco + Terminal)** → **`Etapa 6` (Context Engine)** → **`Etapa 7` (Secure Agentic Core & Checkpoints)** → **`Etapa 10` / `Etapa 12` (Estabilización y Empaquetado Firmado `v1.0.0`)**.
 
 ---
 
@@ -44,12 +42,8 @@ La secuencia mínima que determina la obtención de un **IDE Agéntico Seguro co
 
 Cuando operen dos o más agentes autónomos (o desarrolladores humanos) simultáneamente, deben asignarse a **Pistas Sin Colisión de Archivos (*Zero-Conflict Parallel Tracks*)**:
 
-### Ventana de paralelización A — Cierre de la Etapa 1
-
-El [backlog de Foundation](backlog.md#etapa-1--kroncode-foundation-31-sp--terminado) registra las ocho tareas completadas. El cierre habilita las pistas de la siguiente ventana.
-
-### Ventana de Paralelización B — Tras Cerrar la Etapa 1 (3 Etapas Completas en Paralelo)
-Una vez completada la **Etapa 1**, **tres flujos mayores no tienen conflicto de archivos entre sí**:
+### Ventana de Paralelización B — Vigente (3 Etapas en Paralelo)
+Con la **Etapa 1** terminada, **tres flujos mayores no tienen conflicto de archivos entre sí**:
 1. **Track Desktop (`Etapa 2`):** Trabaja exclusivamente en `desktop/`, `packaging/` y `apps/accounts/desktop_auth.py`.
 2. **Track Inferencia (`Etapa 3`):** Trabaja exclusivamente en `apps/inference/` y adaptadores HTTP/subproceso `llama-server`.
 3. **Track Superficie IDE (`Etapa 5`):** Trabaja en `templates/ide/`, `static/js/ide/`, `static/vendor/monaco/`, `static/vendor/xterm/`, `apps/projects/editor_api.py` y `apps/runtime/terminal.py`.

@@ -207,18 +207,6 @@
         "path": "docs/distribution/compatibility_matrix.md"
       },
       {
-        "id": "discovery_audit",
-        "path": "docs/discovery/repository_audit.md"
-      },
-      {
-        "id": "discovery_gaps",
-        "path": "docs/discovery/gap_analysis.md"
-      },
-      {
-        "id": "discovery_tech_eval",
-        "path": "docs/discovery/technology_evaluation.md"
-      },
-      {
         "id": "docs/decisions/ADR-0001-django-monolith",
         "path": "docs/decisions/ADR-0001-django-monolith.md"
       },
@@ -263,16 +251,8 @@
         "path": "docs/decisions/ADR-0011-skills-mcp-and-kron-ecosystem.md"
       },
       {
-        "id": "docs/product/casos_de_uso_y_personas",
-        "path": "docs/product/casos_de_uso_y_personas.md"
-      },
-      {
         "id": "docs/product/glosario",
         "path": "docs/product/glosario.md"
-      },
-      {
-        "id": "docs/roadmap/legacy_roadmap_v1",
-        "path": "docs/roadmap/legacy_roadmap_v1.md"
       },
       {
         "id": "docs_index",
@@ -281,14 +261,6 @@
       {
         "id": "packaging_strategy",
         "path": "docs/distribution/packaging_strategy.md"
-      },
-      {
-        "id": "phase_00",
-        "path": "docs/roadmap/phases/phase_00_discovery.md"
-      },
-      {
-        "id": "phase_01",
-        "path": "docs/roadmap/phases/phase_01_foundation.md"
       },
       {
         "id": "phase_02",
@@ -381,10 +353,6 @@
       {
         "id": "sec_threat_model",
         "path": "docs/security/threat_model.md"
-      },
-      {
-        "id": "testing_strategy",
-        "path": "docs/quality/testing_strategy.md"
       }
     ],
     "forms": [
@@ -613,16 +581,6 @@
         "id": "analyze-project",
         "name": "Analizar Proyecto",
         "path": ".agents/skills/analyze-project/SKILL.md"
-      },
-      {
-        "id": "code_reviewer",
-        "name": "Code Reviewer",
-        "path": "skills/code_reviewer.md"
-      },
-      {
-        "id": "manage-blandskron-skills",
-        "name": "Gestión de Skills para Blandskron AI",
-        "path": ".agents/skills/manage-blandskron-skills/SKILL.md"
       }
     ],
     "templates": [

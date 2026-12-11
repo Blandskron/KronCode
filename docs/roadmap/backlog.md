@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de 81 tareas (397 puntos)
+> **Documento:** Inventario de las 65 tareas pendientes (330 puntos)
 > **Actualizado:** 2026-12-11
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,43 +10,11 @@
 
 ---
 
-## Etapa 0 — Discovery & Architecture (`16 SP` · **Terminado**)
-*Detalle completo en [`phases/phase_00_discovery.md`](phases/phase_00_discovery.md)*
-
-| ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
-|---|---|---|:---:|---:|---|---|---|
-| `KC-00-T01` | Auditoría forense 100 % del repositorio y análisis de brechas | P0 | L | 5 | — | `KC-00-T02` | Terminado |
-| `KC-00-T02` | Benchmark tecnológico de 15 plataformas y evaluación de stack | P0 | M | 3 | — | `KC-00-T01` | Terminado |
-| `KC-00-T03` | Diseño de arquitectura objetivo, threat model y ADRs 0006–0011 | P0 | L | 5 | `KC-00-T01`, `KC-00-T02` | — | Terminado |
-| `KC-00-T04` | Construcción del roadmap maestro, quality gates y backlog agents-first | P0 | M | 3 | `KC-00-T03` | — | Terminado |
-
----
-
-## Etapa 1 — KronCode Foundation (`31 SP` · **Terminado**)
-*Detalle completo en [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md)*
-
-| ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
-|---|---|---|:---:|---:|---|---|---|
-| `KC-01-T01` | Eliminar `shell=True` e implementar `CanonicalPathGuard` anti-symlinks | P0 | L | 5 | `KC-00-T04` | `KC-01-T03`, `KC-01-T04` | Terminado |
-| `KC-01-T02` | Conectar `ToolRegistry.execute_tool`, ampliar `redact_secrets` y vista de auditoría | P0 | M | 3 | `KC-01-T01` | `KC-01-T03`, `KC-01-T05` | Terminado |
-| `KC-01-T03` | Vendorizar `DOMPurify`, `marked` y `highlight.js` en local y erradicar XSS + CDNs | P0 | L | 5 | `KC-00-T04` | `KC-01-T01`, `KC-01-T04` | Terminado |
-| `KC-01-T04` | Actualizar a Django 5.2 LTS, `Uvicorn` ASGI, SQLite WAL y rutas `platformdirs` | P0 | L | 5 | `KC-00-T04` | `KC-01-T01`, `KC-01-T03` | Terminado |
-| `KC-01-T05` | Saneamiento de seguridad base: eliminar `admin/admin`, CSP estricta y salud protegida | P0 | M | 3 | `KC-01-T03`, `KC-01-T04` | `KC-01-T02` | Terminado |
-| `KC-01-T06` | Gestión completa de conversaciones, ajustes `UserPreferences` (`system`) e i18n `es` | P1 | M | 3 | `KC-01-T04` | `KC-01-T07` | Terminado |
-| `KC-01-T07` | Rebranding integral de interfaz, plantillas `404`/`500` e identidad SVG a **KronCode** | P1 | L | 5 | `KC-01-T03` | `KC-01-T06` | Terminado |
-| `KC-01-T08` | Comando generador determinista de `asset-catalog.json` y test AST anti-`shell=True` | P0 | S | 2 | `KC-01-T01`, `KC-01-T04` | `KC-01-T06`, `KC-01-T07` | Terminado |
-
----
-
-## Etapa 2 — Desktop Foundation (`29 SP`)
+## Etapa 2 — Desktop Foundation (`9 SP` pendientes)
 *Detalle completo en [`phases/phase_02_desktop.md`](phases/phase_02_desktop.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-02-T01` | Bootstrap `Desktop Launcher`: single-instance lock, `SECRET_KEY` en `keyring` y migración con backup | P0 | L | 5 | `KC-01-T04`, `KC-01-T05` | Etapa 3, Etapa 5 | Terminado |
-| `KC-02-T02` | Servidor `Uvicorn` embebido en puerto loopback dinámico y handshake de sesión Desktop | P0 | L | 5 | `KC-02-T01` | Etapa 3, Etapa 5 | Terminado |
-| `KC-02-T03` | Supervisor de procesos multiplataforma sin huérfanos (Windows Job Objects y POSIX PGID) | P0 | L | 5 | `KC-02-T01` | `KC-02-T02` | Terminado |
-| `KC-02-T04` | Ventana nativa `pywebview`, pantalla de recuperación de arranque y `js_api` mínima segura | P0 | L | 5 | `KC-02-T02`, `KC-02-T03` | Etapa 3 | Terminado |
 | `KC-02-T05` | Especificación `PyInstaller --onedir` reproducible (`kroncode.spec`) y `collectstatic` integrado | P0 | L | 5 | `KC-02-T04`, `KC-01-T07` | — | Presentar |
 | `KC-02-T06` | Constructores iniciales de instaladores Tier 1 (Inno Setup Windows y AppImage/DEB Linux) | P1 | M | 3 | `KC-02-T05` | — | Por hacer |
 | `KC-02-T07` | Arnés automatizado de smoke-test de arranque congelado sin Python en PATH | P0 | XS | 1 | `KC-02-T05` | `KC-02-T06` | Por hacer |
@@ -203,9 +171,10 @@
 
 ---
 
-## Resumen Cuantitativo del Backlog Maestro
+## Resumen Cuantitativo del Backlog
 
-- **Total de Etapas:** 14 (`Etapa 0` a `Etapa 13`)
-- **Total de Tareas Individuales:** **81 tareas** (100 % en escala Fibonacci estricta `1, 2, 3, 5, 8`; **0 tareas `XXL / 13`** sin descomponer)
-- **Total de Story Points:** **397 SP** (`62 SP` completados · `335 SP` pendientes)
-- **Distribución por prioridad:** `P0`: 52 tareas · `P1`: 20 tareas · `P2`: 7 tareas · `P3`: 2 tareas
+- **Etapas con trabajo pendiente:** 12 (`Etapa 2` a `Etapa 13`)
+- **Tareas pendientes:** **65** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **330 SP**
+- **Por estado:** `Por hacer`: 64 · `Presentar`: 1
+- **Por prioridad:** `P0`: 38 · `P1`: 18 · `P2`: 7 · `P3`: 2

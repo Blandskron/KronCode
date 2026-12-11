@@ -3,7 +3,7 @@
 > **Documento:** Especificación de Requisitos Funcionales y No Funcionales
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
 > **Fecha:** 2026-12-10
-> **Trazabilidad:** Alimenta [`docs/discovery/gap_analysis.md`](../discovery/gap_analysis.md) y [`docs/roadmap/ROADMAP.md`](../roadmap/ROADMAP.md)
+> **Trazabilidad:** Alimenta [`docs/roadmap/ROADMAP.md`](../roadmap/ROADMAP.md)
 
 ---
 

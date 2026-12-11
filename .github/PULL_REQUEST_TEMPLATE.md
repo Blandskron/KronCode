@@ -11,7 +11,7 @@ Fixes # (issue)
 - [ ] Actualización de documentación (Markdown, Catálogo de Activos)
 
 ## Checklist para el Desarrollador (Humano o Agente)
-- [ ] Mi código sigue las guías de estilo y arquitectura de este proyecto (`ARCHITECTURE.md`, `AGENTS.md`).
+- [ ] Mi código sigue las guías de estilo y arquitectura de este proyecto (`AGENTS.md`, [arquitectura actual](../docs/architecture/current_architecture.md)).
 - [ ] He actualizado la documentación correspondiente y el Catálogo de Activos.
 - [ ] He añadido o actualizado pruebas para cubrir mis cambios.
 - [ ] Todas las pruebas nuevas y existentes pasan con éxito.

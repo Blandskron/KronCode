@@ -3,7 +3,7 @@
 > **Documento:** Análisis Integral de Amenazas STRIDE + Superficie Agéntica Local
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
 > **Fecha:** 2026-12-10
-> **Alcance temporal:** Los hallazgos corresponden a Discovery. El [estado operativo](../architecture/current_architecture.md) y las [evidencias de Foundation](../roadmap/phases/phase_01_foundation.md) registran los controles que se han incorporado.
+> **Alcance temporal:** Los hallazgos corresponden a Discovery. El [estado operativo](../architecture/current_architecture.md) y el [CHANGELOG](../../CHANGELOG.md) registran los controles que se han incorporado.
 > **Metodología:** STRIDE aplicado a una estación de desarrollo agéntica de escritorio con servidor loopback, ejecución local de modelos GGUF, herramientas sobre el sistema de archivos/procesos, conectores MCP y proveedores remotos opcionales.
 
 ---

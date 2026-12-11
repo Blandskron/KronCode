@@ -1,7 +1,7 @@
 # Estrategia y Plan de Versiones — KronCode
 
 > **Documento:** Gobernanza de Versiones Semánticas y Requisitos Verificables de Promoción
-> **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
+> **Versión:** 1.1 (estado actualizado al 2026-12-11)
 > **Fecha:** 2026-12-10
 > **Regla Rectora:** Ninguna versión de KronCode puede declararse alcanzada ni mucho menos "Estable" por el mero hecho de cerrar tickets en un listado. Cada salto de madurez exige **evidencias objetivas de calidad, seguridad, empaquetado, instalación limpia y funcionamiento real**.
 
@@ -24,6 +24,7 @@ flowchart LR
 ## 2. Definición y Criterios Verificables de Paso entre Versiones
 
 ### 2.1 Prototipo Técnico (`v0.2.0-proto` — Cierre de Etapa 1)
+- **Estado:** Criterios cumplidos al cerrar la Etapa 1 el 2026-12-11. El repositorio todavía no tiene la etiqueta `v0.2.0-proto`.
 - **Qué es:** Monolito Django saneado, renombrado a **KronCode**, ejecutándose sobre Django 5.2 LTS + Uvicorn ASGI local con SQLite WAL en `platformdirs` y vulnerabilidades críticas heredadas cerradas.
 - **Evidencias obligatorias para promover desde Baseline:**
   1. `0` ocurrencias de `shell=True` verificadas por test AST (`QG-02`).

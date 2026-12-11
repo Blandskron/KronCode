@@ -16,7 +16,13 @@ Si eres un LLM trabajando en este proyecto:
 ## 3. Pruebas Obligatorias
 Ejecuta las pruebas indicadas en la [guía de desarrollo](DEVELOPMENT.md#ejecución-de-pruebas) y adjunta las evidencias aplicables de los [Quality Gates](docs/quality/quality_gates.md). Los cambios en rutas y herramientas requieren pruebas de los controles afectados.
 
-## 4. Convención de Commits
+## 4. Decisiones y Dependencias
+Los cambios estructurales, las dependencias nuevas y las desviaciones de los principios del proyecto requieren un **Architecture Decision Record (ADR)** en [`docs/decisions/`](docs/decisions/). El [roadmap](docs/roadmap/ROADMAP.md) orienta el trabajo.
+
+## 5. Licencia
+La licencia del código del proyecto está pendiente de definición. Las bibliotecas de terceros conservan las licencias registradas en el [manifiesto de recursos locales](static/vendor/manifest.json).
+
+## 6. Convención de Commits
 Utilizamos Conventional Commits:
 - `feat:` Nuevas características.
 - `fix:` Corrección de bugs.

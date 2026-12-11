@@ -1,6 +1,6 @@
 # Changelog
 
-Todos los cambios notables en Blandskron AI serán documentados en este archivo.
+Todos los cambios notables en KronCode (antes Blandskron AI) se documentan en este archivo.
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
@@ -21,7 +21,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Auditoría (KC-01-T02):** `/audit/` registra inicios y cierres de sesión, ejecuciones de herramientas y vistas previas. La consulta ofrece filtros por fecha y acción, y permite a superusuarios filtrar por usuario.
 - **Interfaz (Ciclo 12):** Rediseño completo del front. Sistema de diseño con tokens en `static/css/`, modo claro y oscuro más seguimiento del sistema, iconografía SVG local (`templates/base/_icons.html`), shell de aplicación con barra lateral colapsable, y superficie conversacional con composer que crece, parada de generación y bloques de código con copiado. Sin CSS embebido en plantillas y sin emojis.
 - **Inferencia:** Camino conversacional en el contrato del motor. `ChatRequest`/`ChatTurn` en `apps/inference/contracts.py` y los métodos `chat()`/`chat_stream()` en `InferenceBackend`. El backend es ahora quien aplica la plantilla de chat del modelo.
-- **Backlog:** Los pendientes detectados en los ciclos 12–17 se consolidaron en el roadmap. La [trazabilidad](docs/discovery/gap_analysis.md#2-trazabilidad-de-sprints-previos) conserva la relación con los sprints anteriores.
+- **Backlog:** Los pendientes detectados en los ciclos 12–17 se consolidaron en el roadmap.
 
 ### Fixed
 - **Worker local:** `run_ai_worker` lee correctamente la opción `--model-path` de Django.

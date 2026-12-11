@@ -3,9 +3,8 @@
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
 > **Fecha de consolidación:** 2026-12-10
-> **Etapa Actual:** **Etapa 2 — Desktop Foundation (`En progreso`)**. Las etapas 0 y 1 están terminadas.
-> **Siguiente tarea ejecutable:** **`KC-02-T05`** (*Especificación PyInstaller y collectstatic integrado*, ver [`phases/phase_02_desktop.md`](phases/phase_02_desktop.md))
-> **Registro histórico:** [Roadmap inicial de Blandskron AI (ciclos 0–11)](legacy_roadmap_v1.md) y [trazabilidad de los sprints posteriores](../discovery/gap_analysis.md).
+> **Etapa Actual:** **Etapa 2 — Desktop Foundation (`En progreso`)**. Las etapas 0 y 1 y `KC-02-T01` a `KC-02-T04` están terminadas y ya no aparecen en el roadmap; su resumen está en [`CHANGELOG.md`](../../CHANGELOG.md) y su detalle en el historial de Git.
+> **Siguiente tarea ejecutable:** **`KC-02-T05`** (*Bundle PyInstaller, en `Presentar` a la espera del arranque real del ejecutable*, ver [`phases/phase_02_desktop.md`](phases/phase_02_desktop.md))
 
 ---
 
@@ -13,7 +12,7 @@
 
 Cualquier agente autónomo o desarrollador humano que inicie una sesión en este repositorio **DEBE** seguir este protocolo sin depender de conversaciones previas:
 
-1. **Ubicar el estado vivo:** Consultar la tabla de la **Sección 2 (Mapa de las 14 Etapas)** y [`backlog.md`](backlog.md) para identificar las tareas en estado `Por hacer` cuyas dependencias estén en `Terminado`.
+1. **Ubicar el estado vivo:** Consultar la tabla de la **Sección 2 (Etapas Pendientes)** y [`backlog.md`](backlog.md) para identificar las tareas en estado `Por hacer` cuyas dependencias estén en `Terminado`.
 2. **Leer la especificación completa de la tarea:** Abrir el archivo correspondiente en [`docs/roadmap/phases/`](phases/) donde cada tarea define sus **18 atributos obligatorios** (objetivo, archivos afectados, riesgos, seguridad, criterios de aceptación, pruebas y evidencias esperadas).
 3. **Respetar el flujo BLANDSKRON:**
    - Transicionar la tarea seleccionada: **`Por hacer` → `En progreso`**.
@@ -24,15 +23,13 @@ Cualquier agente autónomo o desarrollador humano que inicie una sesión en este
 
 ---
 
-## 2. Resumen Ejecutivo de las 14 Etapas Incrementales
+## 2. Etapas Pendientes
 
-La auditoría de la Etapa 0 priorizó la ejecución controlada de herramientas, la validación de rutas y el saneamiento del chat al inicio de la Etapa 1. El [backlog](backlog.md) registra el estado y las dependencias de cada tarea.
+El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pendiente.
 
 | Etapa | Nombre | Hito de Versión Asociado | Entregable Funcional Verificable al Cerrar la Etapa | Tareas | Story Points | Estado |
 |---|---|---|---|:---:|---:|---|
-| **Etapa 0** | **Discovery & Architecture** | Baseline Plan | Auditoría 100 % verificada, benchmark 15 herramientas, threat model 20 vectores, arquitectura objetivo, 6 nuevos ADRs y roadmap ejecutable. | 4 | 16 | **Terminado** |
-| **Etapa 1** | **KronCode Foundation** | `v0.2.0-proto` (Prototipo Técnico) | Remediación RCE (`shell=False`), guardián anti-symlinks, `DOMPurify` + assets offline, Django 5.2 LTS, SQLite WAL, `platformdirs`, rebranding a KronCode y vista de auditoría. | 8 | 31 | **Terminado** |
-| **Etapa 2** | **Desktop Foundation** | `v0.3.0-alpha.1` | `Desktop Launcher` Python, ventana nativa `pywebview`, `Uvicorn` loopback dinámico, `keyring`, supervisión sin huérfanos (Job Objects/PGID) y primer build `PyInstaller --onedir` + instaladores iniciales. | 7 | 29 | **En progreso** |
+| **Etapa 2** | **Desktop Foundation** | `v0.3.0-alpha.1` | `Desktop Launcher` Python, ventana nativa `pywebview`, `Uvicorn` loopback dinámico, `keyring`, supervisión sin huérfanos (Job Objects/PGID) y primer build `PyInstaller --onedir` + instaladores iniciales. | 3 pendientes | 9 pendientes | **En progreso** |
 | **Etapa 3** | **Universal Inference Engine** | `v0.3.0-alpha.2` | `InferenceGateway` BYOM/BYOK/BYOE: `llama-server` supervisado, `llama-cpp-python`, Ollama, LM Studio, OpenAI, Anthropic, Gemini, Groq, DeepSeek, OpenRouter, Azure, Custom (`httpx`), métricas SSE, tool-calling adaptativo y cancelación real. | 6 | 34 | Por hacer |
 | **Etapa 4** | **Model & Hardware Manager** | `v0.4.0-alpha.3` | Inspector binario GGUF (anti-SSTI Jinja + multi-shard), buscador/descargador Hugging Face pausable con SHA-256, `HardwareManager` (CPU/CUDA/ROCm/Vulkan/Metal), auto-tuning anti-OOM con fallback a CPU, hot-swap y micro-benchmark. | 6 | 31 | Por hacer |
 | **Etapa 5** | **Development Workspace (IDE)** | **`v0.5.0-mvp`** | Layout IDE multipanel redimensionable con **Monaco Editor** offline multipestaña, visor Diff, terminal interactiva **xterm.js** (ConPTY/PTY), paleta de comandos, búsqueda global rápida y Panel de Problemas. | 7 | 39 | Por hacer |
@@ -44,7 +41,7 @@ La auditoría de la Etapa 0 priorizó la ejecución controlada de herramientas, 
 | **Etapa 11** | **Advanced Developer Experience** | `v0.9.8-rc.2` | Puente **LSP** (diagnósticos en vivo, autocompletado semántico, ir a definición), puente inicial **DAP** (`debugpy`), asistencia inline en Monaco y pulido de accesibilidad WCAG AA. | 5 | 26 | Por hacer |
 | **Etapa 12** | **Production Readiness** | **`v1.0.0` (Estable)** | Endurecimiento final y pentest interno, matriz CI/CD completa GitHub Actions (`.exe`, `.AppImage`, `.deb`, `.dmg`), firma/notarización, SBOM CycloneDX, `Update Manager` verificado, pruebas clean-install/upgrade/offline y documentación v1.0. | 7 | 32 | Por hacer |
 | **Etapa 13** | **Ecosystem Evolution** | `v1.1.0+` | Exposición opcional de KronCode como Servidor MCP, puertos/adaptadores desacoplados para `Agnara`, `KronForge`, `KronShield`, `KronDocs`, `KronPlan`, `KronLearn` y backend experimental Intel SYCL. | 4 | 18 | Por hacer |
-| **TOTAL** | **Plan Maestro KronCode** | **`v0.2` → `v1.1+`** | **Evolución completa de Blandskron AI hacia KronCode** | **81** | **397** | **2 terminadas · 1 en progreso · 11 por hacer** |
+| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.3` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **65** | **330** | **1 en progreso · 11 por hacer** |
 
 ---
 
@@ -80,10 +77,8 @@ La auditoría de la Etapa 0 priorizó la ejecución controlada de herramientas, 
 
 - [`docs/roadmap/release_plan.md`](release_plan.md) — Estrategia y criterios verificables de transición entre versiones (`Prototipo → Alpha → MVP → Beta → RC → v1.0 Estable → v1.1+`).
 - [`docs/roadmap/dependency_graph.md`](dependency_graph.md) — Grafo Mermaid de dependencias técnicas y matriz de paralelización para múltiples agentes.
-- [`docs/roadmap/backlog.md`](backlog.md) — Backlog maestro priorizado con las 81 tareas, Story Points, prioridades y estados.
+- [`docs/roadmap/backlog.md`](backlog.md) — Backlog de las 65 tareas pendientes con Story Points, prioridades y estados.
 - **Especificaciones ejecutables por etapa (con los 18 campos obligatorios por tarea):**
-  - [`phases/phase_00_discovery.md`](phases/phase_00_discovery.md) — Etapa 0: Discovery & Architecture (`Terminado`).
-  - [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md) — Etapa 1: KronCode Foundation.
   - [`phases/phase_02_desktop.md`](phases/phase_02_desktop.md) — Etapa 2: Desktop Foundation.
   - [`phases/phase_03_inference.md`](phases/phase_03_inference.md) — Etapa 3: Universal Inference Engine.
   - [`phases/phase_04_models_hardware.md`](phases/phase_04_models_hardware.md) — Etapa 4: Model & Hardware Manager.

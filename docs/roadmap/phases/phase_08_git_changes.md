@@ -13,7 +13,7 @@
 - **Título:** Construir `GitManager` seguro sobre Git CLI (`shell=False`): estado, ramas, checkout, staging parcial, log, diff y clonación
 - **Descripción:** Implementar `apps/projects/git_manager.py` sobre el binario `git` del sistema usando exclusivamente listas `argv` con `shell=False`, `GIT_TERMINAL_PROMPT=0` (evita cuelgues esperando input oculto) y parsers deterministas (`git status --porcelain=v2 -b -z`, `git branch`, `git switch` / `checkout -b`, `git log`, `git diff`, `git add`, `git restore --staged`, `git commit`, `git clone` con validación de URL y directorio destino).
 - **Objetivo:** Disponer de un motor Git robusto, libre de fugas de descriptores en Windows (`GitPython`) y 100 % inmune a inyección de comandos.
-- **Justificación técnica:** Usar `--porcelain=v2 -z` maneja correctamente rutas con espacios, caracteres Unicode y renombrados en cualquier sistema operativo (`technology_evaluation.md` Sección 3.3).
+- **Justificación técnica:** Usar `--porcelain=v2 -z` maneja correctamente rutas con espacios, caracteres Unicode y renombrados en cualquier sistema operativo (`docs/product/benchmark.md` sección 6.3.3).
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-01-T01`, `KC-05-T02`.
 - **Archivos o componentes afectados:** `apps/projects/git_manager.py`, `apps/projects/git_api.py`, `apps/projects/urls.py`, `apps/projects/tests/test_git_manager.py`.

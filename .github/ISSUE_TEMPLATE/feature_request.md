@@ -1,3 +1,4 @@
+---
 name: Tarea / Funcionalidad
 about: Sugerir una nueva funcionalidad para el proyecto o detallar una tarea a realizar
 title: '[FEAT] '

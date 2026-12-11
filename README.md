@@ -6,6 +6,13 @@ KronCode evoluciona Blandskron AI hacia un entorno de desarrollo asistido por IA
 
 El [roadmap](docs/roadmap/ROADMAP.md) indica la etapa actual, la siguiente tarea y los hitos del editor, el launcher y los instaladores de escritorio.
 
+## Arquitectura
+
+KronCode es un monolito modular Django. Uvicorn sirve la interfaz, los archivos estáticos y los eventos SSE en loopback, y los datos persistentes residen en SQLite. El paquete `desktop/` prepara la instalación local, arranca el servidor embebido y abre la ventana nativa.
+
+- [Arquitectura actual](docs/architecture/current_architecture.md): módulos, rutas y flujos en funcionamiento.
+- [Arquitectura objetivo](docs/architecture/target_architecture.md): diseño de escritorio, IDE, inferencia y agentes.
+
 ## Empezar
 
 Para preparar el entorno y abrir la aplicación local, sigue la [guía de desarrollo](DEVELOPMENT.md). Los datos, modelos y registros del usuario se mantienen en sus directorios locales.

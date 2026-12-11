@@ -1,7 +1,7 @@
 # Requisitos de Seguridad Verificables — KronCode
 
 > **Documento:** Controles Técnicos Obligatorios y Lista de Verificación de Seguridad por Capa
-> **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
+> **Versión:** 1.1 (estado actualizado al 2026-12-11)
 > **Fecha:** 2026-12-10
 
 ---
@@ -31,3 +31,21 @@ Todo Pull Request o entrega de agente debe satisfacer estos controles antes de s
 ### 1.4 Cadena de Suministro, Modelos e Instaladores
 - **`SEC-SUP-01` (Verificación de Integridad GGUF):** Ningún archivo descargado por el `Download Manager` puede cargarse si su digest `SHA-256` no coincide con el manifiesto esperado o si `gguf_inspector` detecta directivas de ejecución en `tokenizer.chat_template`.
 - **`SEC-SUP-02` (Builds Reproducibles, Checksums y Firmas):** Todo artefacto publicado debe incluir archivo `SHA256SUMS.txt`, SBOM en formato CycloneDX JSON, firma criptográfica de release y telemetría estrictamente desactivada por defecto (`TELEMETRY_ENABLED = False`).
+
+---
+
+## 2. Estado de Implementación (2026-12-11)
+
+| Requisito | Estado | Tareas |
+|---|---|---|
+| `SEC-NET-01`, `SEC-NET-02` | Implementado | `KC-01-T05`, `KC-02-T02` |
+| `SEC-AUTH-01` | Implementado | `KC-01-T05` |
+| `SEC-AUTH-02` | Implementado | `KC-02-T02` |
+| `SEC-WEB-01`, `SEC-WEB-02` | Implementado | `KC-01-T03`, `KC-01-T05` |
+| `SEC-WEB-03` | Implementado | `KC-02-T04` |
+| `SEC-FS-01` | Implementado | `KC-01-T01` |
+| `SEC-PROC-01` | Implementado | `KC-01-T01`, `KC-01-T08` |
+| `SEC-SEC-01` | Parcial: la clave de Django usa el llavero; las API keys llegan con la Etapa 3 | `KC-02-T01` |
+| `SEC-SUP-01` | Pendiente | Etapa 4 |
+| `SEC-SUP-02` | Parcial: el bundle se verifica sin secretos ni datos; faltan checksums publicados y firma | `KC-02-T05`, Etapa 12 |
+

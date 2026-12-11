@@ -1,8 +1,8 @@
 # Arquitectura actual de KronCode
 
-> **Documento:** Arquitectura operativa de KronCode durante la etapa Foundation
-> **Última actualización:** 2026-12-11 (`KC-01-T05`)
-> **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**, diferenciándolo explícitamente de las intenciones no conectadas de `ARCHITECTURE.md` inicial.
+> **Documento:** Arquitectura operativa de KronCode
+> **Última actualización:** 2026-12-11 (`KC-02-T05`)
+> **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**. El diseño futuro está en la [arquitectura objetivo](target_architecture.md).
 
 ---
 
@@ -14,8 +14,13 @@ Las pantallas de aplicación, autenticación y error comparten el isotipo, el fa
 
 ```mermaid
 flowchart TD
-    subgraph Browser["Navegador Web (Usuario Local)"]
+    subgraph Browser["Navegador web o ventana pywebview"]
         UI["Django Templates + Vanilla JS\n(theme.js, app.js, chat.js)"]
+    end
+
+    subgraph Desktop["Paquete desktop/ (kroncode_app.py)"]
+        Shell["DesktopShell\n(ventana, js_api, recuperación)"]
+        Server["desktop_server\n(bootstrap, Uvicorn embebido, ProcessSupervisor)"]
     end
 
     subgraph DjangoProc["Proceso Django ASGI (Uvicorn en loopback)"]
@@ -29,10 +34,12 @@ flowchart TD
         Static["STATIC_ROOT\n(archivos locales de collectstatic)"]
     end
 
+    subgraph Workers["Procesos supervisados"]
+        Runtime["apps.runtime\n(worker de InferenceJob vía run_local_web)"]
+    end
+
     subgraph DeadSurface["Superficie Declarada pero Desconectada"]
         ModReg["apps.models_registry\n(LocalModel sin rutas/vistas)"]
-        Runtime["apps.runtime\n(InferenceJob + run_ai_worker --backend mock)"]
-        SkillsDir["skills/*.md\n(Nunca leídas en runtime)"]
     end
 
     subgraph Storage["Sistema de Archivos Local"]
@@ -41,6 +48,9 @@ flowchart TD
         WS[("Carpeta Workspace del Usuario")]
     end
 
+    Shell -->|"Carga la sesión y el puente js_api"| UI
+    Shell --> Server
+    Server -->|"Sirve la aplicación ASGI"| URLs
     UI -->|"Carga recursos locales"| Static
     UI -->|"HTTP POST / GET / SSE"| URLs
     URLs --> ViewsChat
@@ -60,7 +70,7 @@ flowchart TD
     ViewsAgent --> SQLite
     ViewsProj --> SQLite
     AuditUI --> SQLite
-    Runtime -.->|"Polling cada 2s sobre tabla vacía"| SQLite
+    Runtime -.->|"Polling de InferenceJob"| SQLite
 ```
 
 ---
@@ -115,6 +125,12 @@ El orquestador y la vista de aprobación llaman a `ToolRegistry.execute_tool()` 
 ### 3.5 Seguridad web local
 
 El punto de entrada ASGI valida host, puerto y origen antes de servir archivos estáticos o delegar a Django. Los formularios y las solicitudes mutantes requieren su origen local y un token CSRF válido. Si el usuario omite la clave de firma de Django, la aplicación crea y reutiliza una clave privada en su directorio de configuración.
+
+### 3.6 Aplicación de escritorio
+
+`python kroncode_app.py` abre la ventana `pywebview`. Un hilo de arranque ejecuta `desktop_server()`. Esa función toma el bloqueo de instancia única, resuelve la clave de Django en el llavero del sistema o en un archivo privado y respalda SQLite antes de migrar. Después inicia Uvicorn sobre un puerto loopback reservado y autentica la ventana con un código de un solo uso. El puente `js_api` sólo ofrece diálogos de carpeta y de modelo GGUF y abre carpetas de KronCode por nombre. Si el arranque falla, la ventana muestra la pantalla de recuperación con el registro redactado y los respaldos de la base. Al cerrar, se detienen Uvicorn y el `ProcessSupervisor`, que en Windows usa Job Objects y en POSIX grupos de procesos con guardián. El [diseño de escritorio](desktop_architecture.md) detalla cada paso.
+
+`packaging/build_bundle.py` compila el bundle `PyInstaller --onedir`. En el bundle, las plantillas y los estáticos precompilados se leen de `sys._MEIPASS` y los datos siguen en los directorios del usuario.
 
 ---
 

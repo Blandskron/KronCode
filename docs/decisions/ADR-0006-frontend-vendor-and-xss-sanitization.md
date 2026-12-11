@@ -4,7 +4,7 @@
 Aceptado (Etapa 0 — Evolución a KronCode, 2026-12-10)
 
 ## Contexto
-Durante la auditoría del repositorio (`SPRINTS.md` Sprint 17.3/17.4 y `docs/discovery/repository_audit.md`) se detectaron dos defectos críticos en la capa de presentación:
+Durante la auditoría del repositorio (`SPRINTS.md` Sprint 17.3/17.4 y la auditoría de la Etapa 0, conservada en el historial de Git) se detectaron dos defectos críticos en la capa de presentación:
 1. **Vulnerabilidad XSS:** `static/js/chat.js` transforma el texto generado por el modelo con `marked.parse()` y lo inyecta directamente en `innerHTML` sin sanitización. Un modelo local o remoto (por alucinación o *indirect prompt injection* al leer código de terceros) puede emitir etiquetas `<img onerror=...>` o `<svg onload=...>` y ejecutar JavaScript arbitrario en la sesión autenticada del usuario.
 2. **Ruptura de la promesa Offline-First:** `templates/chat/room.html` carga `marked.min.js` y `highlight.min.js` desde CDNs externos (`jsdelivr` y `cdnjs`). Además, la evolución hacia el IDE KronCode requiere incorporar `Monaco Editor` y `xterm.js` funcionando al 100 % sin conexión a Internet y sin obligar al usuario a instalar Node.js.
 

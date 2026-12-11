@@ -20,7 +20,7 @@
 - **Cambios requeridos:** Parser seguro de frontmatter (`yaml.safe_load` o parser minimalista sin ejecución de objetos arbitrarios), resolución de precedencia jerárquica por cercanía de directorio y conexión con `ContextEngine.assembler` y `AgentOrchestrator`.
 - **Riesgos:** Archivos `AGENTS.md` enormes o duplicados con `CLAUDE.md` (deduplicar por hash de contenido e imponer presupuesto máximo de tokens para instrucciones externas con aviso en el *Context Inspector*).
 - **Consideraciones de seguridad:** Prohibido usar `yaml.load` inseguro; las skills son siempre texto declarativo, jamás código Python auto-ejecutado al abrir una carpeta.
-- **Criterios de aceptación:** Resuelve en el orden exacto de precedencia (`Sistema Nivel 0 > Usuario Sesión > Global > Subdirectorio > Raíz > Skill`), descubre las skills actuales del repo (`.agents/skills/` y `skills/code_reviewer.md`) y las refleja en el *Context Inspector*.
+- **Criterios de aceptación:** Resuelve en el orden exacto de precedencia (`Sistema Nivel 0 > Usuario Sesión > Global > Subdirectorio > Raíz > Skill`), descubre las skills actuales del repo (`.agents/skills/`) y las refleja en el *Context Inspector*.
 - **Pruebas requeridas:** Tests con árbol multi-directorio conteniendo `AGENTS.md` raíz, `AGENTS.md` en `apps/payments/`, `CLAUDE.md` y `SKILL.md` verificando orden, deduplicación y presupuesto de tokens.
 - **Evidencias esperadas:** `pytest apps/skills_mcp/tests/test_resolver.py` en verde.
 - **Definition of Done:** Cumple `RF-EXT-01`, `ADR-0011` y `DoD-01` a `DoD-10`.

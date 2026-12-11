@@ -3,11 +3,10 @@
 Este documento es el **Punto de Entrada Universal** para cualquier Agente Autónomo (LLM) que vaya a inspeccionar, desarrollar o modificar el código base en su evolución desde **Blandskron AI** hacia **KronCode** (*Your Code. Your Models. Your Agents.*).
 
 ## 1. Misión del Producto y Estado de Evolución
-KronCode evoluciona Blandskron AI hacia un entorno de desarrollo agéntico, *local-first* y multiplataforma. El núcleo operativo es un monolito modular **Python + Django + SQLite** servido por Uvicorn. El roadmap contempla el empaquetado de escritorio con `pywebview` y `PyInstaller`.
+KronCode evoluciona Blandskron AI hacia un entorno de desarrollo agéntico, *local-first* y multiplataforma. El núcleo operativo es un monolito modular **Python + Django + SQLite** servido por Uvicorn. El paquete `desktop/` abre la aplicación en una ventana `pywebview` y `packaging/` la congela con `PyInstaller --onedir`.
 
-- **Fuente Única de Verdad del Plan Maestro:** [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md) y [`docs/index.md`](docs/index.md).
-- **Última etapa completada:** `Etapa 1 — KronCode Foundation` (2026-12-11).
-- **Siguiente Tarea Ejecutable:** **`KC-02-T05`** en [`docs/roadmap/phases/phase_02_desktop.md`](docs/roadmap/phases/phase_02_desktop.md) (ver también pistas paralelas en [`docs/roadmap/dependency_graph.md`](docs/roadmap/dependency_graph.md)).
+- **Fuente Única de Verdad del Plan Maestro:** [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md). Su cabecera indica la etapa actual y la **siguiente tarea ejecutable**; no la copies en otros documentos.
+- **Trabajo pendiente:** [`docs/roadmap/backlog.md`](docs/roadmap/backlog.md) sólo lista tareas sin terminar. Las pistas paralelas están en [`docs/roadmap/dependency_graph.md`](docs/roadmap/dependency_graph.md).
 
 ## 2. Mapa de Dominios Real (Arquitectura Actual → Objetivo)
 El proyecto es un **Monolito Modular Django**. El código de dominio reside en `apps/` y `desktop/` coordina el ciclo de vida del Desktop Launcher:
@@ -20,13 +19,14 @@ El proyecto es un **Monolito Modular Django**. El código de dominio reside en `
 - `apps/inference`: Contratos Pydantic y adaptadores de inferencia (evoluciona al `Universal Inference Gateway` BYOM/BYOK/BYOE).
 - `apps/models_registry`: Modelo `LocalModel` (actualmente desconectado; evoluciona en Etapa 3/4 al `KronCode Model Manager` y `Provider Registry`).
 - `apps/runtime`: `ProcessSupervisor`, worker local supervisado y cola `InferenceJob`. Los adaptadores de inferencia persistente, terminal y descargas se incorporarán en tareas posteriores.
+- `desktop/` y `kroncode_app.py`: launcher, servidor Uvicorn embebido, ventana `pywebview` y pantalla de recuperación. `packaging/` contiene el bundle `PyInstaller`.
 - `apps/audit`: Censura de secretos (`redact_secrets`) y eventos de auditoría (`AuditEvent`, evoluciona al `Audit Engine & Privacy Inspector`).
 - *(Planificada Etapa 9)* `apps/skills_mcp`: Gestión jerárquica de `AGENTS.md`/`SKILL.md` y cliente/servidor **MCP**.
 
 ## 3. Reglas Obligatorias para Agentes
 1. **AI-first y Human-friendly:** Cualquier cambio en la arquitectura, herramientas o modelos DEBE quedar reflejado en la documentación y en el catálogo (`docs/generated/asset-catalog.json`).
 2. **Dependencias y Monolito:** NO instales dependencias externas sin documentar y aprobar un ADR en `docs/decisions/`. NO introduzcas microservicios, Docker ni Redis obligatorios; respeta `ADR-0001` y `ADR-0007`.
-3. **No Hallucinations & Honestidad:** Antes de asumir cómo funciona un módulo, verifica [`docs/discovery/repository_audit.md`](docs/discovery/repository_audit.md), [`docs/architecture/current_architecture.md`](docs/architecture/current_architecture.md) y [`docs/architecture/target_architecture.md`](docs/architecture/target_architecture.md). Nunca declares implementada una funcionalidad que solo está planificada.
+3. **No Hallucinations & Honestidad:** Antes de asumir cómo funciona un módulo, verifica el código y [`docs/architecture/current_architecture.md`](docs/architecture/current_architecture.md) y [`docs/architecture/target_architecture.md`](docs/architecture/target_architecture.md). Nunca declares implementada una funcionalidad que solo está planificada.
 4. **Seguridad Estricta (`ADR-0006`, `ADR-0010`):** Prohibido usar `subprocess` con `shell=True`, prohibido inyectar HTML sin `DOMPurify`, obligatorio validar rutas con resolución canónica anti-symlinks y nunca almacenar API keys en texto plano fuera de `keyring`.
 5. **Verificabilidad y Flujo BLANDSKRON:** Usa el flujo **`Por hacer → En progreso → Presentar → Terminado`**. Ninguna tarea pasa a `Terminado` sin pruebas automatizadas pasando (`docs/quality/quality_gates.md`) y evidencias reproducibles.
 

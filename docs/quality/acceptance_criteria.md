@@ -1,8 +1,8 @@
 # Criterios Globales de Aceptación y Definition of Done — KronCode
 
 > **Documento:** Estándar de Aceptación para Desarrolladores Humanos y Agentes Autónomos
-> **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
-> **Fecha:** 2026-12-10
+> **Versión:** 1.1
+> **Fecha:** 2026-12-11
 > **Flujo Oficial BLANDSKRON:** `Por hacer → En progreso → Presentar → Terminado`
 
 ---

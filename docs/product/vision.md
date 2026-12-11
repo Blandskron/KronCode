@@ -44,7 +44,21 @@ El diseño de KronCode prioriza que el usuario controle la ejecución, los model
 1. **Desarrollador Privacidad-Estrica / Corporativo (*Air-Gapped & NDA Dev*):** Trabaja sobre propiedad intelectual crítica donde enviar código a terceros infringe contratos o normativas. Requiere un entorno instalable offline con modelos GGUF locales auditables.
 2. **Ingeniero Full-Stack Políglota (*Pragmatic Builder*):** Alterna modelos locales rápidos para autocompletado/exploración con modelos remotos de frontera (vía BYOK) para refactorizaciones arquitectónicas complejas, manteniendo control exacto del contexto enviado y del gasto en dólares/tokens.
 3. **Creador del Ecosistema Python / AI Engineer:** Prefiere extender, auditar y personalizar su propio entorno agéntico en Python y Django antes que mantener forks complejos de VS Code/Electron en TypeScript.
-4. **Agente Autónomo Colaborador (*System Persona*):** Consume la estructura documental, el grafo de símbolos y las herramientas tipadas de KronCode para ejecutar ciclos completos (`COMPRENDER → EXPLORAR → PLANIFICAR → EJECUTAR → VALIDAR → CORREGIR → PRESENTAR`) con trazabilidad total.
+4. **Entusiasta de Modelos Abiertos:** Prueba con frecuencia modelos GGUF descargados de Hugging Face. Necesita cargarlos, conversar con ellos y usarlos como agentes sin configurar herramientas por terminal ni depender de LM Studio u Ollama.
+5. **Agente Autónomo Colaborador (*System Persona*):** Consume la estructura documental, el grafo de símbolos y las herramientas tipadas de KronCode para ejecutar ciclos completos (`COMPRENDER → EXPLORAR → PLANIFICAR → EJECUTAR → VALIDAR → CORREGIR → PRESENTAR`) con trazabilidad total.
+
+### Casos de uso principales
+
+**Chat**
+- **CU-Chat-01 — Conversación general:** El usuario resuelve dudas de programación o tareas de texto con un modelo local y respuesta en streaming.
+- **CU-Chat-02 — Consulta de documentos adjuntos:** El usuario adjunta un PDF, texto o código y pregunta sobre él. La respuesta se limita a la información del documento.
+- **CU-Chat-03 — Gestión de historial:** El usuario mantiene varios hilos y puede buscarlos, archivarlos o eliminarlos.
+
+**Agente de código**
+- **CU-Code-01 — Análisis de repositorio:** El usuario registra una carpeta local. El agente indexa los archivos respetando `.gitignore` y responde preguntas sobre la arquitectura del proyecto.
+- **CU-Code-02 — Funcionalidad asistida:** El agente investiga, propone un plan y un diff, y espera la aprobación antes de aplicar los cambios.
+- **CU-Code-03 — Pruebas y autocorrección:** Tras aplicar cambios, el agente ejecuta las pruebas. Si fallan, lee el error, propone un parche y repite hasta un límite de iteraciones.
+- **CU-Code-04 — Auditoría y reversión:** El usuario revisa qué comandos ejecutó el agente y qué archivos modificó, y puede deshacer una iteración completa.
 
 ---
 
@@ -74,4 +88,4 @@ Para proteger la estabilidad, ligereza y mantenibilidad del producto:
 
 ## 7. Referencias de producto
 
-Los [requisitos](product_requirements.md) desarrollan los objetivos funcionales y de calidad. Los [casos de uso fundacionales](casos_de_uso_y_personas.md) conservan el contexto de Blandskron AI, y el [glosario](glosario.md) recoge la terminología. Los riesgos de ingeniería se siguen en el [roadmap](../roadmap/ROADMAP.md#4-matriz-integral-de-riesgos-de-ingeniería-y-mitigaciones) y en el [modelo de amenazas](../security/threat_model.md).
+Los [requisitos](product_requirements.md) desarrollan los objetivos funcionales y de calidad. Los casos de uso principales están en la sección 4 y el [glosario](glosario.md) recoge la terminología. Los riesgos de ingeniería se siguen en el [roadmap](../roadmap/ROADMAP.md#4-matriz-integral-de-riesgos-de-ingeniería-y-mitigaciones) y en el [modelo de amenazas](../security/threat_model.md).

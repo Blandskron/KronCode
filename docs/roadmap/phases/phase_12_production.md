@@ -77,7 +77,7 @@
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-12-T02`.
 - **Archivos o componentes afectados:** `packaging/signing/`, `packaging/macos/entitlements.plist`, `packaging/generate_sbom_and_licenses.py`, `LICENSE`, `.github/workflows/release.yml`.
-- **Cambios requeridos:** Definir licencia oficial abierta del repositorio raíz (`LICENSE`, actualmente pendiente según `GOVERNANCE.md:13`), generador auditable de licencias de terceros, firma de manifiesto de release.
+- **Cambios requeridos:** Definir licencia oficial abierta del repositorio raíz (`LICENSE`, actualmente pendiente según la sección de licencia de `CONTRIBUTING.md`), generador auditable de licencias de terceros, firma de manifiesto de release.
 - **Riesgos:** Cuando un fork comunitario ejecuta GitHub Actions sin los secretos de certificados Apple/Windows configurados, el workflow debe completar el build produciendo artefactos sin firma propietaria + `SHA256SUMS.txt`, marcando explícitamente `signed: false` sin romper la capacidad de compilar desde forks open source.
 - **Consideraciones de seguridad:** Certificados y llaves de firma almacenados exclusivamente en GitHub Encrypted Secrets de entorno protegido `release` con aprobación manual.
 - **Criterios de aceptación:** Cada build de release produce `sbom.cyclonedx.json` válido, `THIRD_PARTY_LICENSES.txt` completo dentro del bundle, `SHA256SUMS.txt` firmado y pasos de firma/notarización operativos.
@@ -116,12 +116,12 @@
 #### `KC-12-T06` — Empaquetado opcional CLI `pyproject.toml`, asistente *First-Run Onboarding* y documentación final de usuario y arquitectura `v1.0.0`
 - **Identificador único:** `KC-12-T06`
 - **Título:** Empaquetado opcional CLI `pyproject.toml`, asistente *First-Run Onboarding* y documentación final de usuario y arquitectura `v1.0.0`
-- **Descripción:** Añadir `pyproject.toml` limpio para permitir instalación opcional como paquete Python (`pipx install kroncode` → comando `kroncode` / `kroncode /ruta/proyecto`); implementar el asistente de bienvenida de primer arranque (*First-Run Onboarding* en 3 pasos: 1. Resumen real de tu Hardware detectado; 2. Elige cómo empezar: *Importar GGUF local*, *Descargar GGUF recomendado*, *Conectar Ollama/LM Studio* o *Configurar API Key*; 3. Abrir tu primer Workspace con preferencia de privacidad); y sincronizar toda la documentación pública (`README.md`, `ARCHITECTURE.md`, `SECURITY.md`, `DEVELOPMENT.md`, guías de usuario y matriz real de compatibilidad).
+- **Descripción:** Añadir `pyproject.toml` limpio para permitir instalación opcional como paquete Python (`pipx install kroncode` → comando `kroncode` / `kroncode /ruta/proyecto`); implementar el asistente de bienvenida de primer arranque (*First-Run Onboarding* en 3 pasos: 1. Resumen real de tu Hardware detectado; 2. Elige cómo empezar: *Importar GGUF local*, *Descargar GGUF recomendado*, *Conectar Ollama/LM Studio* o *Configurar API Key*; 3. Abrir tu primer Workspace con preferencia de privacidad); y sincronizar toda la documentación pública (`README.md`, `SECURITY.md`, `DEVELOPMENT.md`, guías de usuario y matriz real de compatibilidad).
 - **Objetivo:** Garantizar una experiencia de primer uso impecable tanto para usuarios de instalador gráfico como para desarrolladores Python.
 - **Justificación técnica:** Como los instaladores no incluyen modelos GGUF pesados de forma obligatoria, el *First-Run Onboarding* guía al usuario en menos de 60 segundos hacia un motor operativo sin confusión.
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-12-T01`, `KC-12-T03`, `KC-12-T05`.
-- **Archivos o componentes afectados:** `pyproject.toml`, `templates/onboarding/welcome.html`, `apps/accounts/views.py`, `README.md`, `ARCHITECTURE.md`, `SECURITY.md`, `DEVELOPMENT.md`, `docs/distribution/compatibility_matrix.md`.
+- **Archivos o componentes afectados:** `pyproject.toml`, `templates/onboarding/welcome.html`, `apps/accounts/views.py`, `README.md`, `SECURITY.md`, `DEVELOPMENT.md`, `docs/distribution/compatibility_matrix.md`.
 - **Cambios requeridos:** Entry point `[project.scripts] kroncode = "desktop.launcher:main"`, flujo de bienvenida omitible y funcional 100 % offline, actualización veraz de todos los documentos raíz.
 - **Riesgos:** Ninguno si `pyproject.toml` lee la misma lista de dependencias verificada del proyecto.
 - **Consideraciones de seguridad:** El onboarding deja la telemetría en `OFF` y explica de forma transparente la diferencia entre ejecución `LOCAL` y `REMOTA`.
