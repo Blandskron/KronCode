@@ -2,7 +2,7 @@
 
 > **Estado de la Etapa:** `Terminado` (`31 SP` · 8 tareas · Hito objetivo: `v0.2.0-proto`)
 > **Objetivo de la Etapa:** Cerrar todas las vulnerabilidades críticas heredadas (`shell=True`, escape por symlinks, XSS, CDN online, `admin/admin`), actualizar la base tecnológica a **Django 5.2 LTS + Uvicorn ASGI + SQLite WAL + `platformdirs`**, realizar el rebranding integral a **KronCode** y dejar automatizado el catálogo de activos.
-> **Siguiente tarea ejecutable:** **`KC-02-T01`** en [Desktop Foundation](phase_02_desktop.md).
+> **Etapa siguiente:** [Desktop Foundation](phase_02_desktop.md).
 
 ---
 

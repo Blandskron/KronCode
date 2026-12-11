@@ -35,6 +35,12 @@ La Etapa 1 implementa la ubicación de la base, los modelos y los logs del worke
 
 ## 3. Responsabilidades y Secuencia del `Desktop Launcher` (`desktop/launcher.py`)
 
+`KC-02-T01` implementa la preparación de escritorio mediante `python -m desktop`. El bloqueo del sistema operativo permanece activo durante la preparación y se libera al salir. El PID se usa para el diagnóstico. `desktop.toml` registra el origen de la clave y la última versión migrada. El archivo de respaldo SQLite se verifica antes de migrar y se conserva si la migración falla.
+
+El launcher elige el llavero nativo y distingue las instalaciones por su directorio de configuración. Usa la clave privada anterior al adoptar el llavero. Cuando recurre al archivo local, verifica los permisos en POSIX y aplica y comprueba la ACL de usuario en Windows. Si una instalación se inició con `DJANGO_SECRET_KEY` explícita, la configuración requiere ese valor en los siguientes arranques.
+
+La siguiente secuencia describe el diseño final del launcher.
+
 ```mermaid
 stateDiagram-v2
     [*] --> SingleInstanceCheck: Doble clic en KronCode
@@ -58,9 +64,9 @@ stateDiagram-v2
 1. **Control de instancia única (*Single-Instance Lock*):** Archivo `launcher.lock` en `user_config_dir` con PID y puerto activo. Si KronCode ya está abierto, envía señal local para enfocar la ventana existente o abrir una nueva ventana sobre el mismo backend seguro en lugar de corromper SQLite o duplicar procesos.
 2. **Resolución de rutas congeladas (`PyInstaller`):** Detecta `getattr(sys, 'frozen', False)` y resuelve `BUNDLE_DIR = Path(sys._MEIPASS)` para plantillas y `STATIC_ROOT` pre-compilados, manteniendo `DATA_DIR` en `platformdirs`.
 3. **Creación de directorios de aplicación:** Inicializa `data`, `config`, `cache`, `logs`, `models` y `runtimes` con permisos restrictivos del usuario (`0o700` en POSIX).
-4. **Generación de `SECRET_KEY` única por instalación:** En el primer arranque genera `secrets.token_urlsafe(64)` y la almacena en el llavero del SO (`keyring.set_password("KronCode", "django_secret_key", ...)`) con respaldo en archivo con permisos `0o600` / ACL de usuario en `user_config_dir` para entornos Linux sin demonio SecretService activo. Jamás se usa una clave hardcodeada en el binario.
+4. **Generación de `SECRET_KEY` única por instalación:** En el primer arranque sin clave existente genera `secrets.token_urlsafe(64)` y la almacena en el servicio `KronCode` del llavero del SO, con un identificador derivado de la configuración local. Si el llavero es inaccesible en una instalación nueva, usa un archivo privado en `user_config_dir`.
 5. **Token efímero de sesión Desktop (`KRONCODE_DESKTOP_TOKEN`):** Genera un token aleatorio de 256 bits en memoria en cada arranque. Solo `pywebview` recibe la URL de bootstrap `http://127.0.0.1:<port>/accounts/desktop-handshake/?token=<one_time_nonce>`, intercambiándolo una única vez por una cookie `HttpOnly; SameSite=Strict` de sesión Django. Esto impide que otro proceso o navegador local no autorizado en una máquina multiusuario acceda sin autenticarse.
-6. **Inicialización y migración segura de SQLite:** Si detecta cambio de versión de la aplicación (`app_version` > versión registrada en `desktop.toml`), realiza una copia instantánea `kroncode.sqlite3.bak-<version>` antes de ejecutar `call_command('migrate', interactive=False)`.
+6. **Inicialización y migración segura de SQLite:** Si la versión difiere de la registrada en `desktop.toml` y ya existe la base, publica `kroncode.sqlite3.bak-<version>` antes de ejecutar `call_command('migrate', interactive=False)`. La versión registrada se actualiza después de migrar.
 7. **Selección dinámica de puerto disponible:** Abre un socket TCP en `('127.0.0.1', 0)` con `SO_EXCLUSIVEADDRUSE` (Windows) / `SO_REUSEADDR` desactivado durante el sondeo para obtener un puerto libre garantizado del kernel y pasarlo a `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS = [f"http://127.0.0.1:{port}"]`.
 8. **Arranque del servidor ASGI local (`Uvicorn`):** Inicia `uvicorn.Server` en un hilo dedicado del launcher escuchando **exclusivamente en `127.0.0.1`** (jamás `0.0.0.0`), con `ws="wsproto"` para máxima estabilidad de empaquetado.
 9. **Inicialización del `Runtime Manager` y procesos de inferencia:** Levanta el supervisor de workers en segundo plano; la carga efectiva del modelo GGUF en `llama-server` es **diferida (*lazy/background*)** tras pintar la ventana para que el IDE arranque en < 3 segundos aunque el modelo pese 8 GB.

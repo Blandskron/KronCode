@@ -62,6 +62,14 @@ python tests/smoke/local_asgi.py
 
 La prueba de arranque usa una base temporal, un backend simulado y un puerto local efímero. Con Node y Chrome instalados, puedes incluir las comprobaciones de interfaz con `python tests/smoke/local_asgi.py --chrome "<ruta de Chrome>"`.
 
+## Preparación de escritorio
+
+Ejecuta `python -m desktop` para preparar y migrar una instalación Desktop. El comando termina tras preparar la base de datos. Devuelve código 2 si otro launcher ya tiene el bloqueo. Para abrir la aplicación web local durante el desarrollo, ejecuta `start.ps1` o `start.sh`.
+
+El launcher guarda la última versión inicializada en `desktop.toml`. Ante un cambio de versión, SQLite crea `kroncode.sqlite3.bak-<versión>` antes de migrar. Usa `bak-pre-desktop` para la primera adopción de una base existente. Si falla la migración, el archivo de respaldo se conserva para recuperación. Los logs rotativos quedan en `launcher.log` dentro del directorio local de logs.
+
+Ejecuta `python manage.py test tests.desktop` para probar el arranque en directorios temporales. En Windows, la prueba del archivo privado comprueba la ACL del usuario que ejecuta la suite.
+
 ## Catálogo de activos
 
 Regenera el catálogo cuando cambien los activos del repositorio. Usa `--check` en una comprobación de CI para detectar diferencias sin reescribir el archivo.

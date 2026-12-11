@@ -17,3 +17,7 @@ Asimismo, actualmente `requirements.txt` incluye `channels` y `daphne` sin estar
 ## Consecuencias
 - **Positivas:** Instalación limpia de doble clic sin Python previo; instalador ~150 MB más ligero que Electron al usar el WebView nativo del SO; conservación íntegra del monolito Django y de los datos/modelos del usuario durante actualizaciones.
 - **Negativas:** Requiere mantener una matriz de compilación CI por sistema operativo (GitHub Actions en Windows, Linux y macOS) y gestionar particularidades de WebKitGTK en Linux y firma/notarización en macOS.
+
+## Dependencia de KC-02-T01
+
+El arranque de escritorio incorpora `keyring>=25.7,<26`, aprobado para acceder a Windows Credential Locker, macOS Keychain y Secret Service. La selección explícita de estas implementaciones mantiene el almacenamiento de la clave en el servicio nativo. Si el servicio no está disponible, el launcher puede reutilizar o crear un archivo privado. La pérdida de acceso al único ejemplar de una clave registrada detiene el arranque. [Implementaciones nativas de keyring](https://keyring.readthedocs.io/en/stable/)

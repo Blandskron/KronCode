@@ -35,7 +35,15 @@ def configure_sqlite(sender, connection, **kwargs):
         cursor.execute(f"PRAGMA synchronous={synchronous}")
 
 
-def copy_legacy_database(source: Path, target: Path) -> bool:
+def verify_sqlite_backup(path: Path) -> None:
+    if path.is_symlink() or not path.is_file():
+        raise sqlite3.DatabaseError("El respaldo SQLite no es un archivo regular.")
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+        if connection.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+            raise sqlite3.DatabaseError("La comprobación de integridad del respaldo SQLite falló.")
+
+
+def copy_legacy_database(source: Path, target: Path, *, verify: bool = False) -> bool:
     """Publish a complete SQLite backup without replacing an existing destination."""
     if target.exists() or not source.is_file():
         return False
@@ -45,6 +53,8 @@ def copy_legacy_database(source: Path, target: Path) -> bool:
         with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as original:
             with closing(sqlite3.connect(backup)) as destination:
                 original.backup(destination)
+        if verify:
+            verify_sqlite_backup(backup)
         return publish_new_file(backup, target)
     finally:
         backup.unlink(missing_ok=True)

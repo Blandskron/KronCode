@@ -43,7 +43,7 @@
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-02-T01` | Bootstrap `Desktop Launcher`: single-instance lock, `SECRET_KEY` en `keyring` y migración con backup | P0 | L | 5 | `KC-01-T04`, `KC-01-T05` | Etapa 3, Etapa 5 | Por hacer |
+| `KC-02-T01` | Bootstrap `Desktop Launcher`: single-instance lock, `SECRET_KEY` en `keyring` y migración con backup | P0 | L | 5 | `KC-01-T04`, `KC-01-T05` | Etapa 3, Etapa 5 | Terminado |
 | `KC-02-T02` | Servidor `Uvicorn` embebido en puerto loopback dinámico y handshake de sesión Desktop | P0 | L | 5 | `KC-02-T01` | Etapa 3, Etapa 5 | Por hacer |
 | `KC-02-T03` | Supervisor de procesos multiplataforma sin huérfanos (Windows Job Objects y POSIX PGID) | P0 | L | 5 | `KC-02-T01` | `KC-02-T02` | Por hacer |
 | `KC-02-T04` | Ventana nativa `pywebview`, pantalla de recuperación de arranque y `js_api` mínima segura | P0 | L | 5 | `KC-02-T02`, `KC-02-T03` | Etapa 3 | Por hacer |
@@ -207,5 +207,5 @@
 
 - **Total de Etapas:** 14 (`Etapa 0` a `Etapa 13`)
 - **Total de Tareas Individuales:** **81 tareas** (100 % en escala Fibonacci estricta `1, 2, 3, 5, 8`; **0 tareas `XXL / 13`** sin descomponer)
-- **Total de Story Points:** **397 SP** (`47 SP` completados · `350 SP` pendientes)
+- **Total de Story Points:** **397 SP** (`52 SP` completados · `345 SP` pendientes)
 - **Distribución por prioridad:** `P0`: 52 tareas · `P1`: 20 tareas · `P2`: 7 tareas · `P3`: 2 tareas

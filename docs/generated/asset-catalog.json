@@ -483,6 +483,10 @@
         "path": "apps/projects/services.py"
       },
       {
+        "id": "DesktopState",
+        "path": "desktop/config.py"
+      },
+      {
         "id": "LlamaCppBackend",
         "path": "apps/inference/backends/llamacpp.py"
       },
@@ -503,6 +507,10 @@
         "path": "apps/projects/services.py"
       },
       {
+        "id": "bootstrap_desktop",
+        "path": "desktop/launcher.py"
+      },
+      {
         "id": "configure_sqlite",
         "path": "apps/core/db.py"
       },
@@ -513,6 +521,10 @@
       {
         "id": "guard_local_asgi",
         "path": "apps/core/middleware.py"
+      },
+      {
+        "id": "instance_lock",
+        "path": "desktop/lock.py"
       },
       {
         "id": "redact_secrets",
@@ -607,6 +619,10 @@
         "path": "tests/browser/local-security.mjs"
       },
       {
+        "effective_test_count": 9,
+        "path": "tests/desktop/test_bootstrap.py"
+      },
+      {
         "effective_test_count": 4,
         "path": "tests/security/test_static_security_gates.py"
       },
@@ -677,9 +693,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 2 — Desktop Foundation (Por hacer)",
+  "current_phase": "Etapa 2 — Desktop Foundation (En progreso)",
   "last_updated": "2026-12-11",
-  "next_executable_task": "KC-02-T01",
+  "next_executable_task": "KC-02-T02",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

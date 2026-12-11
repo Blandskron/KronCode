@@ -6,4 +6,5 @@ httpx>=0.28,<1
 pydantic>=2.7.1
 psutil>=5.9.8
 pathspec>=0.12.1
+keyring>=25.7,<26
 llama-cpp-python>=0.2.79

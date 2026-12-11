@@ -1,7 +1,8 @@
 # Etapa 2 — Desktop Foundation
 
-> **Estado de la Etapa:** `Por hacer` (`29 SP` · 7 tareas · Hito objetivo: `v0.3.0-alpha.1`)
+> **Estado de la Etapa:** `En progreso` (`29 SP` · 7 tareas · Hito objetivo: `v0.3.0-alpha.1`)
 > **Objetivo de la Etapa:** Transformar KronCode en una aplicación de escritorio nativa autónoma mediante el `Desktop Launcher`, `pywebview`, `Uvicorn` ASGI en puerto loopback dinámico, almacenamiento seguro en `keyring`, supervisión de procesos sin huérfanos y empaquetado reproducible con `PyInstaller --onedir` e instaladores iniciales.
+> **Siguiente tarea ejecutable:** **`KC-02-T02`**.
 
 ---
 
@@ -14,7 +15,7 @@
 - **Descripción:** Crear el paquete `desktop/` (`desktop/launcher.py`, `desktop/config.py`, `desktop/lock.py`) encargado de verificar instancia única (`launcher.lock`), inicializar directorios `platformdirs`, generar/recuperar `SECRET_KEY` única por instalación en `keyring` (con fallback local `0o600`), rotar logs y ejecutar `migrate --noinput` creando copia de respaldo automática de `kroncode.sqlite3` cuando detecte salto de versión.
 - **Objetivo:** Permitir inicialización cero-comandos y segura de Django fuera de entornos de desarrollo.
 - **Justificación técnica:** Cumple los primeros 5 requisitos del Desktop Launcher (`ADR-0007`).
-- **Estado inicial:** `Por hacer`
+- **Estado actual:** `Terminado`
 - **Dependencias:** `KC-01-T04`, `KC-01-T05`.
 - **Archivos o componentes afectados:** `desktop/__init__.py`, `desktop/launcher.py`, `desktop/config.py`, `desktop/lock.py`, `requirements.txt` (`keyring`), `tests/desktop/test_bootstrap.py`.
 - **Cambios requeridos:** Gestión de lockfile con verificación de PID vivo (`psutil.pid_exists`), integración `keyring`, backup atómico `sqlite3.Connection.backup()` antes de migrar.
@@ -22,7 +23,8 @@
 - **Consideraciones de seguridad:** Nunca escribir `SECRET_KEY` ni tokens en logs de diagnóstico (`launcher.log`).
 - **Criterios de aceptación:** Dos invocaciones simultáneas del launcher detectan la instancia activa sin corromper la BD; el cambio de versión genera respaldo verificable `.bak` antes de migrar.
 - **Pruebas requeridas:** Tests de bloqueo de doble instancia, generación de `SECRET_KEY`, backup pre-migración y fallo simulado de `keyring`.
-- **Evidencias esperadas:** Suite `pytest tests/desktop/test_bootstrap.py` pasando en verde.
+- **Evidencia del 2026-12-11:** Las 9 pruebas de `python manage.py test tests.desktop` pasaron en Windows y Linux. Verifican exclusión entre procesos y recuperación tras terminación, conservación de la clave, permisos privados, rotación de logs, migración real con respaldo y recuperación de fallos. En Windows se verificó además una entrada temporal del llavero nativo. En Linux sin Secret Service, `python -m desktop` creó el archivo de clave con modo `0600`.
+- **Verificación de regresiones:** La suite Django en Windows pasó 88 pruebas y omitió una por permisos de enlaces simbólicos. El smoke test ASGI con Chrome verificó el arranque web y SQLite WAL.
 - **Definition of Done:** Cumple `ADR-0007` y `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)
