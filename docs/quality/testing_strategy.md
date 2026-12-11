@@ -46,8 +46,8 @@ flowchart TB
 
 ---
 
-## 3. Saneamiento Inmediato de la Suite Actual (Etapa 1)
+## 3. Suite disponible
 
-Como primera medida de higiene en la Etapa 1:
-1. Eliminar la clase `TestRunCommand` duplicada en `apps/tools/tests.py` (líneas 7–65) y reemplazar los tests que asumen `shell=True` por tests que exijan `shell=False` y rechacen inyección de comandos.
-2. Poblar los 6 módulos actualmente vacíos (`accounts`, `core`, `inference`, `models_registry`, `runtime`, `agents`) a medida que se conecten sus componentes, prohibiendo cerrar cualquier tarea cuya app asociada mantenga un stub vacío de pruebas.
+`python manage.py test` ejecuta la suite Django. La [guía de desarrollo](../../DEVELOPMENT.md#ejecución-de-pruebas) incluye la prueba de arranque ASGI y las comprobaciones en Chrome. Las cantidades se mantienen en el [catálogo](../generated/asset-catalog.json) y los resultados por plataforma en las [evidencias de Foundation](../roadmap/phases/phase_01_foundation.md).
+
+Añade cobertura a cada componente conforme se incorpore al producto. Consulta las tareas del [backlog](../roadmap/backlog.md) para saber qué suites se añadirán en las siguientes etapas.

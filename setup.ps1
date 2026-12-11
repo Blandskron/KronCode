@@ -37,13 +37,6 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 .\venv\Scripts\python.exe manage.py collectstatic --noinput
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "Creando usuario administrador por defecto (admin/admin)..."
-$env:DJANGO_SUPERUSER_PASSWORD="admin"
-try {
-    .\venv\Scripts\python.exe manage.py createsuperuser --noinput --username admin --email admin@example.com 2>$null
-} catch {
-    # Ignore if user already exists
-}
-
 Write-Host "Instalación completada exitosamente." -ForegroundColor Green
+Write-Host "Para agregar un administrador, ejecuta .\venv\Scripts\python.exe manage.py createsuperuser"
 Write-Host "Para iniciar el servidor, ejecuta: .\start.ps1"

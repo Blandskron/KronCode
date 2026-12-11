@@ -3,6 +3,7 @@
 > **Documento:** Diagnóstico Técnico 100 % Verificado contra Código Fuente
 > **Fecha de auditoría:** 2026-12-10
 > **Commit auditado:** `c3018d1` (rama `main`, post-Ciclo 12 y Sprint 14.0)
+> **Alcance temporal:** Los hallazgos describen ese commit. Consulta la [arquitectura actual](../architecture/current_architecture.md) y las [tareas cerradas de Foundation](../roadmap/phases/phase_01_foundation.md) para ver las remediaciones.
 > **Metodología:** Inspección directa de la totalidad de archivos Python, configuraciones, migraciones, pruebas, plantillas HTML, hojas CSS, scripts JavaScript, scripts PowerShell/Bash, skills y ADRs. Ninguna funcionalidad se dio por implementada por el solo hecho de figurar en `README.md`, `ARCHITECTURE.md` o `roadmap.md`.
 
 ---

@@ -3,6 +3,7 @@
 > **Documento:** Matriz Verificable de Sistemas Operativos, Arquitecturas, Aceleradores de Inferencia y Niveles de Soporte
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
 > **Fecha:** 2026-12-10
+> **Alcance:** Matriz objetivo de distribución. Las plataformas verificadas se documentan con evidencia en los archivos de fase del [roadmap](../roadmap/ROADMAP.md).
 > **Declaración de Transparencia:** Conforme a las reglas de ingeniería de KronCode, **ninguna combinación se declara "Validada en Producción" antes de ejecutar su prueba real en el pipeline o hardware físico**. Esta matriz define el nivel de soporte arquitectónico diseñado y la etapa exacta en que cada combinación pasa por validación obligatoria.
 
 ---

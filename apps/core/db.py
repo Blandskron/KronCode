@@ -1,4 +1,3 @@
-import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -6,6 +5,8 @@ from tempfile import NamedTemporaryFile
 
 from django.db.backends.signals import connection_created
 from django.dispatch import receiver
+
+from .paths import publish_new_file
 
 
 def persistent_journal_mode() -> str:
@@ -44,14 +45,6 @@ def copy_legacy_database(source: Path, target: Path) -> bool:
         with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as original:
             with closing(sqlite3.connect(backup)) as destination:
                 original.backup(destination)
-        try:
-            if os.name == "nt":
-                # Windows rename refuses an existing destination.
-                backup.rename(target)
-            else:
-                target.hardlink_to(backup)
-        except FileExistsError:
-            return False
-        return True
+        return publish_new_file(backup, target)
     finally:
         backup.unlink(missing_ok=True)

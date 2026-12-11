@@ -10,8 +10,9 @@ https://docs.djangoproject.com/en/5.2/howto/deployment/asgi/
 import os
 
 from django.core.asgi import get_asgi_application
+from apps.core.middleware import guard_local_asgi
 from apps.core.static_asgi import serve_local_static
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
-application = serve_local_static(get_asgi_application())
+application = guard_local_asgi(serve_local_static(get_asgi_application()))

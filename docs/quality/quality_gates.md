@@ -3,7 +3,7 @@
 > **Documento:** Compuertas Verificables de Calidad, Protocolos de Medición y Objetivos de Rendimiento
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
 > **Fecha:** 2026-12-10
-> **Regla de Honestidad:** Este documento separa estrictamente la **Línea Base Real Auditada hoy** (medida sobre el repositorio en commit `c3018d1`) de los **Objetivos Medibles Futuros** exigidos para aprobar cada etapa y versión.
+> **Línea base:** Las mediciones históricas corresponden al commit `c3018d1`. Las evidencias de tareas implementadas se registran en los [archivos de fase](../roadmap/ROADMAP.md#5-índice-de-documentos-detallados-de-fases-del-roadmap).
 
 ---
 
@@ -25,9 +25,9 @@ Ninguna tarea puede transicionar de **Presentar → Terminado** ni ninguna rama 
 ## 2. Métricas Clave, Línea Base Actual vs Objetivos Medibles
 
 > [!NOTE]
-> Los valores de la columna **Línea Base Real (Hoy)** reflejan el estado auditado real del repositorio Blandskron AI en `c3018d1` (sin inventar benchmarks inexistentes). Los **Objetivos KronCode** constituyen metas técnicas verificables bajo el protocolo reproducible de la Sección 3.
+> La línea base corresponde a la auditoría del commit `c3018d1`. Los objetivos de KronCode se verifican según el protocolo de la sección 3.
 
-| Métrica | Línea Base Real (Hoy — Auditada) | Objetivo Medible KronCode (v1.0) | Protocolo de Medición Reproducible |
+| Métrica | Línea base auditada en Discovery | Objetivo medible de KronCode (v1.0) | Protocolo de medición reproducible |
 |---|---|---|---|
 | **1. Tiempo de arranque frío (Desktop Window Ready)** | N/A (No existe Desktop Launcher; se arranca manualmente `start.ps1`) | **< 3.5 s** (SSD NVMe estándar, sin precarga síncrona de GGUF pesado) | Cronómetro automatizado desde `Popen(KronCode)` hasta evento `window.loaded` + `/api/core/ping == 200` (mediana de 5 arranques fríos). |
 | **2. Tiempo de carga de modelo local GGUF (7B–8B Q4_K_M ~4.7 GB)** | Se recarga en **cada request HTTP** dentro de `views.py` (sin medición registrada) | **< 4.0 s** (con `mmap=True` en caché caliente SSD / VRAM) y **0 ms** en turnos subsiguientes (proceso persistente) | Medido por `ModelManager` desde inicio de `llama-server` hasta `/health == ok` en perfil de referencia. |

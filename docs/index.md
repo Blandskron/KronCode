@@ -2,7 +2,7 @@
 
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Evolución desde:** Blandskron AI v1.0.0 → **KronCode**
-> **Etapa Actual:** **Etapa 1 — KronCode Foundation (`En progreso`)** · **Siguiente tarea ejecutable:** **`KC-01-T05`** en [`docs/roadmap/phases/phase_01_foundation.md`](roadmap/phases/phase_01_foundation.md)
+> **Etapa Actual:** **Etapa 1 — KronCode Foundation (`En progreso`)** · **Siguiente tarea ejecutable:** **`KC-01-T06`** en [`docs/roadmap/phases/phase_01_foundation.md`](roadmap/phases/phase_01_foundation.md)
 > **Última actualización:** 2026-12-11
 
 ---
@@ -22,15 +22,15 @@
 - [`product/vision.md`](product/vision.md) — Visión de KronCode, diferenciadores soberanos, principios innegociables y perfiles de usuario.
 - [`product/product_requirements.md`](product/product_requirements.md) — Especificación formal de requisitos funcionales (`MUST`/`SHOULD`/`COULD`) y no funcionales medibles.
 - [`product/benchmark.md`](product/benchmark.md) — Benchmark comparativo de 15 plataformas (Antigravity, Codex, Claude Code, Cursor, Windsurf, Cline, Roo Code, Aider, Continue, OpenHands, OpenCode, VS Code, LM Studio, Ollama, Jan) con licencias y fuentes verificadas.
-- *Documentos fundacionales conservados (Blandskron AI v1.0):* [`vision_y_alcance.md`](product/vision_y_alcance.md) · [`casos_de_uso_y_personas.md`](product/casos_de_uso_y_personas.md) · [`glosario.md`](product/glosario.md) · [`riesgos.md`](product/riesgos.md).
+- [Glosario](product/glosario.md) · [Casos de uso fundacionales](product/casos_de_uso_y_personas.md).
 
 ### Discovery y Diagnóstico (`docs/discovery/`)
-- [`discovery/repository_audit.md`](discovery/repository_audit.md) — Auditoría forense 100 % verificada contra código fuente de las 10 apps Django, configuraciones, plantillas, scripts y pruebas, con clasificación `KEEP`/`IMPROVE`/`REFACTOR`/`REPLACE`/`CREATE`/`REMOVE`.
-- [`discovery/gap_analysis.md`](discovery/gap_analysis.md) — Análisis de las 12 brechas estructurales y tabla de absorción íntegra de [`SPRINTS.md`](../SPRINTS.md).
-- [`discovery/technology_evaluation.md`](discovery/technology_evaluation.md) — Evaluación técnica comparativa del stack (`pywebview`, `PyInstaller --onedir`, `Uvicorn`, `httpx` vs `LiteLLM`, `llama-server`, `Monaco`, `xterm.js`, `Tree-sitter`, `sqlite-vec`, `Agnara`, `KronForge`).
+- [Auditoría del commit de Discovery](discovery/repository_audit.md) — Evidencias y clasificación de los componentes evaluados en la Etapa 0.
+- [Brechas y trazabilidad de los sprints previos](discovery/gap_analysis.md) — Cruce entre los hallazgos iniciales y las tareas del roadmap vigente.
+- [Evaluación tecnológica de Discovery](discovery/technology_evaluation.md) — Comparativa que sustentó las decisiones de arquitectura.
 
 ### Arquitectura del Sistema (`docs/architecture/`)
-- [`architecture/current_architecture.md`](architecture/current_architecture.md) — Arquitectura real ejecutada hoy en el repositorio antes de iniciar la Etapa 1.
+- [`architecture/current_architecture.md`](architecture/current_architecture.md) — Arquitectura operativa, módulos, rutas y controles implementados.
 - [`architecture/target_architecture.md`](architecture/target_architecture.md) — Arquitectura objetivo de los 22 subsistemas sobre el monolito modular Django con diagramas Mermaid de componentes, secuencia y despliegue.
 - [`architecture/desktop_architecture.md`](architecture/desktop_architecture.md) — Diseño del `Desktop Launcher`, directorios `platformdirs`, `keyring`, ciclo de vida sin procesos huérfanos y priorización multiplataforma.
 - [`architecture/inference_architecture.md`](architecture/inference_architecture.md) — Diseño del `Universal Inference Gateway` (BYOM/BYOK/BYOE), contratos de streaming/tool-calling/cancelación, `KronCode Model Manager` y `Hardware Manager` anti-OOM.

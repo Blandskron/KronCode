@@ -2,7 +2,8 @@
 
 > **Documento:** Cruce entre el Estado Auditado de Blandskron AI y los Requisitos Objetivo de KronCode
 > **Fecha:** 2026-12-10
-> **Entradas:** [`repository_audit.md`](repository_audit.md), [`product_requirements.md`](../product/product_requirements.md) y [`SPRINTS.md`](../../SPRINTS.md)
+> **Entradas:** [Auditoría de la Etapa 0](repository_audit.md), [requisitos de producto](../product/product_requirements.md) y [sprints previos en el historial de Git](https://github.com/Blandskron/KronCode/blob/d718e79d15d1088c1165f410283df9485c3b7508/SPRINTS.md).
+> **Alcance:** La primera tabla describe la línea base de Discovery. El estado vigente de cada tarea se mantiene en el [backlog](../roadmap/backlog.md).
 
 ---
 
@@ -10,7 +11,7 @@
 
 La evolución hacia **KronCode** no requiere desechar el núcleo Django ni el sistema de diseño visual del Ciclo 12, pero exige cerrar **12 brechas estructurales** donde la funcionalidad actual es inexistente, está desconectada o presenta riesgos de seguridad inaceptables para un entorno agéntico de escritorio.
 
-| # | Dominio | Estado Real Verificado (Hoy) | Estado Objetivo (KronCode) | Severidad de Brecha | Etapa de Cierre |
+| # | Dominio | Línea base en la Etapa 0 | Estado objetivo | Severidad de brecha | Etapa de cierre |
 |---:|---|---|---|---|---|
 | **G-01** | **Seguridad Base y Ejecución** | `shell=True` en 6 puntos de `builtins.py`, XSS en `chat.js`, escape por symlinks en `is_safe_path`, `execute_tool` puenteado sin auditoría, usuario `admin/admin`. | `PermissionEngine` obligatorio, `shell=False` con argumentos tipados, `Path.resolve()`, `DOMPurify` local, `keyring`, loopback auth y auditoría 100 % activa. | **CRÍTICA (Bloqueante)** | Etapas 1 y 7 |
 | **G-02** | **Saneamiento Monolito Django** | Django 5.0 (EOL), `daphne`/`channels` muertos, sin `STATIC_ROOT`, `LANGUAGE_CODE='en-us'`, `db.sqlite3` en `BASE_DIR` sin WAL, assets CDN. | Django 5.2 LTS, ASGI con `Uvicorn`, estáticos servidos localmente 100 % offline, `platformdirs`, SQLite WAL y rebranding integral a KronCode. | **ALTA** | Etapa 1 |
@@ -27,33 +28,34 @@ La evolución hacia **KronCode** no requiere desechar el núcleo Django ni el si
 
 ---
 
-## 2. Trazabilidad de Absorción de `SPRINTS.md` (Ciclos 13 al 17)
+## 2. Trazabilidad de sprints previos
 
-Para garantizar continuidad absoluta y cero pérdida del trabajo previo documentado en [`SPRINTS.md`](../../SPRINTS.md), todos sus ítems pendientes se integran formalmente en el roadmap de KronCode:
+El [backlog de KronCode](../roadmap/backlog.md) es la referencia para el trabajo pendiente. Esta tabla vincula los sprints anteriores con las tareas que retoman cada tema. El [registro original](https://github.com/Blandskron/KronCode/blob/d718e79d15d1088c1165f410283df9485c3b7508/SPRINTS.md) conserva las observaciones detalladas.
 
-| Sprint Histórico (`SPRINTS.md`) | Brecha Asociada | Etapa KronCode donde se resuelve |
+| Sprint histórico | Brecha asociada | Tareas del roadmap y criterio conservado |
 |---|---|---|
-| Sprint 13.1 — Registro de modelos conectado (P0) | `G-04` / `G-05` | Etapa 3 (conexión base) y Etapa 4 (Model Manager completo) |
-| Sprint 13.2 — Salud real del backend de inferencia (P0) | `G-04` / `G-05` | Etapa 1 (salud protegida) y Etapa 3/4 (métricas motor + VRAM) |
-| Sprint 13.3 — Cola de trabajos visible (P1) | `G-04` / `G-08` | Etapa 2/3 (Runtime Manager) y Etapa 7 (Worker agéntico) |
-| Sprint 13.4 — Auditoría consultable + señales auth (P1) | `G-01` | Etapa 1 (señales + redacción ampliada + vista de auditoría) |
-| Sprint 14.1 — Herramientas dentro del chat (P0) | `G-04` / `G-08` | Etapa 3 (contrato tool-calling) y Etapa 7 (chat unificado con modos `Ask`/`Agent`) |
-| Sprint 14.2 — Metadatos de generación en `ChatMessage` (P1) | `G-04` | Etapa 3 (tokens, latencia, modelo, costo y `finish_reason` en streaming) |
-| Sprint 14.3 — Control real de cancelación de generación (P1) | `G-04` | Etapa 3 (`CancellationToken` y persistencia parcial con `cancelled`) |
-| Sprint 14.4 — Gestión de conversaciones (P1) | `G-02` | Etapa 1 (renombrar, editar `system_prompt`, regenerar, borrar mensaje) |
-| Sprint 14.5 — Ventana de contexto honesta por tokens (P2) | `G-04` / `G-07` | Etapa 3 (`count_tokens` real) y Etapa 6 (`Context Engine` budget) |
-| Sprint 14.6 — Adjuntos e indexación (P2) | `G-07` | Etapa 6 (menciones `@file`, adjuntos y `Context Engine`) |
-| Sprint 15.1 — Ejecución del agente fuera de petición HTTP (P0) | `G-08` | Etapa 7 (ejecución asíncrona en worker con streaming SSE/WS) |
-| Sprint 15.2 — Cancelar sesión y aprobar/rechazar por paso (P1) | `G-08` | Etapa 7 (`PermissionEngine` + acciones granulares por paso) |
-| Sprint 15.3 — Etiquetas i18n, orden y métricas en `AgentStep` (P2) | `G-02` / `G-08` | Etapa 1 (`Meta.ordering`, i18n) y Etapa 7 (métricas por paso) |
-| Sprint 16.1 — Visor de contenido de archivos (P0) | `G-06` | Etapa 5 (API segura de archivos + Monaco Editor multipestaña) |
-| Sprint 16.2 — Búsqueda con `pathspec` y reporte de límites (P1) | `G-07` | Etapa 5/6 (búsqueda global con `pathspec` `.gitignore` y metadatos) |
-| Sprint 16.3 — Formularios con estado (`WorkspaceForm`) (P1) | `G-02` / `G-06` | Etapa 1/5 (validación limpia y selector nativo de carpetas desktop) |
-| Sprint 16.4 — Índice inteligente del repositorio / RAG (P2) | `G-07` | Etapa 6 (`tree-sitter` + `FTS5` + `sqlite-vec`) |
-| Sprint 17.1 — Idioma `es` y zona horaria local (P0) | `G-02` | Etapa 1 |
-| Sprint 17.2 — Estáticos en producción (`STATIC_ROOT`) (P0) | `G-02` / `G-03` | Etapa 1 y Etapa 2 |
-| Sprint 17.3 — Dependencias frontend vendorizadas en local (P1) | `G-02` | Etapa 1 (`marked`, `highlight.js`, `DOMPurify`) y Etapa 5 (`Monaco`, `xterm.js`) |
-| Sprint 17.4 — Saneamiento XSS del Markdown con DOMPurify (P0) | `G-01` | Etapa 1 (prioridad inmediata de seguridad + ADR) |
-| Sprint 17.5 — Ajustes de cuenta y `UserPreferences` `system` (P1) | `G-02` | Etapa 1 |
-| Sprint 17.6 — Endpoint de salud protegido (P1) | `G-01` / `G-02` | Etapa 1 |
-| Sprint 17.7, 17.8, 17.9, 17.10 — Páginas 404/500, branding, toasts auth y catálogo autogenerado (P2) | `G-02` / `G-12` | Etapa 1 (rebranding a KronCode y generador automático de `asset-catalog.json`) |
+| 13.1 — Registro y elección de modelos | `G-04`, `G-05` | `KC-04-T05` y `KC-04-T06`. Importación, inventario real y selección de modelos. |
+| 13.2 — Salud del backend de inferencia | `G-04`, `G-05` | `KC-03-T06` y `KC-04-T06`. Mostrar backend, modelo y memoria reales en el panel. |
+| 13.3 — Cola de trabajos visible | `G-04`, `G-08` | `KC-07-T04` y `KC-07-T07` cubren el worker y el progreso del agente. La propuesta histórica incluye un listado de trabajos de inferencia con estado, duración y errores. |
+| 13.4 — Auditoría consultable | `G-01` | `KC-01-T02`. |
+| 14.0 — Formato del chat y fin de turno | `G-04` | Correcciones del Ciclo 12 registradas en el [changelog](../../CHANGELOG.md). |
+| 14.1 — Herramientas en chat | `G-04`, `G-08` | `KC-03-T05`, `KC-07-T01` y `KC-07-T07`. Contratos de invocación, modos, resultados y eventos visibles. |
+| 14.2 — Metadatos de generación | `G-04` | `KC-03-T06`. Modelo, tokens, latencia, costo y motivo de cierre. |
+| 14.3 — Cancelación de generación | `G-04` | `KC-03-T06`. Guardar el texto parcial y emitir eventos de error de la generación. |
+| 14.4 — Conversaciones | `G-02` | `KC-01-T06`. Renombrar, editar instrucciones, borrar mensajes y regresar al lugar de origen al borrar un hilo. Regenerar y editar para reenviar figuran como propuestas del sprint anterior. |
+| 14.5 — Ventana de contexto por tokens | `G-04`, `G-07` | `KC-03-T06` y `KC-06-T06`. Aplicar el presupuesto real e informar qué historial queda fuera de contexto. |
+| 14.6 — Adjuntos e indexación | `G-07` | `KC-06-T06`. Menciones de archivos y selección de contexto con presupuesto. |
+| 15.1 — Agente fuera de la petición HTTP | `G-08` | `KC-07-T04` y `KC-07-T07`. Worker y avance visible en la interfaz. |
+| 15.2 — Cancelar y rechazar pasos | `G-08` | `KC-07-T05` y `KC-07-T07`. La aprobación individual se incorporó en `KC-01-T01`. |
+| 15.3 — Orden, traducción y métricas del agente | `G-02`, `G-08` | `KC-01-T06` para orden y traducción. `KC-07-T04`, `KC-07-T05` y `KC-07-T07` para datos de ejecución. |
+| 16.1 — Visor de archivos | `G-06` | `KC-05-T02` y `KC-05-T03`. Lectura validada, detección de binarios y resaltado. |
+| 16.2 — Búsqueda y límites | `G-07` | `KC-05-T07` y `KC-06-T01`. Respetar exclusiones y mostrar resultados, archivos analizados y truncamiento. |
+| 16.3 — Formularios de workspace | `G-02`, `G-06` | `KC-01-T06`. Conservar los datos enviados y mostrar errores por campo. |
+| 16.4 — Índice del repositorio | `G-07` | `KC-06-T02`, `KC-06-T03` y `KC-06-T05`. |
+| 17.1 — Idioma y zona horaria | `G-02` | `KC-01-T06`. |
+| 17.2 — Estáticos en producción | `G-02`, `G-03` | `KC-01-T04`. |
+| 17.3 y 17.4 — Recursos locales y saneamiento de Markdown | `G-02`, `G-01` | `KC-01-T03`. |
+| 17.5 y 17.9 — Cuenta, tema y avisos de autenticación | `G-02` | `KC-01-T06`. |
+| 17.6 — Salud protegida | `G-01`, `G-02` | `KC-01-T05`. |
+| 17.7 y 17.8 — Páginas de error e identidad en el navegador | `G-02` | `KC-01-T07`. |
+| 17.10 — Catálogo generado | `G-12` | `KC-01-T08`. |

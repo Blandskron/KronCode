@@ -1,19 +1,18 @@
-# Blandskron AI
+# KronCode
 
-Blandskron AI es una plataforma de inteligencia artificial local, descargable y autoalojada, construida principalmente con Django. Permite iniciar sesión y utilizar un modelo local tanto como asistente conversacional como agente de programación capaz de analizar repositorios, crear y editar archivos, ejecutar validaciones y administrar cambios mediante Git.
+KronCode evoluciona Blandskron AI hacia un entorno de desarrollo asistido por IA que se ejecuta en el equipo del usuario. El repositorio cuenta con una aplicación web local sobre Django 5.2, Uvicorn y SQLite. Incluye chat con modelos GGUF, exploración de workspaces, un agente con aprobación por paso y auditoría.
 
-## Principios Fundamentales
-- **Local-first:** Tus modelos, repositorios, y chats viven en tu máquina.
-- **Django-first:** Monolito modular basado en Django.
-- **AI-first:** Todo el repositorio está documentado de tal manera que agentes autónomos de IA puedan comprenderlo sin alucinar (ver `AGENTS.md`).
-- **Human-friendly:** A pesar de ser AI-first, la arquitectura y documentación sigue siendo amigable para desarrolladores humanos.
-- **Secure-by-design:** Ejecución de código y acceso a archivos fuertemente restringido mediante workspaces y catálogos cerrados.
-- **Replaceable Inference:** Agnóstico del motor. GGUF por defecto, intercambiable en el futuro.
+El [roadmap](docs/roadmap/ROADMAP.md) indica la etapa actual, la siguiente tarea y los hitos del editor, el launcher y los instaladores de escritorio.
 
-## Documentación Principal
-- [AGENTS.md](./AGENTS.md): El punto de entrada para agentes autónomos que trabajan en este repositorio.
-- [ARCHITECTURE.md](./ARCHITECTURE.md): Diseño arquitectónico y mapa de dominios del sistema.
-- [docs/product/vision_y_alcance.md](./docs/product/vision_y_alcance.md): Visión del producto y alcance.
-- [CONTRIBUTING.md](./CONTRIBUTING.md): Guía para contribuir en el proyecto.
-- [DEVELOPMENT.md](./DEVELOPMENT.md): Instrucciones para configuración del entorno local.
-- [SECURITY.md](./SECURITY.md): Políticas y restricciones de seguridad.
+## Empezar
+
+Para preparar el entorno y abrir la aplicación local, sigue la [guía de desarrollo](DEVELOPMENT.md). Los datos, modelos y registros del usuario se mantienen en sus directorios locales.
+
+## Documentación
+
+- [Índice completo](docs/index.md)
+- [Visión de producto](docs/product/vision.md)
+- [Arquitectura actual](docs/architecture/current_architecture.md)
+- [Backlog y evidencias](docs/roadmap/backlog.md)
+- [Contribución](CONTRIBUTING.md) y [guía para agentes](AGENTS.md)
+- [Seguridad](SECURITY.md) y [cambios](CHANGELOG.md)

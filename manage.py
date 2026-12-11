@@ -1,12 +1,15 @@
 #!/usr/bin/env python
 """Django's command-line utility for administrative tasks."""
 import os
+from secrets import token_urlsafe
 import sys
 
 
 def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+    if sys.argv[1:2] == ['test']:
+        os.environ['DJANGO_SECRET_KEY'] = token_urlsafe(48)
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

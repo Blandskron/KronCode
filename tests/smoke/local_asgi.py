@@ -34,11 +34,18 @@ def wait_for_url(process, log):
 
 def verify_http(origin, password):
     with httpx.Client(base_url=origin, trust_env=False) as client:
-        client.get("/accounts/login/").raise_for_status()
+        assert client.get("/api/core/ping/").raise_for_status().json() == {"status": "ok"}
+        assert client.get("/api/core/health/").status_code == 401
+        assert client.get("/static/js/chat.js", headers={"Host": "example.invalid"}).status_code == 403
+        login_page = client.get("/accounts/login/").raise_for_status()
+        assert "script-src 'self'" in login_page.headers["Content-Security-Policy"]
+        assert "/static/js/theme-boot.js" in login_page.text
+        assert client.post("/accounts/login/", headers={"Origin": "http://example.invalid"}).status_code == 403
         login = client.post("/accounts/login/", data={
             "username": "smoke-user", "password": password, "csrfmiddlewaretoken": client.cookies["csrftoken"],
-        })
+        }, headers={"Origin": origin})
         assert login.status_code == 302, login.status_code
+        assert "metrics" in client.get("/api/core/health/").raise_for_status().json()
         page = client.get("/chat/1/").raise_for_status()
         for path in ("/static/css/chat.css", "/static/js/chat.js", "/static/vendor/dompurify/purify.min.js"):
             assert path in page.text, path
@@ -47,7 +54,7 @@ def verify_http(origin, password):
         assert stylesheet.headers["content-type"] == "text/css" and not stylesheet.content
         with client.stream(
             "POST", "/chat/1/stream/", json={"message": "hola"},
-            headers={"X-CSRFToken": client.cookies["csrftoken"]},
+            headers={"Origin": origin, "X-CSRFToken": client.cookies["csrftoken"]},
         ) as response:
             response.raise_for_status()
             assert response.headers["content-type"] == "text/event-stream"
@@ -58,22 +65,27 @@ def verify_http(origin, password):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--journal-mode", choices=("wal", "delete"))
+    parser.add_argument("--chrome", help="Run browser checks with this Chromium or Chrome executable.")
     options = parser.parse_args()
     with TemporaryDirectory(prefix="kroncode-asgi-") as directory:
         data = Path(directory)
         password = token_hex(16)
         env = {
             **os.environ, "KRONCODE_DATA_DIR": str(data), "DJANGO_DEBUG": "False",
-            "DJANGO_SECRET_KEY": token_hex(32), "DJANGO_ALLOWED_HOSTS": "127.0.0.1",
+            "DJANGO_SECRET_KEY": "", "DJANGO_ALLOWED_HOSTS": "127.0.0.1",
             "INFERENCE_BACKEND": "mock", "KRON_SMOKE_PASSWORD": password,
         }
+        (data / "workspace" / "nested" / "deep").mkdir(parents=True)
         for args in (
             ["prepare_local_data"], ["migrate", "--noinput", "--verbosity", "0"],
             ["collectstatic", "--noinput", "--verbosity", "0"],
             ["shell", "-c", (
-                "import os; from django.contrib.auth import get_user_model; from apps.chat.models import ChatThread; "
+                "import os; from pathlib import Path; from django.contrib.auth import get_user_model; "
+                "from apps.chat.models import ChatMessage, ChatThread; from apps.projects.models import Workspace; "
                 "user = get_user_model().objects.create_user(username='smoke-user', password=os.environ['KRON_SMOKE_PASSWORD']); "
-                "ChatThread.objects.create(user=user, title='ASGI smoke')"
+                "thread = ChatThread.objects.create(user=user, title='ASGI smoke'); "
+                "ChatMessage.objects.create(thread=thread, role='assistant', content='**Chat con CSP**'); "
+                "Workspace.objects.create(user=user, name='Workspace CSP', root_path=Path(os.environ['KRONCODE_DATA_DIR']) / 'workspace')"
             ), "--verbosity", "0"],
         ):
             subprocess.run([sys.executable, "manage.py", *args], cwd=ROOT, env=env, check=True)
@@ -81,14 +93,22 @@ def main():
             journal = database.execute("PRAGMA journal_mode").fetchone()[0]
             if options.journal_mode is not None:
                 assert journal == options.journal_mode, journal
+        assert (data / "config" / "django-secret-key").is_file()
 
         log = data / "uvicorn.log"
         with log.open("w", encoding="utf-8") as output:
             process = subprocess.Popen([
                 sys.executable, "-m", "uvicorn", "config.asgi:application", "--host", "127.0.0.1", "--port", "0",
+                "--no-proxy-headers",
             ], cwd=ROOT, env=env, stdout=output, stderr=subprocess.STDOUT)
             try:
-                verify_http(wait_for_url(process, log), password)
+                origin = wait_for_url(process, log)
+                verify_http(origin, password)
+                if options.chrome:
+                    subprocess.run(
+                        ["node", "tests/browser/local-security.mjs", options.chrome, origin],
+                        cwd=ROOT, env=env, check=True, timeout=60,
+                    )
             finally:
                 process.terminate()
                 try:

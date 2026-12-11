@@ -1,4 +1,5 @@
 {% extends 'base/base.html' %}
+{% load static %}
 
 {% block title %}{{ workspace.name }} · Blandskron AI{% endblock %}
 
@@ -146,43 +147,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-    /* Migas de ruta navegables construidas desde la ruta real del explorador. */
-    (function () {
-        var nav = document.querySelector('[data-crumbs]');
-        if (!nav) return;
-        var path = nav.dataset.crumbs;
-        if (!path) return;
-
-        var base = nav.dataset.crumbsBase;
-        var parts = path.split('/').filter(Boolean);
-        nav.textContent = '';
-
-        var root = document.createElement('a');
-        root.href = base;
-        root.textContent = 'raíz';
-        nav.appendChild(root);
-
-        var acc = [];
-        parts.forEach(function (part, i) {
-            var sep = document.createElement('span');
-            sep.className = 'crumbs__sep';
-            sep.textContent = '/';
-            nav.appendChild(sep);
-
-            acc.push(part);
-            if (i === parts.length - 1) {
-                var current = document.createElement('span');
-                current.className = 'crumbs__current';
-                current.textContent = part;
-                nav.appendChild(current);
-            } else {
-                var link = document.createElement('a');
-                link.href = base + '?path=' + encodeURIComponent(acc.join('/'));
-                link.textContent = part;
-                nav.appendChild(link);
-            }
-        });
-    })();
-</script>
+<script src="{% static 'js/project-crumbs.js' %}" defer></script>
 {% endblock %}

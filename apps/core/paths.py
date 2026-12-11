@@ -36,6 +36,25 @@ def local_paths() -> LocalPaths:
     return LocalPaths(data=directories.user_data_path, logs=directories.user_log_path)
 
 
+def local_config_path() -> Path:
+    override = os.environ.get("KRONCODE_DATA_DIR")
+    if override:
+        return Path(override).expanduser().resolve() / "config"
+    return PlatformDirs(appname="KronCode", appauthor="Blandskron").user_config_path
+
+
+def publish_new_file(temporary: Path, target: Path) -> bool:
+    """Make a complete file visible only if the destination does not exist."""
+    try:
+        if os.name == "nt":
+            temporary.rename(target)
+        else:
+            target.hardlink_to(temporary)
+    except FileExistsError:
+        return False
+    return True
+
+
 def model_path(paths: LocalPaths, base_dir: Path) -> Path:
     configured = os.environ.get("LLM_MODEL_PATH")
     if configured:

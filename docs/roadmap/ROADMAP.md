@@ -4,8 +4,8 @@
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
 > **Fecha de consolidación:** 2026-12-10
 > **Etapa Actual:** **Etapa 1 — KronCode Foundation (`En progreso`)**. La Etapa 0 — Discovery & Architecture está `Terminada`.
-> **Siguiente tarea ejecutable:** **`KC-01-T05`** (*Saneamiento de seguridad base, CSP estricta y salud protegida*, ver [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md))
-> **Registro histórico conservado:** El roadmap inicial de Blandskron AI v1.0 (Ciclos 0–11) se conserva intacto en [`legacy_roadmap_v1.md`](legacy_roadmap_v1.md). *(Nota para sistemas de archivos insensibles a mayúsculas como NTFS/APFS: `docs/roadmap/ROADMAP.md` y `docs/roadmap/roadmap.md` resuelven a este mismo archivo maestro).*
+> **Siguiente tarea ejecutable:** **`KC-01-T06`** (*Gestión de conversaciones, preferencias de usuario e i18n en español*, ver [`phases/phase_01_foundation.md`](phases/phase_01_foundation.md))
+> **Registro histórico:** [Roadmap inicial de Blandskron AI (ciclos 0–11)](legacy_roadmap_v1.md) y [trazabilidad de los sprints posteriores](../discovery/gap_analysis.md).
 
 ---
 
@@ -26,7 +26,7 @@ Cualquier agente autónomo o desarrollador humano que inicie una sesión en este
 
 ## 2. Resumen Ejecutivo de las 14 Etapas Incrementales
 
-El orden de las etapas se ha ajustado tras los hallazgos de la auditoría del repositorio (colocando la remediación de vulnerabilidades activas `shell=True`, Symlinks y XSS al inicio mismo de la **Etapa 1** antes de empaquetar en escritorio o ampliar capacidades agénticas):
+La auditoría de la Etapa 0 priorizó la ejecución controlada de herramientas, la validación de rutas y el saneamiento del chat al inicio de la Etapa 1. El [backlog](backlog.md) registra el estado y las dependencias de cada tarea.
 
 | Etapa | Nombre | Hito de Versión Asociado | Entregable Funcional Verificable al Cerrar la Etapa | Tareas | Story Points | Estado |
 |---|---|---|---|:---:|---:|---|
@@ -44,7 +44,7 @@ El orden de las etapas se ha ajustado tras los hallazgos de la auditoría del re
 | **Etapa 11** | **Advanced Developer Experience** | `v0.9.8-rc.2` | Puente **LSP** (diagnósticos en vivo, autocompletado semántico, ir a definición), puente inicial **DAP** (`debugpy`), asistencia inline en Monaco y pulido de accesibilidad WCAG AA. | 5 | 26 | Por hacer |
 | **Etapa 12** | **Production Readiness** | **`v1.0.0` (Estable)** | Endurecimiento final y pentest interno, matriz CI/CD completa GitHub Actions (`.exe`, `.AppImage`, `.deb`, `.dmg`), firma/notarización, SBOM CycloneDX, `Update Manager` verificado, pruebas clean-install/upgrade/offline y documentación v1.0. | 7 | 32 | Por hacer |
 | **Etapa 13** | **Ecosystem Evolution** | `v1.1.0+` | Exposición opcional de KronCode como Servidor MCP, puertos/adaptadores desacoplados para `Agnara`, `KronForge`, `KronShield`, `KronDocs`, `KronPlan`, `KronLearn` y backend experimental Intel SYCL. | 4 | 18 | Por hacer |
-| **TOTAL** | **Plan Maestro KronCode** | **`v0.2` → `v1.1+`** | **Evolución completa de Blandskron AI hacia KronCode** | **81** | **397** | **1 Etapa Terminada / 13 Planificadas** |
+| **TOTAL** | **Plan Maestro KronCode** | **`v0.2` → `v1.1+`** | **Evolución completa de Blandskron AI hacia KronCode** | **81** | **397** | **1 terminada · 1 en progreso · 12 por hacer** |
 
 ---
 

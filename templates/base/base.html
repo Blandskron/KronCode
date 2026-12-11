@@ -7,20 +7,7 @@
     <title>{% block title %}Blandskron AI{% endblock %}</title>
 
     {# Resolver el tema antes del primer pintado evita el destello de color. #}
-    <script>
-        (function () {
-            try {
-                var p = localStorage.getItem('blandskron.theme') || 'system';
-                var dark = p === 'dark' || (p === 'system' &&
-                    window.matchMedia('(prefers-color-scheme: dark)').matches);
-                var r = document.documentElement;
-                r.setAttribute('data-theme', dark ? 'dark' : 'light');
-                r.setAttribute('data-theme-pref', p);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
-    </script>
+    <script src="{% static 'js/theme-boot.js' %}"></script>
 
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/code-theme.css' %}">

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from apps.audit.models import AuditEvent
@@ -67,6 +67,9 @@ class AuditViewTests(TestCase):
         cls.user = users.objects.create_user(username="owner", password="audit-test-fixture")
         cls.other_user = users.objects.create_user(username="other")
         cls.admin = users.objects.create_superuser(username="admin")
+
+    def setUp(self):
+        self.client = Client(headers={"host": "localhost", "origin": "http://localhost"})
 
     def test_login_and_logout_are_audited_with_source_ip(self):
         self.client.post(reverse("login"), {"username": self.user.username, "password": "audit-test-fixture"},

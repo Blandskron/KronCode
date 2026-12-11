@@ -44,12 +44,9 @@ La secuencia mínima que determina la obtención de un **IDE Agéntico Seguro co
 
 Cuando operen dos o más agentes autónomos (o desarrolladores humanos) simultáneamente, deben asignarse a **Pistas Sin Colisión de Archivos (*Zero-Conflict Parallel Tracks*)**:
 
-### Ventana de Paralelización A — Dentro de la Etapa 1 (Tras `KC-01-T01` y `KC-01-T04`)
-| Pista | Tareas Asignables en Paralelo | Archivos/Módulos Tocados (Aislados) |
-|---|---|---|
-| **Agente Backend/Seguridad** | `KC-01-T01` → `KC-01-T02` → `KC-01-T06` | `apps/tools/builtins.py`, `apps/tools/registry.py`, `apps/projects/services.py`, `apps/audit/` |
-| **Agente Frontend/UX Offline** | `KC-01-T03` → `KC-01-T07` | `static/vendor/`, `static/js/chat.js`, `templates/chat/room.html`, `templates/404.html`, `templates/500.html` |
-| **Agente Plataforma/Core** | `KC-01-T04` → `KC-01-T05` → `KC-01-T08` | `config/settings.py`, `apps/core/`, `apps/accounts/`, generador `docs/generated/asset-catalog.json` |
+### Ventana de paralelización A — Cierre de la Etapa 1
+
+El [backlog de Foundation](backlog.md#etapa-1--kroncode-foundation-31-sp--en-progreso) registra la disponibilidad de cada tarea. Coordina los cambios de tema y plantillas entre `KC-01-T06` y `KC-01-T07`, y la sincronización documental con el generador de `KC-01-T08`.
 
 ### Ventana de Paralelización B — Tras Cerrar la Etapa 1 (3 Etapas Completas en Paralelo)
 Una vez completada la **Etapa 1**, **tres flujos mayores no tienen conflicto de archivos entre sí**:

@@ -1,18 +1,26 @@
 import os
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier
 from unittest.mock import patch
 
 from asgiref.testing import ApplicationCommunicator
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.db import connections
 from django.db.backends.sqlite3.base import DatabaseWrapper
-from django.test import SimpleTestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 
 from .db import persistent_journal_mode
+from .middleware import guard_local_asgi
 from .paths import LocalPaths, local_paths, model_path
+from .secrets import django_secret_key
 from .static_asgi import serve_local_static
 
 
@@ -144,3 +152,122 @@ class LocalStaticTests(SimpleTestCase):
                     self.assertEqual((await self.request("GET", path))[0], 404)
                 self.assertEqual((await self.request("POST", "/static/example.js"))[0], 405)
                 self.assertEqual((await self.request("GET", "/chat/"))[0], 204)
+
+
+class SecretKeyTests(SimpleTestCase):
+    def test_configured_key_takes_precedence_without_writing_a_file(self):
+        with TemporaryDirectory() as directory:
+            config = Path(directory) / "config"
+            configured = "explicit-test-value"
+            self.assertEqual(django_secret_key(config, configured), configured)
+            self.assertFalse(config.exists())
+
+    def test_concurrent_starts_adopt_one_private_key(self):
+        with TemporaryDirectory() as directory:
+            config = Path(directory) / "config"
+            ready = Barrier(4)
+
+            def start():
+                ready.wait(timeout=5)
+                return django_secret_key(config, None)
+
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                values = [pool.submit(start) for _ in range(4)]
+                keys = {value.result() for value in values}
+            self.assertEqual(len(keys), 1)
+            key = keys.pop()
+            self.assertGreaterEqual(len(key), 50)
+            marker = "cambia-esta-clave-en-produccion-por-una-larga-y-segura"
+            self.assertEqual(django_secret_key(config, marker), key)
+            path = config / "django-secret-key"
+            self.assertEqual(list(config.iterdir()), [path])
+            if os.name != "nt":
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+    def test_invalid_existing_key_is_not_silently_replaced(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "django-secret-key"
+            path.touch(mode=0o600)
+            with self.assertRaises(ImproperlyConfigured):
+                django_secret_key(path.parent, None)
+            self.assertEqual(path.read_bytes(), b"")
+
+
+class LocalSecurityTests(TestCase):
+    def setUp(self):
+        self.client = Client(headers={"host": "localhost"})
+
+    def test_installer_leaves_admin_account_creation_interactive(self):
+        for filename in ("setup.ps1", "setup.sh"):
+            contents = (settings.BASE_DIR / filename).read_text(encoding="utf-8")
+            self.assertIn("createsuperuser", contents)
+            self.assertNotIn("createsuperuser --noinput", contents)
+            self.assertNotIn("DJANGO_SUPERUSER_PASSWORD", contents)
+
+    def test_ping_is_public_and_health_requires_a_session(self):
+        self.assertEqual(self.client.get(reverse("ping")).json(), {"status": "ok"})
+        denied = self.client.get(reverse("health_check"))
+        self.assertEqual(denied.status_code, 401)
+        self.assertNotIn("metrics", denied.json())
+        self.client.force_login(get_user_model().objects.create_user(username="health-viewer"))
+        response = self.client.get(reverse("health_check"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(set(response.json()["metrics"]), {"cpu_percent", "ram_percent"})
+        self.assertIn("no-store", response.headers["Cache-Control"])
+
+    def test_html_has_csp_and_loads_theme_before_the_stylesheet(self):
+        response = self.client.get(reverse("login"))
+        policy = response.headers["Content-Security-Policy"].split("; ")
+        self.assertIn("script-src 'self'", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+        html = response.content.decode()
+        self.assertLess(html.index('src="/static/js/theme-boot.js"'), html.index('rel="stylesheet"'))
+        self.assertNotIn("<script>", html)
+
+    def test_nonlocal_hosts_and_origins_cannot_reach_django_views(self):
+        ping_url = reverse("ping")
+        self.assertEqual(self.client.get(ping_url, headers={"host": "example.invalid"}).status_code, 403)
+        self.assertEqual(self.client.get(ping_url, headers={"host": "localhost:9999"}).status_code, 403)
+        self.assertEqual(self.client.get(ping_url, headers={"host": "127.0.0.1"}).status_code, 200)
+        login_url = reverse("login")
+        for origin in (None, "https://example.invalid", "http://127.0.0.1", "http://localhost:9000"):
+            headers = {} if origin is None else {"origin": origin}
+            with self.subTest(origin=origin):
+                self.assertEqual(self.client.post(login_url, headers=headers).status_code, 403)
+        self.assertEqual(self.client.post(login_url, headers={"origin": "http://localhost"}).status_code, 200)
+
+
+class ASGIHostGuardTests(SimpleTestCase):
+    async def request(self, *, headers, method="GET", websocket=False):
+        async def app(scope, receive, send):
+            if websocket:
+                await send({"type": "websocket.accept"})
+            else:
+                await send({"type": "http.response.start", "status": 204, "headers": []})
+                await send({"type": "http.response.body", "body": b""})
+
+        connection = ApplicationCommunicator(guard_local_asgi(app), {
+            "type": "websocket" if websocket else "http",
+            "method": method,
+            "server": ("127.0.0.1", 9000),
+            "path": "/static/js/theme-boot.js",
+            "headers": headers,
+        })
+        response = await connection.receive_output()
+        await connection.wait()
+        return response
+
+    async def test_asgi_guard_rejects_wrong_ports_and_duplicate_hosts(self):
+        valid = [(b"host", b"127.0.0.1:9000")]
+        self.assertEqual((await self.request(headers=valid))["status"], 204)
+        for headers in ([], [(b"host", b"localhost")], valid + valid, [(b"host", b"example.invalid")]):
+            with self.subTest(headers=headers):
+                self.assertEqual((await self.request(headers=headers))["status"], 403)
+
+    async def test_asgi_guard_requires_same_origin_for_unsafe_methods_and_websocket(self):
+        host = [(b"host", b"127.0.0.1:9000")]
+        same_origin = [(b"origin", b"http://127.0.0.1:9000")]
+        self.assertEqual((await self.request(headers=host, method="POST"))["status"], 403)
+        self.assertEqual((await self.request(headers=host + same_origin, method="POST"))["status"], 204)
+        self.assertEqual((await self.request(headers=host, websocket=True))["code"], 1008)
+        self.assertEqual((await self.request(headers=host + same_origin, websocket=True))["type"], "websocket.accept")

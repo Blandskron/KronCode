@@ -3,11 +3,11 @@
 Este documento es el **Punto de Entrada Universal** para cualquier Agente Autónomo (LLM) que vaya a inspeccionar, desarrollar o modificar el código base en su evolución desde **Blandskron AI** hacia **KronCode** (*Your Code. Your Models. Your Agents.*).
 
 ## 1. Misión del Producto y Estado de Evolución
-KronCode (evolución directa de Blandskron AI) es un entorno de desarrollo de software agéntico, open source, *local-first* y multiplataforma construido sobre un monolito modular **Python + Django + SQLite**, empaquetado para escritorio (`pywebview` + `Uvicorn` + `PyInstaller`) sin exigir Python, Node.js, Docker ni Redis al usuario final.
+KronCode evoluciona Blandskron AI hacia un entorno de desarrollo agéntico, *local-first* y multiplataforma. El núcleo operativo es un monolito modular **Python + Django + SQLite** servido por Uvicorn. El roadmap contempla el empaquetado de escritorio con `pywebview` y `PyInstaller`.
 
 - **Fuente Única de Verdad del Plan Maestro:** [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md) y [`docs/index.md`](docs/index.md).
 - **Etapa Completada:** `Etapa 0 — Discovery & Architecture` (2026-12-10).
-- **Siguiente Tarea Ejecutable:** **`KC-01-T05`** en [`docs/roadmap/phases/phase_01_foundation.md`](docs/roadmap/phases/phase_01_foundation.md) (ver también pistas paralelas en [`docs/roadmap/dependency_graph.md`](docs/roadmap/dependency_graph.md)).
+- **Siguiente Tarea Ejecutable:** **`KC-01-T06`** en [`docs/roadmap/phases/phase_01_foundation.md`](docs/roadmap/phases/phase_01_foundation.md) (ver también pistas paralelas en [`docs/roadmap/dependency_graph.md`](docs/roadmap/dependency_graph.md)).
 
 ## 2. Mapa de Dominios Real (Arquitectura Actual → Objetivo)
 El proyecto es un **Monolito Modular Django**. Todo el código de dominio reside en `apps/` (con `desktop/` planificado en Etapa 2 para el Desktop Launcher):

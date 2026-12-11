@@ -1,18 +1,20 @@
-# Contribuyendo a Blandskron AI
+# Contribuir a KronCode
 
-¡Gracias por tu interés en contribuir a Blandskron AI! Ya seas un desarrollador humano o un agente autónomo de IA, por favor sigue estas reglas:
+Consulta la [guía de desarrollo](DEVELOPMENT.md) para preparar el entorno y el [backlog](docs/roadmap/backlog.md) para ver las tareas del proyecto.
 
 ## 1. Todo empieza con un Issue
 Antes de escribir código o generar un plan, asegúrate de que existe un Issue documentando el problema o la mejora. Discute allí el enfoque antes de iniciar un Pull Request.
 
+Para vulnerabilidades, sigue el [canal de reporte de seguridad](SECURITY.md#reporte-de-vulnerabilidades).
+
 ## 2. Para Agentes de IA
 Si eres un LLM trabajando en este proyecto:
 - Lee detenidamente `AGENTS.md`.
-- No generes ni modifiques código si antes no creas un `implementation_plan.md` y esperas la aprobación (modo asistido).
+- En modo asistido, crea un `implementation_plan.md` para la tarea y espera su aprobación antes de modificar código. Registra las evidencias de cierre en el archivo de fase del roadmap y retira el plan de trabajo cuando termine su función.
 - Revisa las `.agents/skills` antes de actuar sobre un dominio.
 
 ## 3. Pruebas Obligatorias
-Blandskron AI es local y crítico para la máquina del usuario. Ninguna PR será aceptada si reduce la cobertura de código o si carece de pruebas unitarias o de integración, especialmente para la validación de rutas y herramientas (Tools).
+Ejecuta las pruebas indicadas en la [guía de desarrollo](DEVELOPMENT.md#ejecución-de-pruebas) y adjunta las evidencias aplicables de los [Quality Gates](docs/quality/quality_gates.md). Los cambios en rutas y herramientas requieren pruebas de los controles afectados.
 
 ## 4. Convención de Commits
 Utilizamos Conventional Commits:

@@ -3,6 +3,7 @@
 > **Documento:** Diseño de Compilación, Instaladores Nativos, Firma, Actualizaciones y Pipelines de GitHub Actions
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
 > **Fecha:** 2026-12-10
+> **Alcance:** Estrategia de los instaladores previstos. La [guía de desarrollo](../../DEVELOPMENT.md) describe cómo ejecutar la aplicación disponible.
 
 ---
 

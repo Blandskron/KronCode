@@ -18,4 +18,4 @@ python manage.py run_ai_worker > "$kron_log_dir/worker.log" 2>&1 &
 kron_worker_pid=$!
 trap 'kill "$kron_worker_pid" 2>/dev/null || true' EXIT
 
-python -m uvicorn config.asgi:application --host 127.0.0.1
+python -m uvicorn config.asgi:application --host 127.0.0.1 --no-proxy-headers

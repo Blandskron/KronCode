@@ -27,7 +27,7 @@ Toda tarea técnica del proyecto debe cumplir simultáneamente los siguientes **
 - [ ] **DoD-03 (Offline & Local-First):** Ninguna funcionalidad base introduce dependencias de CDNs externos ni fallback silencioso hacia servicios en la nube.
 - [ ] **DoD-04 (Multiplataforma):** El código utiliza `pathlib.Path`, `platformdirs`, codificación explícita `encoding='utf-8'` y abstracciones compatibles con Windows, Linux y macOS.
 - [ ] **DoD-05 (Pruebas Automatizadas):** Incluye pruebas nuevas (unitarias, de integración o seguridad según corresponda) que fallarían si la funcionalidad se rompe, y el 100 % de la suite existente pasa sin regresiones.
-- [ ] **DoD-06 (Honestidad de Interfaz):** La UI muestra exclusivamente datos y estados reales del backend (manteniendo la regla de oro de `SPRINTS.md`: cero métricas decorativas ni botones muertos).
+- [ ] **DoD-06 (Honestidad de Interfaz):** La interfaz muestra datos y estados reales del backend. Cada control visible corresponde a una acción disponible.
 - [ ] **DoD-07 (Accesibilidad e i18n):** Controles accesibles por teclado, atributos ARIA correctos, soporte de temas `light`/`dark`/`system` mediante variables CSS y textos coherentes en español (`gettext_lazy` en modelos/formularios).
 - [ ] **DoD-08 (Documentación y Catálogo):** Actualiza la documentación técnica afectada, `CHANGELOG.md` y sincroniza `docs/generated/asset-catalog.json`.
 - [ ] **DoD-09 (Reversibilidad):** Migraciones de base de datos reversibles o compatibles con respaldo previo, cambios atómicos en Git (incluyendo el tráiler `Co-authored-by` obligatorio de las reglas del workspace cuando un agente realice commits) y capacidad de revertir sin dejar estado corrupto.

@@ -2,7 +2,7 @@
 
 > **Estado de la Etapa:** `En progreso` (`31 SP` · 8 tareas · Hito objetivo: `v0.2.0-proto`)
 > **Objetivo de la Etapa:** Cerrar todas las vulnerabilidades críticas heredadas (`shell=True`, escape por symlinks, XSS, CDN online, `admin/admin`), actualizar la base tecnológica a **Django 5.2 LTS + Uvicorn ASGI + SQLite WAL + `platformdirs`**, realizar el rebranding integral a **KronCode** y dejar automatizado el catálogo de activos.
-> **Siguiente tarea ejecutable:** **`KC-01-T05`**
+> **Siguiente tarea ejecutable:** **`KC-01-T06`**
 
 ---
 
@@ -47,7 +47,7 @@
 - **Identificador único:** `KC-01-T02`
 - **Título:** Conectar `ToolRegistry.execute_tool`, ampliar `redact_secrets` y vista de auditoría
 - **Descripción:** Corregir `apps/agents/orchestrator.py` y `apps/agents/views.py` para que **toda** invocación de herramientas pase obligatoriamente por `ToolRegistry.execute_tool()` (con validación Pydantic real, redacción de secretos y escritura de `AuditEvent`), exigir aprobación humana también para `run_command`/`git_commit`/`git_restore`, ampliar `apps/audit/utils.py` a tokens modernos, conectar señales `user_logged_in`/`user_logged_out` y crear la vista paginada y filtrable de Auditoría (`/audit/`).
-- **Objetivo:** Hacer efectiva la auditoría prometida por el sistema y cerrar Sprint 13.4 de `SPRINTS.md`.
+- **Objetivo:** Hacer efectiva la auditoría prometida por el sistema y completar el sprint histórico 13.4.
 - **Justificación técnica:** En la línea base, el orquestador omitía `execute_tool()` y la auditoría de herramientas.
 - **Estado:** `Terminado`
 - **Dependencias:** `KC-01-T01`.
@@ -130,7 +130,7 @@
 - **Descripción:** Eliminar la creación automática del superusuario `admin/admin` en `setup.ps1`/`setup.sh`, reemplazar el fallback inseguro de `SECRET_KEY` en `config/settings.py` por generación criptográfica persistida en `user_config_dir`, extraer el script anti-FOUC de `templates/base/base.html` a `static/js/theme-boot.js` para imponer middleware `Content-Security-Policy` (`script-src 'self'`), añadir `LoopbackHostGuard` y separar `/api/core/ping/` (mínimo) de `/api/core/health/` (`@login_required`, Sprint 17.6).
 - **Objetivo:** Cumplir `SEC-NET-02`, `SEC-AUTH-01`, `SEC-AUTH-02` y `SEC-WEB-02`.
 - **Justificación técnica:** Cerrar exposición de métricas sin sesión, DNS Rebinding y claves predecibles antes de empaquetar.
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-01-T03`, `KC-01-T04`.
 - **Archivos o componentes afectados:** `setup.ps1`, `setup.sh`, `.env.example`, `config/settings.py`, `apps/core/middleware.py`, `apps/core/views.py`, `apps/core/urls.py`, `templates/base/base.html`, `static/js/theme-boot.js`, `apps/core/tests.py`.
 - **Cambios requeridos:** Implementar `SecurityHeadersAndHostMiddleware`; mover boot de tema a script estático síncrono; exigir autenticación en `/api/core/health/` y dejar `/api/core/ping/` devolviendo únicamente `{"status": "ok"}`.
@@ -139,6 +139,10 @@
 - **Criterios de aceptación:** Petición anónima a `/api/core/health/` devuelve `401/302`; respuesta HTML incluye cabecera `Content-Security-Policy` con `script-src 'self'`; ningún script crea `admin/admin`.
 - **Pruebas requeridas:** Tests de cabeceras CSP, rechazo de `Host: evil.com`, autogeneración de `SECRET_KEY` y protección de `health_check`.
 - **Evidencias esperadas:** Tests de seguridad en `apps/core/tests.py` en verde.
+- **Evidencia del 2026-12-11:**
+  - `python manage.py test` ejecutó 60 casos en cada plataforma. Pasaron 58 en Windows y 59 en Linux. Los casos de enlace simbólico y junction se cubrieron en las plataformas correspondientes.
+  - `python tests/smoke/local_asgi.py --journal-mode wal` verificó Uvicorn con `DEBUG=False`, creación local de la clave, CSP, el rechazo de Host y Origin inválidos, ping público, salud autenticada y SSE en Windows y Linux.
+  - Con `--chrome`, la misma prueba verificó en Chrome el tema oscuro, el inicio de sesión real, el Markdown del chat y las migas de ruta de Workspaces con la CSP activa.
 - **Definition of Done:** Cumple `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `3` (`M`)
@@ -148,7 +152,7 @@
 - **Identificador único:** `KC-01-T06`
 - **Título:** Gestión completa de conversaciones, ajustes `UserPreferences` (`system`) e i18n `es`
 - **Descripción:** Configurar `LANGUAGE_CODE = 'es'` y manejo coherente de zona horaria (Sprint 17.1), usar `gettext_lazy` y `Meta.ordering = ['-created_at']` en `AgentSession` (Sprint 15.3), ampliar `UserPreferences.theme` con `'system'` conectando vista de ajustes de cuenta y cambio de contraseña + toasts login/logout (Sprints 17.5 y 17.9), añadir `WorkspaceForm` con conservación de estado en errores (Sprint 16.3) y completar gestión de hilos en `apps/chat` (renombrar, editar `system_prompt`, borrar mensaje y redirección contextual al eliminar hilo, Sprint 14.4).
-- **Objetivo:** Saldar la deuda funcional de experiencia de usuario detectada en `SPRINTS.md` sobre las apps base existentes.
+- **Objetivo:** Completar la gestión de conversaciones, las preferencias de cuenta y los formularios de workspace con interfaz en español.
 - **Justificación técnica:** Consolidar formularios, preferencias y consistencia lingüística antes de expandir la interfaz hacia el IDE completo.
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-01-T04`.

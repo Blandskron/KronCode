@@ -2,6 +2,7 @@
 
 > **Documento:** Análisis Técnico Comparativo de Bibliotecas, Motores y Herramientas de Empaquetado
 > **Fecha de verificación:** 2026-12-10
+> **Alcance temporal:** Evaluación de la Etapa 0. La [arquitectura actual](../architecture/current_architecture.md) registra las tecnologías adoptadas.
 > **Criterio rector:** Toda elección debe respetar las restricciones obligatorias (Django como núcleo, Python como lenguaje principal, SQLite predeterminado, sin exigir Node.js/Docker/Redis/Python al usuario final, funcionamiento 100 % offline y licencias compatibles con distribución Open Source).
 
 ---

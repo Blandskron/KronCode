@@ -1,5 +1,7 @@
 # Casos de Uso y Personas Usuarias
 
+> Referencia fundacional de Blandskron AI. Los casos describen expectativas de producto. El estado de cada capacidad está en el [roadmap de KronCode](../roadmap/ROADMAP.md).
+
 ## Personas Usuarias Objetivo
 
 ### 1. El Desarrollador Privacidad-First (Local Dev)

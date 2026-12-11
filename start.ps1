@@ -25,7 +25,7 @@ $kronWorker = Start-Process -FilePath $kronPython -ArgumentList @("manage.py", "
     -RedirectStandardError (Join-Path $kronLogDir "worker-error.log") -WindowStyle Hidden -PassThru
 
 try {
-    & $kronPython -m uvicorn config.asgi:application --host 127.0.0.1
+    & $kronPython -m uvicorn config.asgi:application --host 127.0.0.1 --no-proxy-headers
     exit $LASTEXITCODE
 } finally {
     if (!$kronWorker.HasExited) { $kronWorker.Kill() }

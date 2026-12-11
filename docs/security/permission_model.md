@@ -3,6 +3,7 @@
 > **Documento:** Especificación del Permission Engine, Límites Reales de Sandboxing por Plataforma y Control de Privacidad de Datos
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
 > **Fecha:** 2026-12-10
+> **Alcance:** Diseño objetivo del Permission Engine. Los controles ya disponibles se describen en [Seguridad](../../SECURITY.md) y en la [arquitectura actual](../architecture/current_architecture.md).
 
 ---
 

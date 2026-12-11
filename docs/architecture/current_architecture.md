@@ -1,7 +1,7 @@
 # Arquitectura Actual Documentada — Blandskron AI (Baseline v1.0 / Ciclo 12)
 
 > **Documento:** Arquitectura operativa de Blandskron AI durante la transición a KronCode
-> **Última actualización:** 2026-12-11 (`KC-01-T04`)
+> **Última actualización:** 2026-12-11 (`KC-01-T05`)
 > **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**, diferenciándolo explícitamente de las intenciones no conectadas de `ARCHITECTURE.md` inicial.
 
 ---
@@ -67,7 +67,7 @@ flowchart TD
 
 | App Django | Modelos en BD | Rutas Expuestas | Estado Operativo Real |
 |---|---|---|---|
-| `apps.core` | Ninguno | `/api/core/health/` | Devuelve JSON público con `% CPU` y `% RAM` vía `psutil`. |
+| `apps.core` | Ninguno | `/api/core/ping/`, `/api/core/health/` | Expone disponibilidad mínima. La sesión autenticada habilita las métricas de CPU y RAM vía `psutil`. |
 | `apps.accounts` | `User`, `UserPreferences` | `/accounts/login/`, `logout/`, `register/`, `profile/` | Autenticación funcional y dashboard real; `UserPreferences` nunca se consulta ni actualiza. |
 | `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/delete/`, `<id>/stream/` | Hilos y streaming SSE funcionales con turnos tipados (`ChatRequest`). Sin herramientas, métricas ni cancelación en backend. |
 | `apps.projects` | `Workspace` | `/projects/`, `<pk>/`, `<pk>/delete/` | Registra carpetas locales, navega árbol de directorios y ejecuta búsqueda lineal en Python. No abre contenido de archivos. |
@@ -91,7 +91,7 @@ flowchart TD
 
 El historial, los mensajes nuevos y cada actualización SSE pasan por el mismo renderizador de `static/js/chat.js`. Marked convierte el Markdown a HTML y DOMPurify devuelve un fragmento saneado antes de insertarlo en el documento. Se conservan las tablas, las listas, los enlaces de navegación y el resaltado. Se eliminan las imágenes del Markdown para evitar cargas automáticas desde el contenido de un mensaje. Si falta el renderizador o falla el saneamiento, el chat presenta texto plano.
 
-El [manifiesto de `static/vendor/`](../../static/vendor/manifest.json) registra el paquete, la versión, la licencia, la integridad SHA-512 del archivo npm y los hashes SHA-256 de cada bundle y licencia. Las versiones locales son [DOMPurify 3.5.1](https://github.com/cure53/DOMPurify/releases/tag/3.5.1), [marked 18.4.1](https://github.com/markedjs/marked/releases/tag/v18.4.1) y [highlight.js 11.12.0](https://github.com/highlightjs/highlight.js/releases/tag/11.12.0). El punto de entrada ASGI sirve los archivos recopilados por `collectstatic` con `DEBUG=False`. La CSP global se especifica en `KC-01-T05`.
+El [manifiesto de `static/vendor/`](../../static/vendor/manifest.json) registra el paquete, la versión, la licencia, la integridad SHA-512 del archivo npm y los hashes SHA-256 de cada bundle y licencia. Las versiones locales son [DOMPurify 3.5.1](https://github.com/cure53/DOMPurify/releases/tag/3.5.1), [marked 18.4.1](https://github.com/markedjs/marked/releases/tag/v18.4.1) y [highlight.js 11.12.0](https://github.com/highlightjs/highlight.js/releases/tag/11.12.0). El punto de entrada ASGI sirve los archivos recopilados por `collectstatic` con `DEBUG=False`. La CSP de las páginas admite scripts del mismo origen, incluido el arranque del tema antes de las hojas de estilo.
 
 ### 3.2 Flujo Real del Agente (`AgentOrchestrator.run_step`)
 1. El usuario crea sesión (`POST /agents/new/`). La vista crea `AgentSession`, instancia `AgentOrchestrator(session)` (que vuelve a cargar el modelo GGUF desde disco) y llama sincrónicamente a `run_step()` antes de responder el redirect HTTP.
@@ -109,6 +109,10 @@ El orquestador y la vista de aprobación llaman a `ToolRegistry.execute_tool()` 
 ### 3.4 Base de datos y arranque local
 
 `prepare_local_data` prepara los directorios y puede adoptar la base anterior mediante un respaldo de SQLite. La base original se conserva. Cada conexión activa las claves foráneas y espera hasta 5 segundos por un bloqueo. Las bases persistentes usan WAL y `synchronous=NORMAL` en runtimes corregidos. Las versiones afectadas por el fallo de reinicio usan el journal de reversión y `synchronous=FULL`. [Documentación de SQLite](https://sqlite.org/wal.html#the_wal_reset_bug)
+
+### 3.5 Seguridad web local
+
+El punto de entrada ASGI valida host, puerto y origen antes de servir archivos estáticos o delegar a Django. Los formularios y las solicitudes mutantes requieren su origen local y un token CSRF válido. Si el usuario omite la clave de firma de Django, la aplicación crea y reutiliza una clave privada en su directorio de configuración.
 
 ---
 

@@ -1,7 +1,7 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario Completo de las 80 Tareas Ejecutables (397 Story Points)
-> **Fecha:** 2026-12-10
+> **Documento:** Inventario de 81 tareas (397 puntos)
+> **Actualizado:** 2026-12-11
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
 > - **Tallas Fibonacci:** `XS (1)` · `S (2)` · `M (3)` · `L (5)` · `XL (8)`. *(Cero tareas `XXL (13)` sin descomponer).*
@@ -31,7 +31,7 @@
 | `KC-01-T02` | Conectar `ToolRegistry.execute_tool`, ampliar `redact_secrets` y vista de auditoría | P0 | M | 3 | `KC-01-T01` | `KC-01-T03`, `KC-01-T05` | Terminado |
 | `KC-01-T03` | Vendorizar `DOMPurify`, `marked` y `highlight.js` en local y erradicar XSS + CDNs | P0 | L | 5 | `KC-00-T04` | `KC-01-T01`, `KC-01-T04` | Terminado |
 | `KC-01-T04` | Actualizar a Django 5.2 LTS, `Uvicorn` ASGI, SQLite WAL y rutas `platformdirs` | P0 | L | 5 | `KC-00-T04` | `KC-01-T01`, `KC-01-T03` | Terminado |
-| `KC-01-T05` | Saneamiento de seguridad base: eliminar `admin/admin`, CSP estricta y salud protegida | P0 | M | 3 | `KC-01-T03`, `KC-01-T04` | `KC-01-T02` | Por hacer |
+| `KC-01-T05` | Saneamiento de seguridad base: eliminar `admin/admin`, CSP estricta y salud protegida | P0 | M | 3 | `KC-01-T03`, `KC-01-T04` | `KC-01-T02` | Terminado |
 | `KC-01-T06` | Gestión completa de conversaciones, ajustes `UserPreferences` (`system`) e i18n `es` | P1 | M | 3 | `KC-01-T04` | `KC-01-T07` | Por hacer |
 | `KC-01-T07` | Rebranding integral de interfaz, plantillas `404`/`500` e identidad SVG a **KronCode** | P1 | L | 5 | `KC-01-T03` | `KC-01-T06` | Por hacer |
 | `KC-01-T08` | Comando generador determinista de `asset-catalog.json` y test AST anti-`shell=True` | P0 | S | 2 | `KC-01-T01`, `KC-01-T04` | `KC-01-T06`, `KC-01-T07` | Por hacer |
@@ -48,16 +48,8 @@
 | `KC-02-T03` | Supervisor de procesos multiplataforma sin huérfanos (Windows Job Objects y POSIX PGID) | P0 | L | 5 | `KC-02-T01` | `KC-02-T02` | Por hacer |
 | `KC-02-T04` | Ventana nativa `pywebview`, pantalla de recuperación de arranque y `js_api` mínima segura | P0 | L | 5 | `KC-02-T02`, `KC-02-T03` | Etapa 3 | Por hacer |
 | `KC-02-T05` | Especificación `PyInstaller --onedir` reproducible (`kroncode.spec`) y `collectstatic` integrado | P0 | L | 5 | `KC-02-T04`, `KC-01-T07` | — | Por hacer |
-| `KC-02-T06` | Primeros scripts de empaquetado nativo Tier 1 (Inno Setup `.exe` y Linux `.AppImage`/`.deb`) | P1 | M | 4* → **M (3)** + doc `XS (1)` consolidado en **L (5)** -> *(ajustado a **M (3)** + validación en `KC-02-T05`, ver nota abajo)* | `KC-02-T05` | — | Por hacer |
-
-*(Nota de exactitud Fibonacci en Etapa 2: `KC-02-T01`(5) + `KC-02-T02`(5) + `KC-02-T03`(5) + `KC-02-T04`(5) + `KC-02-T05`(5) + `KC-02-T06`(**3**, talla M) + `KC-02-T07` Smoke test clean-install local (**1**, talla XS) = **29 SP** en estricto Fibonacci; reflejado abajo y en `phase_02_desktop.md`).*
-
-| ID | Título (Ajuste Fibonacci exacto Etapa 2) | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
-|---|---|---|:---:|---:|---|---|---|
 | `KC-02-T06` | Constructores iniciales de instaladores Tier 1 (Inno Setup Windows y AppImage/DEB Linux) | P1 | M | 3 | `KC-02-T05` | — | Por hacer |
 | `KC-02-T07` | Arnés automatizado de smoke-test de arranque congelado sin Python en PATH | P0 | XS | 1 | `KC-02-T05` | `KC-02-T06` | Por hacer |
-
-*(Total tareas Etapa 2: 7 tareas · 29 SP; ajuste compensado en Etapa 3 con 6 tareas para mantener 80 tareas exactas en total).*
 
 ---
 
@@ -194,9 +186,8 @@
 | `KC-12-T03` | Suite automatizada de instalación limpia sin Python, desinstalación limpia, migración entre versiones y cero procesos huérfanos en 3 SO | P0 | L | 5 | `KC-12-T02` | `KC-12-T04`, `KC-12-T05` | Por hacer |
 | `KC-12-T04` | Firma criptográfica de binarios/instaladores, notarización Apple macOS, generación de SBOM CycloneDX, checksums y `THIRD_PARTY_LICENSES` | P0 | L | 5 | `KC-12-T02` | `KC-12-T03`, `KC-12-T05` | Por hacer |
 | `KC-12-T05` | Implementar `UpdateManager` opt-in verificado criptográficamente con respaldo automático de SQLite y preservación de modelos GGUF | P1 | L | 5 | `KC-02-T01`, `KC-12-T04` | `KC-12-T03` | Por hacer |
-| `KC-12-T06` | Empaquetado opcional CLI `pyproject.toml`, asistente *First-Run Onboarding*, documentación final de usuario/desarrollador y checklist `v1.0.0` | P1 | M | 4* → **M (3)** + validación final release **`KC-12-T07` XS (1)** | `KC-12-T01`, `KC-12-T03`, `KC-12-T05` | — | Por hacer |
-
-*(Ajuste Fibonacci exacto en Etapa 12: `KC-12-T01`(5) + `KC-12-T02`(8) + `KC-12-T03`(5) + `KC-12-T04`(5) + `KC-12-T05`(5) + `KC-12-T06`(**3**, talla M: Onboarding + Docs + CLI package) + `KC-12-T07`(**1**, talla XS: Protocolo final de verificación y acta `KronEval` para `v1.0.0`) = **32 SP** en estricto Fibonacci; reflejado en `phase_12_production.md`).*
+| `KC-12-T06` | Empaquetado opcional CLI `pyproject.toml`, asistente *First-Run Onboarding* y documentación final | P1 | M | 3 | `KC-12-T01`, `KC-12-T03`, `KC-12-T05` | — | Por hacer |
+| `KC-12-T07` | Protocolo final de certificación `KronEval`, sincronización de catálogo y acta de lanzamiento `v1.0.0` | P0 | XS | 1 | `KC-12-T04`, `KC-12-T06` | — | Por hacer |
 
 ---
 
@@ -216,5 +207,5 @@
 
 - **Total de Etapas:** 14 (`Etapa 0` a `Etapa 13`)
 - **Total de Tareas Individuales:** **81 tareas** (100 % en escala Fibonacci estricta `1, 2, 3, 5, 8`; **0 tareas `XXL / 13`** sin descomponer)
-- **Total de Story Points:** **397 SP** (`34 SP` completados · `363 SP` pendientes)
-- **Distribución por Prioridad:** `P0`: 41 tareas · `P1`: 28 tareas · `P2`: 10 tareas · `P3`: 2 tareas
+- **Total de Story Points:** **397 SP** (`37 SP` completados · `360 SP` pendientes)
+- **Distribución por prioridad:** `P0`: 52 tareas · `P1`: 20 tareas · `P2`: 7 tareas · `P3`: 2 tareas

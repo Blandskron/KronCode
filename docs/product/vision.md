@@ -2,14 +2,14 @@
 
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Evolución desde:** Blandskron AI v1.0.0 (Ciclo 12)
-> **Estado documental:** Fuente de verdad de producto (Etapa 0 — Discovery & Architecture)
+> **Estado documental:** Visión y objetivos de producto. La [arquitectura actual](../architecture/current_architecture.md) registra las capacidades disponibles.
 > **Fecha de actualización:** 2026-12-10
 
 ---
 
 ## 1. Declaración de Visión
 
-**KronCode** es un entorno de desarrollo de software agéntico (*Agentic IDE*), open source, *local-first* y multiplataforma, construido sobre un núcleo modular en **Python y Django**.
+**KronCode** se desarrolla como un entorno de desarrollo de software agéntico (*Agentic IDE*), *local-first* y multiplataforma, construido sobre un núcleo modular en **Python y Django**.
 
 KronCode evoluciona la base funcional de **Blandskron AI** para dejar atrás el paradigma de simple interfaz de chat con generación de fragmentos de código y convertirse en una estación de ingeniería de software completa. Permite a desarrolladores individuales y equipos comprender repositorios complejos, editar código en un editor integrado con pestañas y diffs, operar una terminal interactiva real, gestionar modelos locales GGUF o proveedores remotos bajo control explícito, y coordinar agentes autónomos supervisados que planifican, modifican, prueban y auditan software sin ceder la soberanía de los datos.
 
@@ -17,7 +17,7 @@ KronCode evoluciona la base funcional de **Blandskron AI** para dejar atrás el 
 
 ## 2. Propuesta de Valor y Diferenciador Estratégico
 
-Mientras herramientas comerciales como **Google Antigravity**, **Cursor**, **Windsurf**, **Claude Code** u **OpenAI Codex** acoplan la experiencia de desarrollo a suscripciones en la nube, telemetría propietaria o ecosistemas cerrados en TypeScript/Electron, KronCode ofrece **soberanía tecnológica integral**:
+El diseño de KronCode prioriza que el usuario controle la ejecución, los modelos y los datos.
 
 1. **Soberanía de Modelos (*Bring Your Own Model / Key / Endpoint*):** Ejecución nativa de modelos locales GGUF optimizados según el hardware del equipo (`llama.cpp` / `llama-server`), conexión fluida con motores locales existentes (`Ollama`, `LM Studio`), o conexión explícita y auditada con APIs remotas (`OpenAI`, `Anthropic`, `Google Gemini`, `Groq`, `DeepSeek`, `OpenRouter`, `Azure OpenAI`). Jamás existe *fallback* silencioso desde un modelo local hacia la nube.
 2. **Soberanía de Agentes y Gobernanza:** El desarrollador controla el modo de operación (`Ask`, `Plan`, `Agent`, `Autonomous`), los presupuestos de tokens/iteraciones/costo, las políticas de herramientas y los puntos de restauración (*checkpoints*) verificados por código, nunca dependientes únicamente de instrucciones en el *prompt*.
@@ -50,7 +50,7 @@ Mientras herramientas comerciales como **Google Antigravity**, **Cursor**, **Win
 
 ## 5. Alcance Evolutivo: De Blandskron AI a KronCode
 
-| Dimensión | Estado en Blandskron AI (Actual) | Estado Objetivo en KronCode |
+| Dimensión | Línea base auditada en Blandskron AI | Estado objetivo en KronCode |
 |---|---|---|
 | **Entrega al usuario** | Scripts `setup.ps1`/`start.ps1` que exigen Python 3.12+ y terminal abierta | Aplicación de escritorio nativa instalable (`.exe`, `.AppImage`, `.deb`, `.dmg`) con `Desktop Launcher` autónomo |
 | **Interfaz principal** | Chat web, listado simple de archivos sin visor y línea de tiempo manual | IDE completo: explorador interactivo, editor **Monaco** multipestaña, visor Diff, terminal **xterm.js** (ConPTY/PTY), paneles Git, Problemas, Agentes y Modelos |
@@ -72,6 +72,6 @@ Para proteger la estabilidad, ligereza y mantenibilidad del producto:
 
 ---
 
-## 7. Relación con Documentos Históricos
+## 7. Referencias de producto
 
-Este documento sucede y amplía a [`docs/product/vision_y_alcance.md`](vision_y_alcance.md), [`docs/product/casos_de_uso_y_personas.md`](casos_de_uso_y_personas.md), [`docs/product/glosario.md`](glosario.md) y [`docs/product/riesgos.md`](riesgos.md), los cuales se conservan como registro fundacional de la etapa Blandskron AI v1.0.0. Los requisitos funcionales y no funcionales detallados se especifican en [`docs/product/product_requirements.md`](product_requirements.md).
+Los [requisitos](product_requirements.md) desarrollan los objetivos funcionales y de calidad. Los [casos de uso fundacionales](casos_de_uso_y_personas.md) conservan el contexto de Blandskron AI, y el [glosario](glosario.md) recoge la terminología. Los riesgos de ingeniería se siguen en el [roadmap](../roadmap/ROADMAP.md#4-matriz-integral-de-riesgos-de-ingeniería-y-mitigaciones) y en el [modelo de amenazas](../security/threat_model.md).

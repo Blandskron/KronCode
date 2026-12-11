@@ -30,9 +30,6 @@ python manage.py prepare_local_data
 python manage.py migrate
 python manage.py collectstatic --noinput
 
-echo "Creando usuario administrador por defecto (admin/admin)..."
-export DJANGO_SUPERUSER_PASSWORD="admin"
-python manage.py createsuperuser --noinput --username admin --email admin@example.com 2>/dev/null || true
-
 echo -e "\033[0;32mInstalación completada exitosamente.\033[0m"
+echo "Para agregar un administrador, ejecuta ./venv/bin/python manage.py createsuperuser"
 echo "Para iniciar el servidor, ejecuta: ./start.sh"

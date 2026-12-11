@@ -7,19 +7,24 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Seguridad local (KC-01-T05):** Control de host y origen en Django y ASGI, política CSP que limita los scripts al mismo origen y un endpoint público mínimo de disponibilidad. Las métricas de salud requieren sesión.
 - **Plataforma local (KC-01-T04):** Django 5.2 LTS y Uvicorn en loopback, estáticos con `DEBUG=False` y rutas de usuario para la base, los modelos y los logs. SQLite usa WAL en runtimes corregidos. La preparación de datos puede adoptar una base anterior conservando el archivo original.
 - **Chat offline (KC-01-T03):** DOMPurify 3.5.1, marked 18.4.1 y highlight.js 11.12.0 se sirven desde `static/vendor/`, con licencias y hashes verificados.
 - **Auditoría (KC-01-T02):** `/audit/` registra inicios y cierres de sesión, ejecuciones de herramientas y vistas previas. La consulta ofrece filtros por fecha y acción, y permite a superusuarios filtrar por usuario.
 - **Interfaz (Ciclo 12):** Rediseño completo del front. Sistema de diseño con tokens en `static/css/`, modo claro y oscuro más seguimiento del sistema, iconografía SVG local (`templates/base/_icons.html`), shell de aplicación con barra lateral colapsable, y superficie conversacional con composer que crece, parada de generación y bloques de código con copiado. Sin CSS embebido en plantillas y sin emojis.
 - **Inferencia:** Camino conversacional en el contrato del motor. `ChatRequest`/`ChatTurn` en `apps/inference/contracts.py` y los métodos `chat()`/`chat_stream()` en `InferenceBackend`. El backend es ahora quien aplica la plantilla de chat del modelo.
-- **Backlog:** `SPRINTS.md` en la raíz, con la lógica pendiente de conectar detectada durante el rediseño (Ciclos 12-17).
+- **Backlog:** Los pendientes detectados en los ciclos 12–17 se consolidaron en el roadmap. La [trazabilidad](docs/discovery/gap_analysis.md#2-trazabilidad-de-sprints-previos) conserva la relación con los sprints anteriores.
 
 ### Fixed
+- **Credenciales iniciales:** Los instaladores dejan la creación del administrador al usuario. Si la instalación carece de una clave Django configurada, genera una y la guarda en su directorio de configuración.
 - **Chat en ASGI:** Uvicorn entrega los eventos SSE a medida que el backend genera la respuesta.
 - **Seguridad del chat (KC-01-T03):** El historial y las respuestas en streaming insertan fragmentos saneados. Se conservan el formato Markdown y el resaltado, y se usa texto plano si el saneamiento falla.
 - **Privacidad (KC-01-T02):** Los resultados del agente y las descripciones de auditoría se redactan antes de guardarse. El registro reconoce claves de proveedores, credenciales de URL y bloques de claves privadas.
 - **Seguridad (KC-01-T01):** Las herramientas reciben el workspace de la sesión autenticada. Las rutas se validan de forma canónica, los archivos sensibles se bloquean y las ediciones aprobadas se aplican de forma atómica. Los subprocesos usan argumentos estructurados, entorno filtrado y aprobación por paso.
 - **Chat:** Los mensajes con la misma marca temporal conservan su orden de inserción al preparar el historial de inferencia.
+
+### Changed
+- **Documentación:** El roadmap concentra el backlog activo. Se retiraron el plan de trabajo completado, el backlog antiguo de sprints y dos documentos fundacionales absorbidos por la visión del producto y el modelo de amenazas.
 - **Chat:** El modelo continuaba escribiendo después de responder, inventando turnos de `Usuario:`/`Asistente:` hasta agotar `max_tokens`. La vista formateaba el diálogo a mano en un formato ajeno al modelo instruct y ningún llamador definía secuencias de parada. Ahora el historial viaja como turnos con rol y `LlamaCppBackend` usa `create_chat_completion`, que aplica la plantilla embebida en el GGUF y respeta sus tokens de fin de turno. El mismo defecto estaba en `apps/agents/orchestrator.py`.
 - **Inferencia:** El camino de *completion* cruda añade los tokens de fin de turno de Llama 3 al conjunto de parada, que llama.cpp no trata como EOS por sí solo. `finish_reason` se normaliza a los valores admitidos por el contrato.
 - **Interfaz:** El cambio de tema en caliente dejaba colores obsoletos en los elementos con transición sobre valores resueltos vía `var()`. El coloreado de diffs se aplicaba a cualquier salida de herramienta y rompía el ajuste de línea.

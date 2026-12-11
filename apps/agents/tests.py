@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from apps.projects.models import Workspace
@@ -16,6 +16,7 @@ from .orchestrator import AgentOrchestrator
 
 class ToolApprovalTests(TestCase):
     def setUp(self):
+        self.client = Client(headers={"host": "localhost", "origin": "http://localhost"})
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()

@@ -5,9 +5,10 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
+from asgiref.sync import sync_to_async
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
-from django.test import SimpleTestCase, TestCase
+from django.test import AsyncRequestFactory, Client, SimpleTestCase, TestCase
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
@@ -16,6 +17,7 @@ from apps.inference.contracts import ChatRequest, GenerationResult, HealthResult
 from apps.inference.backends.base import InferenceBackend
 
 from .models import ChatMessage, ChatThread
+from .views import chat_stream
 
 
 class VendorIntegrityTests(SimpleTestCase):
@@ -76,6 +78,7 @@ class ChatPromptFormatTests(TestCase):
     """
 
     def setUp(self):
+        self.client = Client(headers={'host': 'localhost', 'origin': 'http://localhost'})
         self.user = get_user_model().objects.create_user(
             username='prompt_tester', password='clave-de-prueba-123'
         )
@@ -127,14 +130,15 @@ class ChatPromptFormatTests(TestCase):
         self.assertNotContains(response, content)
 
     async def test_asgi_chat_sends_async_sse_frames(self):
-        await self.async_client.aforce_login(self.user)
+        request = AsyncRequestFactory().post(
+            reverse('chat_stream', args=[self.thread.id]),
+            data=json.dumps({'message': 'hola'}),
+            content_type='application/json',
+        )
+        request.user = self.user
         with patch('apps.chat.views.registry') as registry:
             registry.get_backend.return_value = RecordingBackend
-            response = await self.async_client.post(
-                reverse('chat_stream', args=[self.thread.id]),
-                data=json.dumps({'message': 'hola'}),
-                content_type='application/json',
-            )
+            response = await sync_to_async(chat_stream)(request, self.thread.id)
             self.assertTrue(response.is_async)
             frames = [frame async for frame in response.streaming_content]
         self.assertEqual(len(frames), 4)

@@ -1,22 +1,29 @@
 # Políticas de Seguridad (SECURITY.md)
 
-La seguridad es el pilar de Blandskron AI, dado que modelos de IA locales tienen el potencial de dañar el equipo si no se limitan.
+Esta guía recoge los controles operativos de KronCode y el canal para reportar vulnerabilidades.
 
 ## Reporte de Vulnerabilidades
-Por favor, **NO** reportes vulnerabilidades de seguridad en los Issues públicos. Envía un correo electrónico al equipo mantenedor (detallado en el portal de la organización).
+Canaliza los reportes de vulnerabilidades de forma privada con el equipo mantenedor. Incluye la versión afectada y el impacto observado con los datos sensibles redactados.
 
 ## Restricciones del Sistema
-### 1. Workspaces (Sandboxing de Rutas)
-El agente sólo tiene permiso de lectura y escritura dentro de las carpetas que el usuario haya registrado explícitamente como "Workspace".
-- Las rutas relativas como `../../` deben resolverse de forma absoluta y validarse contra la raíz del Workspace. Si escapan la raíz, se deniega el acceso.
-- Los Symlinks a zonas exteriores están prohibidos o bloqueados de fábrica.
 
-### 2. Ejecución de Comandos
-El agente no puede ejecutar código arbitrario como `subprocess.run(comando_inventado)`. Solo puede invocar subprocesos preaprobados (ej. `pytest`, `git status`) bajo argumentos fuertemente validados.
-El uso de `shell=True` en Python está **estrictamente prohibido** en el backend.
+### Servidor web local
 
-### 3. Redacción de Secretos
-El agente nunca tendrá acceso a archivos de llaves (`.env`, `.pem`, `id_rsa`) a menos que el usuario apague explícitamente esta protección.
+El arranque enlaza Uvicorn a `127.0.0.1`. El control de entrada valida el host y el puerto de escucha. Las solicitudes mutantes requieren el origen exacto del servicio local y pasan por la protección CSRF de Django. La política de contenido permite cargar scripts de la aplicación desde el mismo origen. [Protección CSRF en Django](https://docs.djangoproject.com/en/5.2/ref/csrf/) · [Directiva script-src de CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src)
+
+`/api/core/ping/` indica disponibilidad. Las métricas de `/api/core/health/` requieren una sesión autenticada. Los administradores se crean de forma interactiva y Django genera una clave de firma local cuando el usuario no proporciona una. [Configuración de la clave en Django](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/#secret-key)
+
+### Workspaces
+
+`CanonicalPathGuard` valida que la ruta real permanezca en el workspace de la sesión y protege archivos sensibles, incluso si se alcanzan por un enlace simbólico o una junction.
+
+### Ejecución de herramientas
+
+El registro valida los argumentos y el propietario del workspace. Las herramientas de subprocesos usan listas de argumentos, un entorno filtrado y `shell=False`. Las ediciones y los subprocesos requieren aprobación del paso. Las pruebas autorizadas pueden ejecutar código del workspace.
+
+### Secretos y auditoría
+
+Los accesos a archivos como `.env`, `.pem` e `id_rsa` están restringidos. Los resultados de herramientas y las descripciones de auditoría se redactan antes de guardarse. La [arquitectura actual](docs/architecture/current_architecture.md) documenta el alcance de los controles operativos.
 
 ## Modo de Autonomía
 Por defecto, el agente opera en "Modo Asistido". El agente puede proponer cambios de código que el usuario ve visualmente (como Diff) y aprueba antes de ser guardados en el disco.

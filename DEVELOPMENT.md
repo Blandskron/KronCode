@@ -35,10 +35,14 @@ Este documento guía la configuración del entorno de desarrollo local de KronCo
 Ejecuta Uvicorn desde el directorio de `manage.py`. Con `DJANGO_DEBUG=False`, el servidor ASGI entrega los archivos recopilados en `STATIC_ROOT`.
 
 ```bash
-python -m uvicorn config.asgi:application --host 127.0.0.1
+python -m uvicorn config.asgi:application --host 127.0.0.1 --no-proxy-headers
 ```
 
 `start.ps1` y `start.sh` preparan los directorios, actualizan la base y los estáticos, e inician Uvicorn y el worker. Abre `http://127.0.0.1:8000` para entrar en la aplicación.
+
+Crea un administrador, si lo necesitas, con `python manage.py createsuperuser`. Si una instalación anterior conserva el administrador de demostración, usa `python manage.py changepassword admin` para actualizar su contraseña.
+
+Si omites `DJANGO_SECRET_KEY`, el primer arranque genera una clave y la guarda en `django-secret-key` dentro del directorio de configuración del usuario. Con `KRONCODE_DATA_DIR`, se usa su subdirectorio `config/`. Conserva ese archivo si trasladas una instalación.
 
 ### Datos locales
 
@@ -54,4 +58,4 @@ python manage.py test
 python tests/smoke/local_asgi.py
 ```
 
-La prueba de arranque usa una base temporal, un backend simulado y un puerto local efímero.
+La prueba de arranque usa una base temporal, un backend simulado y un puerto local efímero. Con Node y Chrome instalados, puedes incluir las comprobaciones de interfaz con `python tests/smoke/local_asgi.py --chrome "<ruta de Chrome>"`.
