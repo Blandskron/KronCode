@@ -153,12 +153,11 @@ def healthy():
         # Sólo permanecen los procesos del runtime WebView, que terminan con este proceso.
         leftovers = [
             child for child in psutil.Process().children(recursive=True)
-            if child.is_running() and "webview" not in child.name().lower()
+            if child.is_running() and not any(
+                engine in child.name().lower() for engine in ("webview", "webkit")
+            )
         ]
-        # WebKitGTK cierra sus auxiliares al terminar este proceso; test_frozen_smoke.py lo
-    # comprueba desde fuera.
-    leftovers = [child for child in leftovers if not child.name().startswith("WebKit")]
-    assert not leftovers, leftovers
+        assert not leftovers, leftovers
         print(log)
     return 0
 
