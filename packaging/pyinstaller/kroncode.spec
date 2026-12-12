@@ -43,14 +43,21 @@ def modules(package):
 
 DJANGO_APPS = ("admin", "auth", "contenttypes", "sessions", "messages", "staticfiles")
 
-# Django descubre aplicaciones, migraciones, comandos y backends por nombre.
+# Django carga por nombre aplicaciones, migraciones, comandos, backends, middleware,
+# procesadores de contexto, etiquetas de plantilla y formatos regionales.
 hiddenimports = sorted(set().union(
     modules("apps"), modules("config"), modules("desktop"),
     *(modules(f"django.contrib.{app}") for app in DJANGO_APPS),
     modules("django.core.management.commands"),
     modules("django.db.backends.sqlite3"),
-    modules("django.template.loaders"),
+    modules("django.conf.locale.en"),
+    modules("django.conf.locale.es"),
+    modules("django.core.cache.backends"),
+    modules("django.core.files.storage"),
+    modules("django.middleware"),
+    modules("django.template"),
     modules("django.templatetags"),
+    modules("django.views"),
     modules("uvicorn"),
     modules("keyring.backends"),
     modules("platformdirs"),

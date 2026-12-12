@@ -153,6 +153,9 @@ class FrozenSmokeTests(SimpleTestCase):
         log = self._log()
         self.assertIn("Servidor Desktop disponible en loopback.", log)
         self.assertIn("Servidor Desktop detenido.", log)
+        if os.name == "nt":
+            # Un backend ausente en el bundle degradaría en silencio al archivo privado.
+            self.assertEqual(DesktopState.load(self.data / "config").key_storage, "keyring")
         with closing(sqlite3.connect(self.data / "kroncode.sqlite3")) as database:
             self.assertEqual(database.execute("PRAGMA journal_mode").fetchone()[0], persistent_journal_mode())
             applied = set(database.execute("SELECT app, name FROM django_migrations"))
