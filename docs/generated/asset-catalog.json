@@ -220,18 +220,6 @@
         "path": "docs/distribution/compatibility_matrix.md"
       },
       {
-        "id": "design_atomic",
-        "path": "docs/design-system/ATOMIC_DESIGN.md"
-      },
-      {
-        "id": "design_audit",
-        "path": "docs/design-system/FRONTEND_AUDIT_ROADMAP.md"
-      },
-      {
-        "id": "design_branding",
-        "path": "docs/design-system/BRANDING_GUIDELINES.md"
-      },
-      {
         "id": "design_components",
         "path": "docs/design-system/COMPONENT_CATALOG.md"
       },
@@ -294,10 +282,6 @@
       {
         "id": "docs/decisions/ADR-0012-kron-design-system",
         "path": "docs/decisions/ADR-0012-kron-design-system.md"
-      },
-      {
-        "id": "docs/product/glosario",
-        "path": "docs/product/glosario.md"
       },
       {
         "id": "docs_index",
@@ -366,10 +350,6 @@
       {
         "id": "roadmap_backlog",
         "path": "docs/roadmap/backlog.md"
-      },
-      {
-        "id": "roadmap_dependencies",
-        "path": "docs/roadmap/dependency_graph.md"
       },
       {
         "id": "roadmap_master",
@@ -699,11 +679,6 @@
       }
     ],
     "skills": [
-      {
-        "id": "analyze-project",
-        "name": "Analizar Proyecto",
-        "path": ".agents/skills/analyze-project/SKILL.md"
-      },
       {
         "id": "django-frontend",
         "name": "Django Frontend",

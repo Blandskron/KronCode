@@ -22,6 +22,6 @@ Para preparar el entorno y abrir la aplicación local, sigue la [guía de desarr
 - [Índice completo](docs/index.md)
 - [Visión de producto](docs/product/vision.md)
 - [Arquitectura actual](docs/architecture/current_architecture.md)
-- [Backlog y evidencias](docs/roadmap/backlog.md)
+- [Tareas pendientes](docs/roadmap/backlog.md)
 - [Contribución](CONTRIBUTING.md) y [guía para agentes](AGENTS.md)
 - [Seguridad](SECURITY.md) y [cambios](CHANGELOG.md)

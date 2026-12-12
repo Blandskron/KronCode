@@ -6,7 +6,7 @@ Este documento es el **Punto de Entrada Universal** para cualquier Agente Autón
 KronCode evoluciona Blandskron AI hacia un entorno de desarrollo agéntico, *local-first* y multiplataforma. El núcleo operativo es un monolito modular **Python + Django + SQLite** servido por Uvicorn. El paquete `desktop/` abre la aplicación en una ventana `pywebview` y `packaging/` la congela con `PyInstaller --onedir`.
 
 - **Fuente Única de Verdad del Plan Maestro:** [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md). Su cabecera indica la etapa actual y la **siguiente tarea ejecutable**; no la copies en otros documentos.
-- **Trabajo pendiente:** [`docs/roadmap/backlog.md`](docs/roadmap/backlog.md) sólo lista tareas sin terminar. Las pistas paralelas están en [`docs/roadmap/dependency_graph.md`](docs/roadmap/dependency_graph.md).
+- **Trabajo pendiente:** [`docs/roadmap/backlog.md`](docs/roadmap/backlog.md) sólo lista tareas sin terminar. Las pistas paralelas están en la sección 5 del roadmap.
 
 ## 2. Mapa de Dominios Real (Arquitectura Actual → Objetivo)
 El proyecto es un **Monolito Modular Django**. El código de dominio reside en `apps/` y `desktop/` coordina el ciclo de vida del Desktop Launcher:
@@ -49,7 +49,6 @@ Tus habilidades específicas para este proyecto están documentadas en `.agents/
 | [`django-frontend`](.agents/skills/django-frontend/SKILL.md) | Al modificar `templates/`, `static/js/` o formularios |
 | [`kron-branding`](.agents/skills/kron-branding/SKILL.md) | Al tocar logo, acento, `brand.css` o textos visibles |
 | [`ui-ux-pro-max`](.agents/skills/ui-ux-pro-max/SKILL.md) | Al diseñar o revisar un flujo, formulario, diálogo, navegación o gráfico |
-| [`analyze-project`](.agents/skills/analyze-project/SKILL.md) | Al analizar un repositorio nuevo |
 
 Si se contradicen, prevalece `kron-design-system`, después `kron-branding` y por último `ui-ux-pro-max`.
 

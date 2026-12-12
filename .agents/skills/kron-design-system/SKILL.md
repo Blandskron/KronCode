@@ -19,10 +19,10 @@ Lee sólo el que necesites, en `docs/design-system/`:
 |---|---|
 | Principios, capas y cómo extender | `DESIGN_SYSTEM.md` |
 | Elegir un token | `DESIGN_TOKENS.md` |
-| Ubicar un componente | `ATOMIC_DESIGN.md` |
+| Ubicar un componente | `DESIGN_SYSTEM.md`, sección Atomic Design |
 | Marcado y variantes | `COMPONENT_CATALOG.md` |
 | Estados, formularios, teclado, textos | `UX_UI_GUIDELINES.md` |
-| Color de producto y logo | `BRANDING_GUIDELINES.md` |
+| Color de producto, logo y voz | La skill `kron-branding` |
 
 ## Reglas
 1. **Tokens.** Un componente lee tokens de componente o semánticos, nunca primitivos ni colores sueltos. Los colores sólo se declaran en `kds/tokens/`, `css/brand.css` y `css/code-theme.css`.

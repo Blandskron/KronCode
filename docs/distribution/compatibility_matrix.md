@@ -25,18 +25,18 @@
 
 | Backend de Aceleración | Hardware Objetivo | Sistemas Operativos Aplicables | Requisitos del Host | Mecanismo de Entrega en KronCode | Estrategia de Fallback | Estado de Validación |
 |---|---|---|---|---|---|---|
-| **CPU (SIMD: AVX2 / AVX-512 / ARM NEON)** | Cualquier procesador moderno 64-bit | Windows, Linux, macOS | Mínimo 8 GB RAM (recomendado 16+ GB RAM) | **Incluido de base** (`llama-server` CPU + `mmap`) | Nivel base universal (si falta AVX2, binario genérico x86-64/NEON) | Base verificada hoy vía `llama-cpp-python` CPU en Windows; `llama-server` en **Etapa 3/4** |
-| **Vulkan 1.2+** | GPUs NVIDIA, AMD Radeon e Intel Arc / Iris Xe | Windows (`x64`/`ARM64`), Linux (`x64`/`arm64`) | Driver gráfico estándar con soporte Vulkan 1.2+ (sin exigir CUDA Toolkit ni ROCm gigante) | Pack ligero prioritario multi-GPU (~20 MB) | Si `llama-server` Vulkan falla al iniciar o falta VRAM → **Fallback automático a CPU** | Planificado → **Etapa 4** |
-| **NVIDIA CUDA (12.x)** | NVIDIA RTX serie 20/30/40/50 y GTX 16xx+ (Compute >= 6.1) | Windows `x64`, Linux `x64` | Driver NVIDIA actualizado compatible con CUDA 12 | Runtime Pack descargable bajo demanda en `user_data_dir/runtimes/cuda12` | Si driver < CUDA 12 → Prueba Vulkan → **Fallback a CPU** | Planificado → **Etapa 4** |
-| **Apple Metal** | Apple Silicon M1, M2, M3, M4 (Memoria Unificada) | macOS `arm64` | macOS 13+ | **Incluido de serie** en el bundle `KronCode.app` ARM64 | Si falla shader Metal → **Fallback a CPU ARM NEON** | Planificado → **Etapa 4 / 12** |
-| **AMD ROCm (HIP)** | GPUs AMD Radeon / Instinct soportadas oficialmente por ROCm | Linux `x64` (y Windows HIP en GPUs soportadas) | Runtime ROCm 6.x instalado en el sistema | Runtime Pack opcional `rocm` (en Windows/GPUs Radeon de consumo se recomienda **Vulkan** por mayor cobertura de modelos) | Si ROCm no soporta la tarjeta (`gfx` no listado) → **Vulkan** → **CPU** | Planificado → **Etapa 4 / 12** |
+| **CPU (SIMD: AVX2 / AVX-512 / ARM NEON)** | Cualquier procesador moderno 64-bit | Windows, Linux, macOS | Mínimo 8 GB RAM (recomendado 16+ GB RAM) | **Incluido de base** (`llama-server` CPU + `mmap`) | Nivel base universal (si falta AVX2, binario genérico x86-64/NEON) | Verificada con `llama-cpp-python` en Windows. El adaptador de `llama-server` está implementado y probado sólo con un servidor simulado |
+| **Vulkan 1.2+** | GPUs NVIDIA, AMD Radeon e Intel Arc / Iris Xe | Windows (`x64`/`ARM64`), Linux (`x64`/`arm64`) | Driver gráfico estándar con soporte Vulkan 1.2+ (sin exigir CUDA Toolkit ni ROCm gigante) | Pack ligero prioritario multi-GPU (~20 MB) | Si `llama-server` Vulkan falla al iniciar o falta VRAM → **Fallback automático a CPU** | Detección probada con una Intel Iris Xe en Windows; inferencia sin probar |
+| **NVIDIA CUDA (12.x)** | NVIDIA RTX serie 20/30/40/50 y GTX 16xx+ (Compute >= 6.1) | Windows `x64`, Linux `x64` | Driver NVIDIA actualizado compatible con CUDA 12 | Runtime Pack descargable bajo demanda en `user_data_dir/runtimes/cuda12` | Si driver < CUDA 12 → Prueba Vulkan → **Fallback a CPU** | Detección implementada, sin probar con una tarjeta real. El pack descargable sigue planificado |
+| **Apple Metal** | Apple Silicon M1, M2, M3, M4 (Memoria Unificada) | macOS `arm64` | macOS 13+ | **Incluido de serie** en el bundle `KronCode.app` ARM64 | Si falla shader Metal → **Fallback a CPU ARM NEON** | Detección implementada, sin probar en un Mac. Inclusión en el bundle → **Etapa 12** |
+| **AMD ROCm (HIP)** | GPUs AMD Radeon / Instinct soportadas oficialmente por ROCm | Linux `x64` (y Windows HIP en GPUs soportadas) | Runtime ROCm 6.x instalado en el sistema | Runtime Pack opcional `rocm` (en Windows/GPUs Radeon de consumo se recomienda **Vulkan** por mayor cobertura de modelos) | Si ROCm no soporta la tarjeta (`gfx` no listado) → **Vulkan** → **CPU** | Detección implementada, sin probar con una tarjeta real. Pack → **Etapa 12** |
 | **Intel SYCL** | Intel Arc / Data Center GPU Max | Windows `x64`, Linux `x64` | Requiere Intel oneAPI Base Toolkit preinstalado por el usuario | Experimental / BYOE; para usuarios finales con GPU Intel se recomienda **Vulkan** de fábrica | **Vulkan** → **CPU** | Evaluado (Opcional en **Etapa 13**, solo se habilita si oneAPI está presente y validado) |
 
 ---
 
 ## 3. Guía de Recomendación Automática de Modelos por Recursos Reales (`Hardware Manager`)
 
-El `Hardware Manager` utilizará los siguientes umbrales conservadores verificables para recomendar cuantizaciones y prevenir bloqueos OOM:
+Orientación para elegir un modelo. KronCode no aplica esta tabla: calcula el ajuste de cada modelo con la memoria libre (`apps/inference/optimizer.py`).
 
 | Perfil Detectado en el Equipo | Memoria Disponible para IA | Recomendación Local GGUF Predeterminada | `n_ctx` Seguro Sugerido | Advertencia del Sistema |
 |---|---|---|---|---|

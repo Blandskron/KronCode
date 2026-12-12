@@ -61,3 +61,7 @@ En macOS, `Cmd`. Todo atajo global usa modificador (WCAG 2.1.4). `Ctrl+P`, `Ctrl
 
 ## Anchuras
 Comprueba 320, 390, 1024 y 1440 px. Por debajo de 960 px la barra lateral pasa a ser un cajón; por debajo de 600 px las tablas se apilan.
+
+## Pendiente de verificar
+- La interfaz no se ha abierto en WebKitGTK (Linux, salvo el arranque de la ventana) ni en WKWebView (macOS).
+- Falta un recorrido con NVDA, Narrador o VoiceOver y con personas usuarias. axe detecta sólo una parte de los problemas.

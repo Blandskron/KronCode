@@ -3,7 +3,7 @@
 > **Documento:** Compuertas verificables de calidad, protocolos de medición, objetivos de rendimiento y taxonomía de pruebas automatizadas
 > **Versión:** 1.1 (incorpora la estrategia de pruebas)
 > **Fecha:** 2026-12-12
-> **Línea base:** Las mediciones históricas corresponden al commit `c3018d1`. Las evidencias de tareas implementadas se registran en los [archivos de fase](../roadmap/ROADMAP.md#5-índice-de-documentos-detallados-de-fases-del-roadmap).
+> **Línea base:** Las mediciones históricas corresponden al commit `c3018d1`. Las evidencias de tareas implementadas se registran en los [archivos de fase](../roadmap/phases/).
 
 ---
 
@@ -58,7 +58,7 @@ Para garantizar objetividad científica y evitar métricas anecdóticas:
 
 ## 4. Pirámide y Taxonomía de Pruebas de KronCode
 
-KronCode adopta **`pytest` + `pytest-django` + `pytest-asyncio`** (compatible hacia atrás con `python manage.py test` durante la transición de la Etapa 1) complementado con **`Playwright`** en CI para flujos E2E de interfaz IDE/accesibilidad/offline, sin exigir ninguna dependencia de test en el binario distribuido al usuario final.
+La suite usa el ejecutor de Django (`python manage.py test`); no depende de `pytest`. **`Playwright`** cubre la interfaz y la accesibilidad desde fuera del repositorio (ADR-0012). Ninguna dependencia de pruebas entra en el binario distribuido. Las categorías de la sección 5 marcan el objetivo: sus rutas son planificadas y varias todavía no existen.
 
 ```mermaid
 flowchart TB

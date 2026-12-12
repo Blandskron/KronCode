@@ -16,8 +16,16 @@ Que cada producto se reconozca como parte de Kron y, a la vez, como él mismo. S
 ## Identidad de KronCode
 - **Nombre:** KronCode, en una palabra. Lema: *Your Code. Your Models. Your Agents.*
 - **Firma del sistema:** Kron Design System, *By BLANDSKRON*. No aparece en la interfaz del producto.
-- **Logo:** `static/img/kroncode-icon.svg`. No se recolorea, deforma, gira ni recompone.
-- **Acento:** terracota `#C66B40`. Alcanza 3.76:1 sobre blanco: sirve para indicadores y gráficos, no para texto.
+- **Logo:** `static/img/kroncode-icon.svg`, entre 24 y 32 px junto al nombre. No se recolorea, deforma, gira, recompone ni se coloca sobre un fondo teñido. Es índigo y convive con el acento terracota porque aparece una sola vez por pantalla; cambiarlo es una decisión de marca.
+- **Acento:** terracota `#C66B40`.
+- **Compartido con todo Kron, no se toca:** neutros, estados, tipografía (Inter y JetBrains Mono), iconos (Lucide, trazo 1.75), forma, densidad y voz.
+
+| Muestra | Contraste | Permitido |
+|---|---|---|
+| `#C66B40` sobre blanco | 3.76:1 | Indicadores, gráficos |
+| `#A9532C` sobre blanco | 5.30:1 | Texto, enlaces, foco en claro |
+| `#E08F68` sobre `#0D0D0D` | 7.28:1 | Texto y enlaces en oscuro |
+| `#D98259` sobre `#0D0D0D` | Más de 3:1 | Foco en oscuro |
 
 | Uso | Token |
 |---|---|
@@ -40,7 +48,7 @@ Que cada producto se reconozca como parte de Kron y, a la vez, como él mismo. S
 ## Un producto nuevo
 1. Copia `static/css/brand.css` y define sus siete `--kron-product-*` por tema.
 2. Comprueba 4.5:1 para texto y 3:1 para indicadores con `kds.py contrast`.
-3. Sustituye logo, nombre y `theme-color`. No modifiques `static/kds/`.
+3. Sustituye logo, nombre, manifiesto y `theme-color`. No modifiques `static/kds/`.
 
 ## Criterio de calidad
 Al quitar `brand.css` la aplicación queda neutra y sigue siendo usable.
