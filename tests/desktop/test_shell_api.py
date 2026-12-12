@@ -36,6 +36,8 @@ class FakeWindow:
         self.dialogs = []
         self.loaded = []
         self.destroyed = False
+        self.events = SimpleNamespace(loaded=Event())
+        self.events.loaded.set()
 
     def get_current_url(self):
         return self.url
@@ -387,6 +389,22 @@ class ShellLifecycleTests(TemporaryInstallation):
         details = shell.api.recovery_details()
         self.assertIn("La migración de SQLite falló", details["message"])
         self.assertIsNone(shell.api.select_workspace_folder())
+
+    def test_recovery_waits_for_the_splash_so_the_bridge_is_injected_once(self):
+        @contextmanager
+        def factory(username, *, require_password):
+            raise BootstrapError("Fallo inmediato.")
+            yield
+
+        shell = self.shell(factory)
+        shell.window.events.loaded.clear()
+        shell._boot.start()
+        shell._boot.join(0.5)
+        self.assertTrue(shell._boot.is_alive())
+        self.assertEqual(shell.window.loaded, [])
+        shell.window.events.loaded.set()
+        shell._boot.join(10)
+        self.assertEqual(shell.window.loaded, [("html", RECOVERY_HTML)])
 
     def test_unexpected_errors_show_a_generic_message(self):
         @contextmanager

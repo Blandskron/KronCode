@@ -5,10 +5,8 @@ Sin esa variable se omite: la suite normal no exige una compilación previa.
 """
 
 import ctypes
-import json
 import os
 import shutil
-import socket
 import sqlite3
 import subprocess
 import time
@@ -16,7 +14,6 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import ProxyHandler, build_opener
 
 import psutil
 from django.db.migrations.loader import MigrationLoader
@@ -30,6 +27,13 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMAND = [str(ROOT / "dist" / "KronCode" / ("KronCode.exe" if os.name == "nt" else "KronCode"))]
 TIMEOUT = 25
 _PYTHON_NAMES = ("python", "python3", "py")
+_SCREENSHOT = """
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+[System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+$image.Save($env:KRONCODE_SMOKE_SCREENSHOT)
+"""
 _PRIVATE_PREFIXES = ("PYTHON", "DJANGO_", "KRONCODE_", "LLM_", "VIRTUAL_ENV")
 
 
@@ -108,9 +112,9 @@ class FrozenSmokeTests(SimpleTestCase):
         if DesktopState.load(config).key_storage == "keyring":
             _native_keyring().delete_password(SERVICE, _account(config))
 
-    def _start(self, *arguments, **extra):
+    def _start(self, *arguments):
         process = subprocess.Popen(
-            [*COMMAND, *arguments], cwd=self.data, env={**self.env, **extra}, shell=False,
+            [*COMMAND, *arguments], cwd=self.data, env=self.env, shell=False,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         self.addCleanup(self._kill_family, process)
@@ -141,6 +145,15 @@ class FrozenSmokeTests(SimpleTestCase):
         self.assertEqual(process.poll(), 0, self._log())
         _, alive = psutil.wait_procs(list(self.family.values()), timeout=5)
         self.assertEqual(alive, [], "Quedaron procesos hijos después del cierre.")
+
+    def _screenshot(self):
+        # Sólo en CI: en un equipo personal la captura incluiría otras ventanas.
+        target = os.environ.get("KRONCODE_SMOKE_SCREENSHOT")
+        if target:
+            subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _SCREENSHOT],
+                shell=False, timeout=60, check=False,
+            )
 
     def _diagnosis(self, process):
         members = []
@@ -173,30 +186,30 @@ class FrozenSmokeTests(SimpleTestCase):
 
     @unittest.skipUnless(os.name == "nt", "la ventana congelada se prueba con WebView2")
     def test_window_opens_the_desktop_session_and_closes_cleanly(self):
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
-        process = self._start(WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}")
-        opener = build_opener(ProxyHandler({}))
-        seen = ["la depuración de WebView2 no respondió"]
+        database = (self.data / "kroncode.sqlite3").as_uri() + "?mode=ro"
+        process = self._start()
 
-        def authenticated_page():
+        def session_started():
+            # La página de enlace envía el código con JavaScript: este evento prueba que
+            # la ventana ejecutó los scripts del bundle y abrió la sesión.
             self._track(process)
             try:
-                with opener.open(f"http://127.0.0.1:{port}/json", timeout=1) as response:
-                    pages = json.load(response)
-            except (OSError, ValueError):
+                with closing(sqlite3.connect(database, uri=True, timeout=1)) as connection:
+                    return connection.execute(
+                        "SELECT COUNT(*) FROM audit_auditevent WHERE action = 'login'"
+                    ).fetchone()[0]
+            except sqlite3.Error:
                 return None
-            # El fragmento lleva el código de sesión de un solo uso: no se muestra.
-            seen[:] = [f"{page['type']}: {page['url'].split('#', 1)[0][:120]}" for page in pages]
-            return next((page for page in pages if page["url"].endswith("/accounts/profile/")), None)
 
         try:
-            wait_for(authenticated_page, process, "La ventana no completó la sesión Desktop.", timeout=60)
+            wait_for(session_started, process, "La ventana no completó la sesión Desktop.", timeout=60)
         except AssertionError as error:
-            self.fail(f"{error}\nPáginas: {seen}\n{self._diagnosis(process)}\n{self._log()}")
+            self._screenshot()
+            self.fail(f"{error}\n{self._diagnosis(process)}\n{self._log()}")
         handle = wait_for(lambda: visible_windows({process.pid, *self.family}).get("KronCode"),
                           process, "La ventana no es visible.")
+        time.sleep(3)  # Margen para pintar el perfil antes de la captura.
+        self._screenshot()
         request_close(handle)
         self._finish(process)
         self.assertIn("Cierre de la ventana solicitado", self._log())

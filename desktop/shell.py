@@ -24,6 +24,7 @@ TITLE = "KronCode"
 SHELL_METHODS = frozenset({"select_workspace_folder", "select_gguf_file", "reveal_path"})
 RECOVERY_METHODS = frozenset({"recovery_details", "read_log", "restore_backup", "restart"})
 _STOP_TIMEOUT = 20
+_SPLASH_TIMEOUT = 15
 
 
 def open_in_file_manager(path):
@@ -339,6 +340,7 @@ class DesktopShell:
             with self._factory()(self._username, require_password=self._require_password) as (server, session):
                 log = launcher_log()
                 self._owns_installation = True
+                self._await_splash()
                 if self._closed.is_set():
                     return
                 self.api.enter_shell(server.origin)
@@ -363,11 +365,20 @@ class DesktopShell:
             return
         self._show_recovery(self.failure, instance_running)
 
+    def _await_splash(self):
+        # pywebview inyecta su puente al terminar cada carga. Si se navega antes, la
+        # inyección de la pantalla inicial llega a la página nueva y borra sus llamadas.
+        deadline = time.monotonic() + _SPLASH_TIMEOUT
+        while not self._closed.is_set() and time.monotonic() < deadline:
+            if self.window.events.loaded.wait(0.1):
+                return
+
     def _show_recovery(self, message, instance_running):
         actions = RecoveryActions(
             message=message, database=self._paths.database, logs=self._paths.logs,
             config_dir=self._config_dir, instance_running=instance_running,
         )
+        self._await_splash()
         self.api.enter_recovery(actions)
         if not self._closed.is_set():
             self.window.load_html(RECOVERY_HTML)
