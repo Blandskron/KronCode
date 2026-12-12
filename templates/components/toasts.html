@@ -1,0 +1,8 @@
+{% load kron %}{# Los mensajes de Django salen aquí; app.js clona la plantilla para los avisos del cliente. #}
+<div class="toasts" id="toasts" role="region" aria-label="Avisos">
+    {% for message in messages %}
+        {% with tone=message|message_tone %}{% include 'components/toast.html' with tone=tone text=message only %}{% endwith %}
+    {% endfor %}
+</div>
+<template id="toast-template">{% include 'components/toast.html' with tone="info" text="" only %}</template>
+<p class="sr-only" id="live" role="status"></p>

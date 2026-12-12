@@ -1,81 +1,57 @@
-{% load static %}<!DOCTYPE html>
-<html lang="es"{% if user.preferences.theme %} data-account-theme="{{ user.preferences.theme }}"{% endif %}>
+{% load static kron %}<!DOCTYPE html>
+<html lang="es"{% if user.preferences.theme %} data-account-theme="{{ user.preferences.theme }}"{% endif %} data-density="compact">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}KronCode{% endblock %}</title>
-    {% include 'base/_brand_head.html' %}
-
-    <link rel="stylesheet" href="{% static 'css/base.css' %}">
-    <link rel="stylesheet" href="{% static 'css/code-theme.css' %}">
+    {% include 'base/_head.html' %}
     {% block head %}{% endblock %}
 </head>
 <body>
-{% include 'base/_icons.html' %}
+{% icon_sprite %}
+<a class="skip-link" href="#content">Ir al contenido</a>
 
 <div class="app" id="app" data-sidebar="expanded">
-
     <div class="sidebar-scrim" data-sidebar-scrim></div>
 
-    <aside class="sidebar" aria-label="Navegación principal">
+    <aside class="sidebar" id="sidebar" aria-label="Barra lateral">
         <div class="sidebar__head">
-            <a class="brand" href="{% url 'profile' %}">
-                {% include 'base/_brand.html' %}
-            </a>
-            <button type="button" class="icon-btn" data-sidebar-toggle
-                    aria-expanded="true" aria-label="Ocultar panel lateral">
-                <svg class="icon" aria-hidden="true"><use href="#i-panel-left"></use></svg>
-            </button>
+            <a class="brand" href="{% url 'profile' %}">{% include 'base/_brand.html' %}</a>
+            <button type="button" class="icon-btn only-mobile" data-sidebar-toggle aria-controls="sidebar"
+                    aria-label="Cerrar barra lateral">{% icon "x" %}</button>
         </div>
 
         <div class="sidebar__body">
-            <form action="{% url 'create_thread' %}" method="post">
+            <form action="{% url 'create_thread' %}" method="post" data-busy>
                 {% csrf_token %}
-                <button type="submit" class="btn btn--block">
-                    <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
-                    Nueva conversación
-                </button>
+                <button type="submit" class="btn btn--block">{% icon "plus" %}Nueva conversación</button>
             </form>
 
             <nav class="nav-group" aria-label="Secciones">
-                {% with url_name=request.resolver_match.url_name %}
-                <a class="nav-item" href="{% url 'profile' %}"
-                   {% if url_name == 'profile' %}aria-current="page"{% endif %}>
-                    <svg class="icon" aria-hidden="true"><use href="#i-layout"></use></svg>
-                    <span class="nav-item__text">Panel</span>
+                {% with name=request.resolver_match.url_name %}
+                <a class="nav-item" href="{% url 'profile' %}"{% if name == 'profile' %} aria-current="page"{% endif %}>
+                    {% icon "layout-dashboard" %}<span class="nav-item__text">Panel</span>
                 </a>
-                <a class="nav-item" href="{% url 'chat_list' %}"
-                   {% if url_name == 'chat_list' %}aria-current="page"{% endif %}>
-                    <svg class="icon" aria-hidden="true"><use href="#i-messages"></use></svg>
-                    <span class="nav-item__text">Conversaciones</span>
+                <a class="nav-item" href="{% url 'chat_list' %}"{% if name == 'chat_list' %} aria-current="page"{% endif %}>
+                    {% icon "messages-square" %}<span class="nav-item__text">Conversaciones</span>
                 </a>
-                <a class="nav-item" href="{% url 'project_list' %}"
-                   {% if url_name == 'project_list' or url_name == 'project_detail' %}aria-current="page"{% endif %}>
-                    <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg>
-                    <span class="nav-item__text">Workspaces</span>
+                <a class="nav-item" href="{% url 'project_list' %}"{% if name == 'project_list' or name == 'project_detail' %} aria-current="page"{% endif %}>
+                    {% icon "folder" %}<span class="nav-item__text">Workspaces</span>
                 </a>
-                <a class="nav-item" href="{% url 'session_list' %}"
-                   {% if url_name == 'session_list' or url_name == 'session_detail' %}aria-current="page"{% endif %}>
-                    <svg class="icon" aria-hidden="true"><use href="#i-bot"></use></svg>
-                    <span class="nav-item__text">Agente de código</span>
+                <a class="nav-item" href="{% url 'session_list' %}"{% if name == 'session_list' or name == 'session_detail' %} aria-current="page"{% endif %}>
+                    {% icon "bot" %}<span class="nav-item__text">Agente de código</span>
                 </a>
-                <a class="nav-item" href="{% url 'audit_list' %}"
-                   {% if url_name == 'audit_list' %}aria-current="page"{% endif %}>
-                    <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
-                    <span class="nav-item__text">Auditoría</span>
+                <a class="nav-item" href="{% url 'audit_list' %}"{% if name == 'audit_list' %} aria-current="page"{% endif %}>
+                    {% icon "shield" %}<span class="nav-item__text">Auditoría</span>
                 </a>
                 {% endwith %}
             </nav>
 
             {% block sidebar_extra %}
                 {% if threads %}
-                <nav class="nav-group" aria-label="Conversaciones recientes">
-                    <p class="nav-group__label">Recientes</p>
-                    {% for t in threads %}
-                        <a class="nav-item" href="{% url 'chat_room' t.id %}"
-                           {% if t.id == thread.id %}aria-current="page"{% endif %}>
-                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-message"></use></svg>
-                            <span class="nav-item__text">{{ t.title }}</span>
+                <nav class="nav-group" aria-labelledby="recent-threads">
+                    <p class="nav-group__label" id="recent-threads">Recientes</p>
+                    {% for t in threads|slice:":8" %}
+                        <a class="nav-item" href="{% url 'chat_room' t.id %}" title="{{ t.title }}">
+                            {% icon "message-square" "sm" %}<span class="nav-item__text">{{ t.title }}</span>
                         </a>
                     {% endfor %}
                 </nav>
@@ -84,73 +60,58 @@
         </div>
 
         <div class="sidebar__foot">
-            <div class="row">
-                <span class="avatar" aria-hidden="true">{{ user.username|slice:":1" }}</span>
-                <span class="truncate small strong">{{ user.username }}</span>
-                <a class="icon-btn push" href="{% url 'account_settings' %}" title="Ajustes de cuenta"
-                   aria-label="Ajustes de cuenta">
-                    <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>
-                </a>
-                <form action="{% url 'logout' %}" method="post">
-                    {% csrf_token %}
-                    <button type="submit" class="icon-btn" title="Cerrar sesión"
-                            aria-label="Cerrar sesión">
-                        <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
-                    </button>
-                </form>
-            </div>
             {% include 'base/_theme_switch.html' %}
+            <button type="button" class="icon-btn push" data-dialog-open="shortcuts-dialog"
+                    title="Atajos de teclado" aria-label="Atajos de teclado">{% icon "keyboard" %}</button>
+        </div>
+        <div class="sidebar__foot">
+            <a class="sidebar__user" href="{% url 'account_settings' %}" title="Ajustes de cuenta"
+               {% if request.resolver_match.url_name == 'account_settings' %}aria-current="page"{% endif %}>
+                <span class="avatar" aria-hidden="true">{{ user.username|slice:":1" }}</span>
+                <span class="truncate">{{ user.username }}<span class="sr-only">: ajustes de cuenta</span></span>
+            </a>
+            <form action="{% url 'logout' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="icon-btn" title="Cerrar sesión" aria-label="Cerrar sesión">{% icon "log-out" %}</button>
+            </form>
         </div>
     </aside>
 
-    <div class="main">
-        {% block topbar %}
+    <div class="main" id="main">
         <header class="topbar">
-            <button type="button" class="icon-btn" data-sidebar-toggle
-                    aria-label="Mostrar u ocultar panel lateral">
-                <svg class="icon" aria-hidden="true"><use href="#i-panel-left"></use></svg>
-            </button>
-            <h1 class="topbar__title">{% block topbar_title %}{% endblock %}</h1>
+            <button type="button" class="icon-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true"
+                    title="Barra lateral (Ctrl+B)" aria-label="Barra lateral">{% icon "panel-left" %}</button>
+            <div class="topbar__title">
+                {% block topbar_parent %}{% endblock %}
+                <h1>{% block topbar_title %}{% endblock %}</h1>
+            </div>
             <div class="topbar__actions">{% block topbar_actions %}{% endblock %}</div>
         </header>
-        {% endblock %}
-
         {% block main %}
-        <div class="content">
-            <div class="content__inner">
-                {% block content %}{% endblock %}
-            </div>
-        </div>
+        <main class="content" id="content" tabindex="-1">
+            <div class="content__inner">{% block content %}{% endblock %}</div>
+        </main>
         {% endblock %}
     </div>
 </div>
 
-{# Mensajes del framework de Django, renderizados como toasts reales #}
-<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false">
-    {% for message in messages %}
-        <div class="toast toast--{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %}" role="status">
-            <svg class="icon" aria-hidden="true"><use href="#{% if message.tags == 'error' or message.tags == 'warning' %}i-alert{% elif message.tags == 'success' %}i-check-circle{% else %}i-info{% endif %}"></use></svg>
-            <div class="toast__text">{{ message }}</div>
-        </div>
-    {% endfor %}
-</div>
+{% block dialogs %}{% endblock %}
 
-<dialog id="confirm-dialog">
-    <div class="dialog__head">
-        <h2 data-confirm-title>Confirmar acción</h2>
-        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
-            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-    </div>
-    <div class="dialog__body">
-        <p data-confirm-body class="mb-4"></p>
-    </div>
+<dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-body">
+    {% include 'components/dialog_head.html' with id="confirm-dialog" title="Confirmar acción" only %}
+    <div class="dialog__body"><p class="muted" id="confirm-dialog-body" data-confirm-body></p></div>
     <div class="dialog__foot">
-        <button type="button" class="btn" data-dialog-close>Cancelar</button>
-        <button type="button" class="btn btn--danger-solid" data-confirm-ok>Confirmar</button>
+        <button type="button" class="btn" data-dialog-close data-autofocus>Cancelar</button>
+        <button type="button" class="btn" data-confirm-ok>Confirmar</button>
     </div>
 </dialog>
 
+<dialog id="shortcuts-dialog" aria-labelledby="shortcuts-dialog-title">
+    {% include 'components/dialog_head.html' with id="shortcuts-dialog" title="Atajos de teclado" only %}
+    <div class="dialog__body">{% include 'base/_shortcuts.html' %}</div>
+</dialog>
+
+{% include 'components/toasts.html' %}
 <script src="{% static 'js/theme.js' %}"></script>
 <script src="{% static 'js/app.js' %}"></script>
 {% block scripts %}{% endblock %}

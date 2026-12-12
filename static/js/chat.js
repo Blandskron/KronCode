@@ -1,8 +1,7 @@
-/* ==========================================================================
-   KronCode — Superficie conversacional
-   Render de Markdown, streaming SSE, autocrecimiento del composer y
-   herramientas por mensaje. Degrada a texto plano si no se puede sanear.
-   ========================================================================== */
+/*
+ * KronCode — conversación: Markdown saneado, respuesta en streaming, redacción
+ * y herramientas por mensaje. Degrada a texto plano si no se puede sanear.
+ */
 (function () {
   'use strict';
 
@@ -17,6 +16,8 @@
   var sendBtn = document.getElementById('send-btn');
   var hint = document.getElementById('composer-hint');
 
+  var idleHint = Array.from(hint.childNodes);
+
   var controller = null;
   var streaming = false;
   var requestId = null;
@@ -25,6 +26,16 @@
   function csrfToken() {
     var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]*)/);
     return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  function iconButton(name, label) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'icon-btn icon-btn--sm';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.appendChild(window.KronCode.icon(name, 'sm'));
+    return button;
   }
 
   var markdownTags = [
@@ -118,14 +129,19 @@
       wrap.className = 'code-block';
       var head = document.createElement('div');
       head.className = 'code-block__head';
-      head.innerHTML =
-        '<span></span>' +
-        '<div class="code-block__head-actions">' +
-        '<button type="button" class="icon-btn" data-copy="closest-pre" ' +
-        'aria-label="Copiar código" title="Copiar código">' +
-        '<svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"></use></svg>' +
-        '</button></div>';
-      head.firstElementChild.textContent = lang || 'texto';
+      var name = document.createElement('span');
+      name.className = 'code-block__name';
+      name.textContent = lang || 'texto';
+      var actions = document.createElement('div');
+      actions.className = 'code-block__head-actions';
+      var copy = iconButton('copy', 'Copiar código');
+      copy.dataset.copy = 'closest-pre';
+      actions.appendChild(copy);
+      head.append(name, actions);
+      // El desplazamiento horizontal también funciona con el teclado.
+      pre.tabIndex = 0;
+      pre.setAttribute('role', 'region');
+      pre.setAttribute('aria-label', 'Código: ' + name.textContent);
 
       pre.replaceWith(wrap);
       wrap.appendChild(head);
@@ -168,13 +184,17 @@
   function addTurn(role, markdown) {
     var article = document.createElement('article');
     article.className = 'turn turn--' + role;
+    article.setAttribute('aria-label', role === 'user' ? 'Tu mensaje' : 'Mensaje de KronCode');
 
     if (role !== 'user') {
       var head = document.createElement('div');
       head.className = 'turn__head';
-      head.innerHTML =
-        '<svg class="icon icon--sm" aria-hidden="true"><use href="#i-spark"></use></svg>' +
-        '<span>KronCode</span>';
+      var mark = document.createElement('span');
+      mark.className = 'turn__mark';
+      mark.appendChild(window.KronCode.icon('sparkles', 'sm'));
+      var author = document.createElement('span');
+      author.textContent = 'KronCode';
+      head.append(mark, author);
       article.appendChild(head);
     }
 
@@ -185,11 +205,9 @@
 
     var tools = document.createElement('div');
     tools.className = 'turn__tools';
-    tools.innerHTML =
-      '<button type="button" class="icon-btn" data-copy-turn ' +
-      'aria-label="Copiar mensaje" title="Copiar mensaje">' +
-      '<svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"></use></svg>' +
-      '</button>';
+    var copy = iconButton('copy', 'Copiar mensaje');
+    copy.dataset.copyTurn = '';
+    tools.appendChild(copy);
     article.appendChild(tools);
 
     turns.appendChild(article);
@@ -210,38 +228,30 @@
     turn.article.insertBefore(line, turn.tools);
   }
 
-  function showNotice(turn, message) {
+  function showNotice(turn, message, quiet) {
     var note = document.createElement('div');
-    note.className = 'turn__error mt-4';
-    note.setAttribute('role', 'alert');
-    note.innerHTML =
-      '<svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"></use></svg><div></div>';
-    note.lastElementChild.textContent = message;
+    note.className = 'turn__error mt-4' + (quiet ? ' turn__error--info' : '');
+    note.setAttribute('role', quiet ? 'status' : 'alert');
+    var text = document.createElement('div');
+    text.textContent = message;
+    note.append(quiet ? window.KronCode.icon('info', 'sm') : window.KronCode.icon('circle-alert', 'sm'), text);
     turn.body.appendChild(note);
   }
 
   /* ----------------------------------------------------------- Estado del UI */
   function setStreaming(on) {
     streaming = on;
-    var use = sendBtn.querySelector('use');
+    var label = on ? 'Detener generación' : 'Enviar mensaje';
+    sendBtn.disabled = !on && input.value.trim() === '';
+    sendBtn.setAttribute('aria-label', label);
+    sendBtn.title = label;
+    sendBtn.replaceChildren(on ? window.KronCode.icon('square', 'sm') : window.KronCode.icon('arrow-up'));
     if (on) {
-      sendBtn.classList.add('composer__send--stop');
-      sendBtn.disabled = false;
-      sendBtn.setAttribute('aria-label', 'Detener generación');
-      sendBtn.title = 'Detener generación';
-      use.setAttribute('href', '#i-stop');
-      hint.innerHTML =
-        '<svg class="icon icon--sm icon--spin" aria-hidden="true">' +
-        '<use href="#i-loader"></use></svg> Generando respuesta…';
+      var spinner = window.KronCode.icon('loader-circle', 'sm');
+      spinner.classList.add('icon--spin');
+      hint.replaceChildren(spinner, 'Generando respuesta…');
     } else {
-      sendBtn.classList.remove('composer__send--stop');
-      sendBtn.setAttribute('aria-label', 'Enviar mensaje');
-      sendBtn.title = 'Enviar';
-      use.setAttribute('href', '#i-arrow-up');
-      sendBtn.disabled = input.value.trim() === '';
-      hint.innerHTML =
-        '<kbd>Enter</kbd> para enviar · <kbd>Shift</kbd>+<kbd>Enter</kbd> para salto de línea';
-      input.focus();
+      hint.replaceChildren.apply(hint, idleHint);
     }
   }
 
@@ -255,7 +265,7 @@
     if (sidebarTitle) sidebarTitle.textContent = title;
     var topbarTitle = document.getElementById('topbar-thread-title');
     if (topbarTitle) topbarTitle.textContent = title;
-    var row = sidebarTitle ? sidebarTitle.closest('.thread-row') : null;
+    var row = sidebarTitle ? sidebarTitle.closest('[data-filter-key]') : null;
     if (row) row.dataset.filterKey = title;
     var field = document.getElementById('id_title');
     if (field) {
@@ -302,7 +312,7 @@
     asst.body.innerHTML =
       '<span class="thinking" role="status" aria-label="Generando respuesta">' +
       '<span></span><span></span><span></span></span>';
-    asst.tools.style.display = 'none';
+    asst.tools.hidden = true;
     toBottom(false);
     setStreaming(true);
 
@@ -381,28 +391,33 @@
       })
       .then(function () {
         paint(asst.body, answer);
-        if (answer) asst.tools.style.display = '';
+        if (answer) asst.tools.hidden = false;
         if (failure) {
           showNotice(asst, failure);
         } else if (finish === 'cancelled') {
-          showNotice(asst, saved ? 'Generación detenida. Se guardó la respuesta parcial.' : 'Generación detenida.');
+          showNotice(asst, saved ? 'Generación detenida. Se guardó la respuesta parcial.' : 'Generación detenida.', true);
         } else if (!finish) {
           showNotice(asst, 'La conexión se cortó antes de terminar la respuesta.');
         } else if (!answer) {
           showNotice(asst, 'El modelo no devolvió contenido.');
+        } else {
+          window.KronCode.announce('Respuesta completa');
         }
       })
       .catch(function (err) {
         paint(asst.body, answer);
-        if (answer) asst.tools.style.display = '';
+        if (answer) asst.tools.hidden = false;
         showNotice(asst, err.name === 'AbortError'
           ? 'Generación detenida. Recarga la página para ver lo que se guardó.'
-          : err.message);
+          : err.message, err.name === 'AbortError');
       })
       .then(function () {
         controller = null;
         requestId = null;
         setStreaming(false);
+        // El foco vuelve a la redacción salvo que la persona ya esté en otro sitio.
+        var active = document.activeElement;
+        if (!active || active === document.body || active === sendBtn) input.focus();
       });
   }
 
@@ -465,12 +480,26 @@
       window.KronCode.closeDialog(document.getElementById('model-dialog'));
       window.KronCode.toast('Modelo del chat: ' + data.current.model, 'success');
     }).catch(function (err) {
-      window.KronCode.toast(err.message, 'error');
+      // El diálogo modal deja los avisos flotantes fuera de alcance: se informa dentro.
+      modelList.prepend(modelNotice(err.message));
     });
   }
 
+  function modelNotice(message) {
+    var note = document.createElement('p');
+    note.className = 'field__error';
+    note.setAttribute('role', 'alert');
+    note.append(window.KronCode.icon('circle-alert', 'sm'), message);
+    return note;
+  }
+
   function listModels() {
-    modelList.textContent = 'Buscando modelos…';
+    var loading = document.createElement('p');
+    loading.className = 'row muted';
+    var spinner = window.KronCode.icon('loader-circle', 'sm');
+    spinner.classList.add('icon--spin');
+    loading.append(spinner, 'Buscando modelos…');
+    modelList.replaceChildren(loading);
     modelRequest({ headers: { Accept: 'application/json' } }).then(function (data) {
       modelList.replaceChildren.apply(modelList, data.models.map(function (entry) {
         var active = entry.provider === data.current.provider && entry.is_local === data.current.is_local &&
@@ -480,28 +509,22 @@
         option.className = 'btn model-option';
         option.setAttribute('aria-pressed', String(active));
         var name = document.createElement('span');
-        name.textContent = (active ? '✓ ' : '') + entry.label;
+        name.className = 'model-option__name';
+        name.textContent = entry.label;
         var place = document.createElement('span');
-        place.className = 'small faint';
+        place.className = 'badge' + (entry.is_local ? '' : ' badge--warning');
         place.textContent = entry.provider + (entry.is_local ? '' : ' · remoto');
-        option.append(name, place);
+        option.append(active ? window.KronCode.icon('circle-check', 'sm') : window.KronCode.icon('cpu', 'sm'), name, place);
         option.addEventListener('click', function () { chooseModel(entry); });
         return option;
       }));
+      if (!data.models.length) modelList.replaceChildren(modelNotice('No hay modelos disponibles.'));
     }).catch(function (err) {
-      modelList.textContent = err.message;
+      modelList.replaceChildren(modelNotice(err.message));
     });
   }
 
   if (modelButton && modelList) modelButton.addEventListener('click', listModels);
-
-  /* Enfocar el composer desde cualquier parte con "/" */
-  document.addEventListener('keydown', function (e) {
-    if (e.key === '/' && document.activeElement === document.body) {
-      e.preventDefault();
-      input.focus();
-    }
-  });
 
   /* ----------------------------------------------------------- Arranque */
   function boot() {
@@ -511,7 +534,7 @@
     toBottom(false);
     autogrow();
     setStreaming(false);
-    sendBtn.disabled = true;
+    input.focus();
   }
 
   boot();

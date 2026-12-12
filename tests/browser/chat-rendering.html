@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <title>Prueba de renderizado del chat</title>
+    <script src="/static/js/theme-boot.js"></script>
+    <link rel="stylesheet" href="/static/kds/index.css">
+    <link rel="stylesheet" href="/static/css/brand.css">
     <link rel="stylesheet" href="/static/css/chat.css">
     <script defer src="/static/js/app.js"></script>
     <!-- dompurify -->
@@ -24,6 +27,7 @@
         <div id="composer-hint"></div>
     </form>
     <div id="toasts"></div>
+    <template id="toast-template"><div class="toast"><svg class="icon"></svg><div class="toast__text"></div></div></template>
     <pre id="checks" data-result="pending"></pre>
     <script id="chat-config" type="application/json">{"streamUrl":"/stream","cancelUrl":"/cancel/00000000-0000-0000-0000-000000000000/"}</script>
     <script src="/fixture.js"></script>

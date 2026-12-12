@@ -1,173 +1,250 @@
-/* ==========================================================================
-   KronCode — Comportamiento compartido del shell
-   Sidebar, diálogos, toasts, copiado, filtros y coloreado de diffs.
-   Todo es progresivo: sin JS la app sigue navegable.
-   ========================================================================== */
+/*
+ * KronCode — comportamiento compartido: barra lateral, diálogos, avisos,
+ * formularios, atajos, copiado, filtros, diferencias y estado del sistema.
+ * Es progresivo: sin JavaScript la navegación y los formularios funcionan.
+ */
 (function () {
   'use strict';
 
   var SIDEBAR_KEY = 'kroncode.sidebar';
 
-  /* ---------------------------------------------------------------- Sidebar */
+  /* ---------------------------------------------------------------- Iconos */
+  /* Único punto que crea iconos desde JavaScript; el sprite ya está en la página. */
+  function icon(name, size) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    svg.setAttribute('class', 'icon' + (size ? ' icon--' + size : ''));
+    svg.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', '#i-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  /* Anuncio breve para lectores de pantalla. */
+  function announce(message) {
+    var live = document.getElementById('live');
+    if (!live) return;
+    live.textContent = '';
+    setTimeout(function () { live.textContent = message; }, 50);
+  }
+
+  /* --------------------------------------------------------- Barra lateral */
   var app = document.getElementById('app');
+  var main = document.getElementById('main');
 
   function isCompact() {
-    return window.matchMedia('(max-width: 60rem)').matches;
+    return window.matchMedia('(max-width: 960px)').matches;
   }
 
   function setSidebar(state) {
     if (!app) return;
     app.dataset.sidebar = state;
-    document.querySelectorAll('[data-sidebar-toggle]').forEach(function (b) {
-      b.setAttribute('aria-expanded', String(state !== 'collapsed'));
+    document.querySelectorAll('[data-sidebar-toggle][aria-expanded]').forEach(function (button) {
+      button.setAttribute('aria-expanded', String(state === 'expanded' || state === 'open'));
     });
-    if (!isCompact()) {
-      try {
-        localStorage.setItem(SIDEBAR_KEY, state);
-      } catch (e) { /* sin persistencia */ }
-    }
+    // Con el cajón abierto, el resto de la página queda fuera del foco.
+    if (main) main.inert = state === 'open';
+  }
+
+  function focusToggle() {
+    var button = main && main.querySelector('[data-sidebar-toggle]');
+    if (button) button.focus();
+  }
+
+  function closeDrawer() {
+    setSidebar('closed');
+    focusToggle();
   }
 
   function toggleSidebar() {
     if (!app) return;
     if (isCompact()) {
-      setSidebar(app.dataset.sidebar === 'open' ? 'closed' : 'open');
-    } else {
-      setSidebar(app.dataset.sidebar === 'collapsed' ? 'expanded' : 'collapsed');
+      if (app.dataset.sidebar === 'open') {
+        closeDrawer();
+      } else {
+        setSidebar('open');
+        document.querySelector('#sidebar [data-sidebar-toggle]').focus();
+      }
+      return;
     }
+    var state = app.dataset.sidebar === 'collapsed' ? 'expanded' : 'collapsed';
+    var focusInside = document.getElementById('sidebar').contains(document.activeElement);
+    setSidebar(state);
+    if (state === 'collapsed' && focusInside) focusToggle();
+    try {
+      localStorage.setItem(SIDEBAR_KEY, state);
+    } catch (e) { /* sin persistencia */ }
   }
 
-  if (app) {
-    var saved = 'expanded';
+  function savedSidebar() {
+    var saved = null;
     try {
       var current = localStorage.getItem(SIDEBAR_KEY);
       saved = current === 'expanded' || current === 'collapsed'
         ? current : localStorage.getItem('blandskron.sidebar');
     } catch (e) { /* sin persistencia */ }
-    app.dataset.sidebar = isCompact() ? 'closed' : (saved === 'collapsed' ? 'collapsed' : 'expanded');
+    return saved === 'collapsed' ? 'collapsed' : 'expanded';
   }
 
+  if (app) setSidebar(isCompact() ? 'closed' : savedSidebar());
+
   /* ---------------------------------------------------------------- Diálogos */
-  function openDialog(id, fill) {
+  function openDialog(id) {
     var dlg = document.getElementById(id);
-    if (!dlg) return null;
-    if (fill) fill(dlg);
-    if (typeof dlg.showModal === 'function') {
-      dlg.showModal();
-    } else {
-      dlg.setAttribute('open', '');
-    }
-    var focusable = dlg.querySelector('[data-autofocus]');
-    if (focusable) setTimeout(function () { focusable.focus(); }, 30);
+    if (!dlg || dlg.open) return null;
+    dlg.showModal();
+    var target = dlg.querySelector('[data-autofocus]');
+    if (target) target.focus();
     return dlg;
   }
 
   function closeDialog(dlg) {
-    if (!dlg) return;
-    if (typeof dlg.close === 'function') dlg.close();
-    else dlg.removeAttribute('open');
+    if (dlg) dlg.close();
   }
 
-  /* Confirmación genérica: cualquier form con data-confirm-* usa el diálogo. */
-  function wireConfirm() {
+  /* ------------------------------------------------------------- Formularios */
+  /* `data-confirm` pide confirmación; `data-busy` muestra el envío en curso.
+     Todo formulario POST queda protegido contra el doble envío. */
+  var labels = new Map();
+
+  function markBusy(form) {
+    form.dataset.submitting = '1';
+    form.setAttribute('aria-busy', 'true');
+    var button = form.querySelector('button[type="submit"]');
+    if (!button || form.dataset.busy === undefined) return;
+    labels.set(button, Array.from(button.childNodes));
+    button.setAttribute('aria-busy', 'true');
+    if (form.dataset.busy) {
+      button.textContent = form.dataset.busy;
+      announce(form.dataset.busy);
+    }
+  }
+
+  function clearBusy() {
+    document.querySelectorAll('form[data-submitting]').forEach(function (form) {
+      delete form.dataset.submitting;
+      form.removeAttribute('aria-busy');
+      var button = form.querySelector('button[type="submit"][aria-busy]');
+      if (!button) return;
+      button.removeAttribute('aria-busy');
+      button.replaceChildren.apply(button, labels.get(button) || []);
+      labels.delete(button);
+    });
+  }
+
+  function wireForms() {
     var dlg = document.getElementById('confirm-dialog');
-    if (!dlg) return;
     var pending = null;
 
     document.addEventListener('submit', function (e) {
       var form = e.target;
-      if (!form.matches('[data-confirm]') || form.dataset.confirmed === '1') return;
-      e.preventDefault();
-      pending = form;
-      dlg.querySelector('[data-confirm-title]').textContent =
-        form.dataset.confirmTitle || 'Confirmar acción';
-      dlg.querySelector('[data-confirm-body]').textContent = form.dataset.confirm;
-      var ok = dlg.querySelector('[data-confirm-ok]');
-      ok.textContent = form.dataset.confirmOk || 'Confirmar';
-      openDialog('confirm-dialog');
+      if (e.defaultPrevented || form.method !== 'post') return;
+      if (form.dataset.submitting) {
+        e.preventDefault();
+        return;
+      }
+      if (dlg && form.dataset.confirm && form.dataset.confirmed !== '1') {
+        e.preventDefault();
+        pending = form;
+        dlg.querySelector('#confirm-dialog-title').textContent = form.dataset.confirmTitle || 'Confirmar acción';
+        dlg.querySelector('[data-confirm-body]').textContent = form.dataset.confirm;
+        var ok = dlg.querySelector('[data-confirm-ok]');
+        ok.textContent = form.dataset.confirmOk || 'Confirmar';
+        ok.className = 'btn btn--' + (form.dataset.confirmTone === 'primary' ? 'primary' : 'danger');
+        openDialog('confirm-dialog');
+        return;
+      }
+      delete form.dataset.confirmed;
+      markBusy(form);
     });
 
+    if (!dlg) return;
     dlg.querySelector('[data-confirm-ok]').addEventListener('click', function () {
+      var form = pending;
       closeDialog(dlg);
-      if (pending) {
-        pending.dataset.confirmed = '1';
-        pending.submit();
-        pending = null;
-      }
+      if (!form) return;
+      form.dataset.confirmed = '1';
+      form.requestSubmit();
     });
   }
 
-  /* ----------------------------------------------------------------- Toasts */
+  // Al volver con el botón Atrás el navegador restaura la página tal como quedó.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) clearBusy(); });
+
+  /* ----------------------------------------------------------------- Avisos */
+  var TOAST_ICONS = { success: 'circle-check', error: 'circle-alert', warning: 'triangle-alert', info: 'info' };
+
+  function dismiss(el) {
+    el.classList.add('is-leaving');
+    setTimeout(function () { el.remove(); }, 220);
+  }
+
+  /* Los errores y las advertencias esperan a que la persona los cierre. El resto
+     se va solo, salvo que tenga el puntero o el foco encima. */
+  function scheduleToast(el) {
+    if (el.dataset.toast === 'error' || el.dataset.toast === 'warning') return;
+    var timer = null;
+    var start = function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { dismiss(el); }, 6000);
+    };
+    var hold = function () { clearTimeout(timer); };
+    el.addEventListener('mouseenter', hold);
+    el.addEventListener('focusin', hold);
+    el.addEventListener('mouseleave', start);
+    el.addEventListener('focusout', start);
+    start();
+  }
+
   function toast(message, kind) {
     var host = document.getElementById('toasts');
-    if (!host) return;
-    var icons = {
-      success: 'i-check-circle',
-      error: 'i-alert',
-      warning: 'i-alert',
-      info: 'i-info'
-    };
-    var el = document.createElement('div');
-    el.className = 'toast toast--' + (kind || 'info');
-    el.setAttribute('role', 'status');
-    el.innerHTML =
-      '<svg class="icon" aria-hidden="true"><use href="#' +
-      (icons[kind] || 'i-info') +
-      '"></use></svg><div class="toast__text"></div>';
+    var template = document.getElementById('toast-template');
+    if (!host || !template) return;
+    var tone = TOAST_ICONS[kind] ? kind : 'info';
+    var el = template.content.firstElementChild.cloneNode(true);
+    el.className = 'toast toast--' + tone;
+    el.dataset.toast = tone;
+    el.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+    el.querySelector('.icon').replaceWith(icon(TOAST_ICONS[tone]));
     el.querySelector('.toast__text').textContent = message;
     host.appendChild(el);
-    setTimeout(function () {
-      el.classList.add('is-leaving');
-      setTimeout(function () { el.remove(); }, 220);
-    }, 4200);
-  }
-
-  /* Los mensajes del framework de Django se auto-descartan igual. */
-  function wireServerMessages() {
-    document.querySelectorAll('#toasts .toast').forEach(function (el, i) {
-      setTimeout(function () {
-        el.classList.add('is-leaving');
-        setTimeout(function () { el.remove(); }, 220);
-      }, 5000 + i * 400);
-    });
+    scheduleToast(el);
   }
 
   /* ---------------------------------------------------------------- Copiado */
   function copyText(text, btn) {
     var done = function () {
-      if (!btn) return;
-      var use = btn.querySelector('use');
-      if (!use) return;
-      var prev = use.getAttribute('href');
+      announce('Copiado');
+      var use = btn && btn.querySelector('use');
+      if (!use || btn.dataset.copied) return;
+      var previous = use.getAttribute('href');
       use.setAttribute('href', '#i-check');
-      btn.classList.add('is-copied');
+      btn.dataset.copied = '1';
       setTimeout(function () {
-        use.setAttribute('href', prev);
-        btn.classList.remove('is-copied');
+        use.setAttribute('href', previous);
+        delete btn.dataset.copied;
       }, 1400);
     };
+    var failed = function () { toast('No se pudo copiar al portapapeles.', 'error'); };
 
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done, function () {
-        toast('No se pudo copiar al portapapeles.', 'error');
-      });
+      navigator.clipboard.writeText(text).then(done, failed);
       return;
     }
     // Contexto no seguro (http://): respaldo con textarea temporal.
     var ta = document.createElement('textarea');
     ta.value = text;
+    ta.className = 'sr-only';
     ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
     document.body.appendChild(ta);
     ta.select();
+    var copied = false;
     try {
-      document.execCommand('copy');
-      done();
-    } catch (e) {
-      toast('No se pudo copiar al portapapeles.', 'error');
-    }
+      copied = document.execCommand('copy');
+    } catch (e) { /* se informa abajo */ }
     ta.remove();
+    if (btn) btn.focus();
+    (copied ? done : failed)();
   }
 
   /* -------------------------------------------------------- Filtro de listas */
@@ -226,7 +303,6 @@
     var then = new Date(iso).getTime();
     if (isNaN(then)) return null;
     var diff = Math.round((then - Date.now()) / 1000);
-    var abs = Math.abs(diff);
     var units = [
       ['second', 60],
       ['minute', 60],
@@ -255,7 +331,7 @@
 
   function wireRelativeTimes() {
     document.querySelectorAll('[data-relative]').forEach(function (el) {
-      var label = relativeTime(el.dataset.relative);
+      var label = relativeTime(el.getAttribute('datetime'));
       if (label) {
         el.title = el.textContent.trim();
         el.textContent = label;
@@ -268,48 +344,36 @@
     document.querySelectorAll('[data-health-url]').forEach(function (panel) {
       var url = panel.dataset.healthUrl;
 
-      var render = function (data, error) {
-        var set = function (key, value, cls) {
-          var el = panel.querySelector('[data-health="' + key + '"]');
-          if (!el) return;
-          el.textContent = value;
-          if (cls) el.className = cls;
-        };
-        if (error) {
-          set('status', 'Sin respuesta');
-          var dot = panel.querySelector('[data-health-dot]');
-          if (dot) dot.style.color = 'var(--danger)';
-          return;
-        }
-        var dotEl = panel.querySelector('[data-health-dot]');
-        if (dotEl) {
-          dotEl.style.color =
-            data.status === 'ok' ? 'var(--success)' : 'var(--danger)';
-        }
-        set('status', data.status === 'ok' ? 'Operativo' : String(data.status));
-        set('service', data.service || '—');
-        if (data.inference) {
-          var engine = data.inference;
-          set('model', engine.model || '—');
-          set('model-status', engine.status !== 'ok'
-            ? engine.detail || 'No disponible'
-            : engine.is_local ? 'Disponible en ' + engine.provider : 'Configurado en ' + engine.provider + ' (remoto)');
-          set('model-memory', engine.memory_mb ? engine.memory_mb + ' MB' : '—');
-        }
-        if (data.metrics) {
-          var cpu = data.metrics.cpu_percent;
-          var ram = data.metrics.ram_percent;
-          set('cpu', cpu != null ? cpu.toFixed(0) + '%' : '—');
-          set('ram', ram != null ? ram.toFixed(0) + '%' : '—');
-          panel.querySelectorAll('[data-health-meter]').forEach(function (m) {
-            var v = m.dataset.healthMeter === 'cpu' ? cpu : ram;
-            if (v == null) return;
-            m.style.width = Math.min(100, Math.max(0, v)) + '%';
-            m.className =
-              'meter__fill' +
-              (v >= 90 ? ' meter__fill--danger' : v >= 70 ? ' meter__fill--warning' : '');
-          });
-        }
+      var set = function (key, value) {
+        var el = panel.querySelector('[data-health="' + key + '"]');
+        // Sólo si cambia: el estado es una región viva y no debe repetirse.
+        if (el && el.textContent !== value) el.textContent = value;
+      };
+
+      var meter = function (key, percent) {
+        var known = typeof percent === 'number';
+        set(key, known ? percent.toFixed(0) + ' %' : '—');
+        var el = panel.querySelector('[data-health-meter="' + key + '"]');
+        if (!el) return;
+        el.value = known ? percent : 0;
+        el.className = 'meter' + (percent >= 90 ? ' meter--danger' : percent >= 70 ? ' meter--warning' : '');
+      };
+
+      /* Sin datos, los valores anteriores se borran: mostrarlos engañaría. */
+      var render = function (data) {
+        var ok = Boolean(data) && data.status === 'ok';
+        var badge = panel.querySelector('[data-health-badge]');
+        if (badge) badge.className = 'badge badge--' + (ok ? 'success' : 'danger');
+        set('status', !data ? 'Sin respuesta' : ok ? 'Operativo' : String(data.status));
+        var engine = (data && data.inference) || {};
+        set('model', engine.model || '—');
+        set('model-status', !engine.status ? '—' : engine.status !== 'ok'
+          ? engine.detail || 'No disponible'
+          : engine.is_local ? 'Disponible en ' + engine.provider : 'Configurado en ' + engine.provider + ' (remoto)');
+        set('model-memory', engine.memory_mb ? engine.memory_mb + ' MB' : '—');
+        var metrics = (data && data.metrics) || {};
+        meter('cpu', metrics.cpu_percent);
+        meter('ram', metrics.ram_percent);
       };
 
       var load = function () {
@@ -318,8 +382,8 @@
             if (!r.ok) throw new Error(r.status);
             return r.json();
           })
-          .then(function (d) { render(d, null); })
-          .catch(function () { render(null, true); });
+          .then(render)
+          .catch(function () { render(null); });
       };
 
       load();
@@ -340,7 +404,13 @@
     }
 
     if (t.closest('[data-sidebar-scrim]')) {
-      setSidebar('closed');
+      closeDrawer();
+      return;
+    }
+
+    var toastClose = t.closest('[data-toast-close]');
+    if (toastClose) {
+      dismiss(toastClose.closest('.toast'));
       return;
     }
 
@@ -364,7 +434,7 @@
       var src = copyBtn.dataset.copy;
       var text = '';
       if (src === 'closest-pre') {
-        var pre = copyBtn.closest('.code-block, .output-wrap');
+        var pre = copyBtn.closest('.code-block');
         var code = pre ? pre.querySelector('pre, code') : null;
         text = code ? code.textContent : '';
       } else if (src.charAt(0) === '#') {
@@ -384,8 +454,34 @@
 
   window.addEventListener('resize', function () {
     if (!app) return;
-    if (isCompact() && app.dataset.sidebar === 'expanded') app.dataset.sidebar = 'closed';
-    if (!isCompact() && app.dataset.sidebar === 'closed') app.dataset.sidebar = 'expanded';
+    var state = app.dataset.sidebar;
+    if (isCompact() && (state === 'expanded' || state === 'collapsed')) setSidebar('closed');
+    if (!isCompact() && (state === 'closed' || state === 'open')) setSidebar(savedSidebar());
+  });
+
+  /* ------------------------------------------------------- Atajos de teclado */
+  /* Siempre con modificador, para no interferir con la escritura (WCAG 2.1.4).
+     La lista visible está en templates/base/_shortcuts.html. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && app && app.dataset.sidebar === 'open' && !document.querySelector('dialog[open]')) {
+      closeDrawer();
+      return;
+    }
+    if (!app || !(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]')) return;
+    var key = e.key.toLowerCase();
+    if (key === 'b' && !e.shiftKey) {
+      e.preventDefault();
+      toggleSidebar();
+    } else if (key === 'l' && !e.shiftKey) {
+      var target = document.querySelector('[data-page-focus]');
+      if (!target) return;
+      e.preventDefault();
+      target.focus();
+    } else if (key === '/' || (e.shiftKey && key === '7')) {
+      // En los teclados en español, «/» es Mayús+7.
+      e.preventDefault();
+      openDialog('shortcuts-dialog');
+    }
   });
 
   /* ---------------------------------------------------- Puente de escritorio */
@@ -434,12 +530,11 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-reopen-dialog]').forEach(function (dialog) {
-      if (typeof dialog.showModal !== 'function') return;
       dialog.close();
       openDialog(dialog.id);
     });
-    wireConfirm();
-    wireServerMessages();
+    wireForms();
+    document.querySelectorAll('#toasts .toast').forEach(scheduleToast);
     wireFilters();
     wireRelativeTimes();
     wireHealthPanels();
@@ -448,6 +543,8 @@
   });
 
   window.KronCode = Object.assign(window.KronCode || {}, {
+    announce: announce,
+    icon: icon,
     toast: toast,
     copyText: copyText,
     openDialog: openDialog,

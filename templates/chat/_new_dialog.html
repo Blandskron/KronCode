@@ -1,0 +1,17 @@
+<dialog id="new-chat-dialog" aria-labelledby="new-chat-dialog-title">
+    {% include 'components/dialog_head.html' with id="new-chat-dialog" title="Conversación con instrucciones" only %}
+    <form action="{% url 'create_thread' %}" method="post" data-busy="Creando…">
+        {% csrf_token %}
+        <div class="dialog__body">
+            <div class="field">
+                <label for="system-prompt">Instrucciones de sistema</label>
+                <textarea id="system-prompt" name="system_prompt" rows="6" data-autofocus aria-describedby="system-prompt-hint"></textarea>
+                <p class="field__hint" id="system-prompt-hint">Indica cómo debe comportarse el asistente. Se aplican sólo a esta conversación y puedes cambiarlas después.</p>
+            </div>
+        </div>
+        <div class="dialog__foot">
+            <button type="button" class="btn" data-dialog-close>Cancelar</button>
+            <button type="submit" class="btn btn--primary">Crear conversación</button>
+        </div>
+    </form>
+</dialog>

@@ -5,7 +5,7 @@
 
 {% block content %}
 <h1 class="auth__title">Sesión de escritorio</h1>
-<p id="desktop-handshake-status" role="status">Conectando con KronCode Desktop…</p>
+<p class="auth__sub" id="desktop-handshake-status" role="status">Conectando con KronCode Desktop…</p>
 <form id="desktop-handshake" action="{% url 'desktop_handshake' %}" method="post" hidden>
     {% csrf_token %}
 </form>

@@ -1,182 +1,120 @@
 {% extends 'base/base.html' %}
-{% load static %}
+{% load static kron %}
 
 {% block title %}{{ thread.title }} · KronCode{% endblock %}
 
-{% block head %}
-    <link rel="stylesheet" href="{% static 'css/chat.css' %}">
-{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/chat.css' %}">{% endblock %}
 
 {% block sidebar_extra %}
-    <div class="nav-group">
-        <p class="nav-group__label">Conversaciones</p>
-        {% if threads %}
-            <div class="search search--quiet mb-2">
-                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"></use></svg>
-                <input type="search" placeholder="Filtrar" aria-label="Filtrar conversaciones"
-                       data-filter-target="#thread-list" data-filter-empty="#thread-list-empty">
-            </div>
-            <div id="thread-list" class="stack">
-                {% for t in threads %}
-                    <div class="thread-row" data-filter-key="{{ t.title }}"
-                         data-active="{% if t.id == thread.id %}true{% else %}false{% endif %}">
-                        <a class="nav-item" href="{% url 'chat_room' t.id %}"
-                           {% if t.id == thread.id %}aria-current="page"{% endif %}>
-                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-message"></use></svg>
-                            <span class="nav-item__text"
-                                  {% if t.id == thread.id %}id="active-thread-title"{% endif %}>{{ t.title }}</span>
-                        </a>
-                        <form action="{% url 'delete_thread' t.id %}" method="post"
-                              data-confirm="Se eliminarán la conversación «{{ t.title }}» y todos sus mensajes. Esta acción no se puede deshacer."
-                              data-confirm-title="Eliminar conversación"
-                              data-confirm-ok="Eliminar">
-                            {% csrf_token %}
-                            <input type="hidden" name="origin" value="{{ thread.id }}">
-                            <button type="submit" class="icon-btn icon-btn--danger thread-row__action"
-                                    aria-label="Eliminar {{ t.title }}">
-                                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"></use></svg>
-                            </button>
-                        </form>
-                    </div>
-                {% endfor %}
-            </div>
-            <p id="thread-list-empty" class="small faint center mt-4" hidden>Sin coincidencias.</p>
-        {% endif %}
+<nav class="nav-group" aria-labelledby="thread-nav">
+    <p class="nav-group__label" id="thread-nav">Conversaciones</p>
+    <div class="search">
+        {% icon "search" "sm" %}
+        <input type="search" placeholder="Filtrar" aria-label="Filtrar conversaciones"
+               data-filter-target="#thread-list" data-filter-empty="#thread-list-empty">
     </div>
+    <div id="thread-list" class="stack">
+        {% for t in threads %}
+        <div class="nav-row" data-filter-key="{{ t.title }}">
+            <a class="nav-item" href="{% url 'chat_room' t.id %}" title="{{ t.title }}"{% if t.id == thread.id %} aria-current="page"{% endif %}>
+                {% icon "message-square" "sm" %}<span class="nav-item__text"{% if t.id == thread.id %} id="active-thread-title"{% endif %}>{{ t.title }}</span>
+            </a>
+            <form class="nav-row__action" action="{% url 'delete_thread' t.id %}" method="post"
+                  data-confirm="Se eliminarán «{{ t.title }}» y todos sus mensajes. No se puede deshacer."
+                  data-confirm-title="Eliminar conversación" data-confirm-ok="Eliminar">
+                {% csrf_token %}
+                <input type="hidden" name="origin" value="{{ thread.id }}">
+                <button type="submit" class="icon-btn icon-btn--sm icon-btn--danger" aria-label="Eliminar {{ t.title }}" title="Eliminar">{% icon "trash-2" "sm" %}</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    <p id="thread-list-empty" class="small muted" role="status" hidden>Sin coincidencias.</p>
+</nav>
 {% endblock %}
 
+{% block topbar_parent %}<a href="{% url 'chat_list' %}">Conversaciones</a>{% icon "chevron-right" "sm" %}{% endblock %}
 {% block topbar_title %}<span id="topbar-thread-title">{{ thread.title }}</span>{% endblock %}
 
 {% block topbar_actions %}
-    {% if thread.system_prompt %}
-        <span class="badge badge--accent" title="Esta conversación usa instrucciones de sistema propias">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-sliders"></use></svg>
-            Instrucciones propias
-        </span>
-    {% endif %}
     <button type="button" class="btn btn--sm" id="model-button" data-dialog-open="model-dialog"
-            aria-label="Cambiar el modelo del chat" title="{{ active_model.error|default:'Cambiar el modelo del chat' }}">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-cpu"></use></svg>
+            title="{{ active_model.error|default:'Cambiar el modelo del chat' }}">
+        {% icon "cpu" "sm" %}<span class="sr-only">Modelo del chat:</span>
         <span class="model-label" id="active-model">{{ active_model.model }}</span>
-        <span class="badge badge--accent" id="active-model-remote"{% if active_model.is_local %} hidden{% endif %}>Remoto</span>
+        <span class="badge badge--warning" id="active-model-remote"{% if active_model.is_local %} hidden{% endif %}>Remoto</span>
     </button>
     <button type="button" class="btn btn--sm" data-dialog-open="thread-settings-dialog"
-            aria-label="Editar conversación" title="Editar conversación">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-sliders"></use></svg>
-        <span class="hide-mobile">Editar</span>
+            title="{% if thread.system_prompt %}Esta conversación usa instrucciones propias{% else %}Título e instrucciones{% endif %}">
+        {% icon "sliders-horizontal" "sm" %}<span class="sr-only-mobile">Editar</span><span class="sr-only"> conversación{% if thread.system_prompt %}, con instrucciones propias{% endif %}</span>
+        {% if thread.system_prompt %}<span class="dot accent-dot" aria-hidden="true"></span>{% endif %}
     </button>
-    <button type="button" class="btn btn--sm" data-dialog-open="new-chat-dialog">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
-        <span class="hide-mobile">Nueva</span>
-    </button>
-    <form action="{% url 'delete_thread' thread.id %}" method="post"
-          data-confirm="Se eliminarán esta conversación y todos sus mensajes. Esta acción no se puede deshacer."
-          data-confirm-title="Eliminar conversación"
-          data-confirm-ok="Eliminar">
-        {% csrf_token %}
-        <button type="submit" class="icon-btn icon-btn--danger" aria-label="Eliminar esta conversación">
-            <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
-        </button>
-    </form>
 {% endblock %}
 
 {% block main %}
-<div class="chat">
-    <div class="transcript" id="transcript">
+<main class="chat" id="content" tabindex="-1">
+    <div class="transcript" id="transcript" tabindex="0" role="region" aria-label="Mensajes">
         <div class="transcript__inner" id="turns">
             {% for msg in thread.messages.all %}
-                <article class="turn turn--{{ msg.role }}">
-                    {% if msg.role != 'user' %}
-                        <div class="turn__head">
-                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-spark"></use></svg>
-                            <span>{% if msg.role == 'assistant' %}KronCode{% else %}Sistema{% endif %}</span>
-                            <time class="faint" style="text-transform:none;letter-spacing:0"
-                                  datetime="{{ msg.created_at|date:'c' }}"
-                                  data-relative="{{ msg.created_at|date:'c' }}">{{ msg.created_at|date:"d M H:i" }}</time>
-                        </div>
-                    {% endif %}
-                    <div class="turn__body prose" data-md="{{ msg.content }}"></div>
-                    {% if msg.summary %}<p class="turn__metrics">{{ msg.summary }}</p>{% endif %}
-                    <div class="turn__tools">
-                        <button type="button" class="icon-btn" data-copy-turn
-                                aria-label="Copiar mensaje" title="Copiar mensaje">
-                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"></use></svg>
-                        </button>
-                        {% include 'chat/_delete_message.html' with message_id=msg.id %}
-                    </div>
-                </article>
-            {% empty %}
-                <div class="opener" id="opener">
-                    <h2 class="opener__title">Hola, {{ user.username }}</h2>
-                    <p class="opener__sub">¿En qué trabajamos hoy?</p>
-                    {% if thread.system_prompt %}
-                        <div class="opener__prompt">
-                            <div class="opener__prompt-label">
-                                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-sliders"></use></svg>
-                                Instrucciones de sistema de esta conversación
-                            </div>
-                            <p>{{ thread.system_prompt }}</p>
-                        </div>
-                    {% endif %}
+            <article class="turn turn--{{ msg.role }}" aria-label="Mensaje de {% if msg.role == 'user' %}{{ user.username }}{% elif msg.role == 'assistant' %}KronCode{% else %}Sistema{% endif %}">
+                {% if msg.role != 'user' %}
+                <div class="turn__head">
+                    <span class="turn__mark">{% if msg.role == 'assistant' %}{% icon "sparkles" "sm" %}{% else %}{% icon "settings" "sm" %}{% endif %}</span>
+                    <span>{% if msg.role == 'assistant' %}KronCode{% else %}Sistema{% endif %}</span>
+                    {% include 'components/relative_time.html' with value=msg.created_at class="turn__time" only %}
                 </div>
+                {% endif %}
+                <div class="turn__body prose" data-md="{{ msg.content }}"></div>
+                {% if msg.summary %}<p class="turn__metrics">{{ msg.summary }}</p>{% endif %}
+                <div class="turn__tools">
+                    <button type="button" class="icon-btn icon-btn--sm" data-copy-turn aria-label="Copiar mensaje" title="Copiar mensaje">{% icon "copy" "sm" %}</button>
+                    {% include 'chat/_delete_message.html' with message_id=msg.id %}
+                </div>
+            </article>
+            {% empty %}
+            <div class="opener" id="opener">
+                <h2 class="opener__title">¿En qué trabajamos?</h2>
+                <p class="muted">Pega código, describe un error o plantea una duda.</p>
+                {% if thread.system_prompt %}
+                <div class="opener__prompt">
+                    <p class="eyebrow">Instrucciones de esta conversación</p>
+                    <p>{{ thread.system_prompt }}</p>
+                </div>
+                {% endif %}
+            </div>
             {% endfor %}
         </div>
     </div>
 
     <div class="composer">
-        <div class="composer__inner">
-            <form class="composer__box" id="composer" autocomplete="off">
-                <label class="sr-only" for="composer-input">Mensaje</label>
-                <textarea class="composer__input" id="composer-input" rows="1"
-                          placeholder="Escribe un mensaje…" spellcheck="true"></textarea>
-                <button type="submit" class="composer__send" id="send-btn" disabled
-                        aria-label="Enviar mensaje" title="Enviar">
-                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
-                </button>
-            </form>
-            <p class="composer__hint" id="composer-hint">
-                <kbd>Enter</kbd> para enviar · <kbd>Shift</kbd>+<kbd>Enter</kbd> para salto de línea
-            </p>
-        </div>
+        <form class="composer__box" id="composer" autocomplete="off">
+            <label class="sr-only" for="composer-input">Mensaje</label>
+            <textarea class="composer__input" id="composer-input" rows="1" placeholder="Escribe un mensaje…"
+                      spellcheck="true" aria-describedby="composer-hint" data-page-focus></textarea>
+            <button type="submit" class="composer__send" id="send-btn" disabled aria-label="Enviar mensaje" title="Enviar">{% icon "arrow-up" %}</button>
+        </form>
+        <p class="composer__hint" id="composer-hint"><kbd>Enter</kbd> para enviar · <kbd>Shift</kbd> <kbd>Enter</kbd> para salto de línea</p>
     </div>
-</div>
+</main>
 
-<template id="delete-message-template">
-    {% include 'chat/_delete_message.html' %}
-</template>
+<template id="delete-message-template">{% include 'chat/_delete_message.html' %}</template>
+{% endblock %}
 
-<dialog id="model-dialog">
-    <div class="dialog__head">
-        <h2>Modelo del chat</h2>
-        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
-            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-    </div>
+{% block dialogs %}
+<dialog id="model-dialog" aria-labelledby="model-dialog-title">
+    {% include 'components/dialog_head.html' with id="model-dialog" title="Modelo del chat" only %}
     <div class="dialog__body">
-        <p>Responde en todas tus conversaciones. Aparecen el modelo local, los de Ollama y LM Studio si están
-           en marcha, y los remotos que ya usas en otra tarea.</p>
+        <p class="dialog__intro">Responde en todas tus conversaciones. Aparecen el modelo local, los de Ollama y LM Studio si están en marcha, y los remotos que ya usas en otra tarea.</p>
         <div class="stack stack-2" id="model-list" aria-live="polite"></div>
     </div>
 </dialog>
 
-<dialog id="thread-settings-dialog"{% if thread_settings_form.errors %} open data-reopen-dialog{% endif %}>
-    <div class="dialog__head">
-        <h2>Editar conversación</h2>
-        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
-            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-    </div>
-    <form action="{% url 'edit_thread' thread.id %}" method="post">
+<dialog id="thread-settings-dialog" aria-labelledby="thread-settings-dialog-title"{% if thread_settings_form.errors %} open data-reopen-dialog{% endif %}>
+    {% include 'components/dialog_head.html' with id="thread-settings-dialog" title="Editar conversación" only %}
+    <form action="{% url 'edit_thread' thread.id %}" method="post" data-busy="Guardando…">
         {% csrf_token %}
         <div class="dialog__body">
-            {{ thread_settings_form.non_field_errors }}
-            {% for field in thread_settings_form %}
-                <div class="field{% if field.errors %} has-error{% endif %}">
-                    {{ field.label_tag }}
-                    {{ field }}
-                    {% for error in field.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
-                </div>
-            {% endfor %}
+            {% include 'components/form_errors.html' with form=thread_settings_form only %}
+            {% for field in thread_settings_form %}{% include 'components/field.html' with field=field only %}{% endfor %}
         </div>
         <div class="dialog__foot">
             <button type="button" class="btn" data-dialog-close>Cancelar</button>
@@ -184,41 +122,16 @@
         </div>
     </form>
 </dialog>
-
-<dialog id="new-chat-dialog">
-    <div class="dialog__head">
-        <h2>Nueva conversación</h2>
-        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
-            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-    </div>
-    <form action="{% url 'create_thread' %}" method="post">
-        {% csrf_token %}
-        <div class="dialog__body">
-            <p>Puedes fijar instrucciones de sistema para esta conversación. Si lo dejas
-               vacío se usará el comportamiento por defecto del asistente.</p>
-            <div class="field">
-                <label for="system-prompt">Instrucciones de sistema <span class="faint">(opcional)</span></label>
-                <textarea id="system-prompt" name="system_prompt" rows="5" data-autofocus
-                          placeholder="Describe cómo debe comportarse el asistente en esta conversación…"></textarea>
-            </div>
-        </div>
-        <div class="dialog__foot">
-            <button type="button" class="btn" data-dialog-close>Cancelar</button>
-            <button type="submit" class="btn btn--primary">Crear conversación</button>
-        </div>
-    </form>
-</dialog>
 {% endblock %}
 
 {% block scripts %}
-    <script src="{% static 'vendor/dompurify/purify.min.js' %}" defer></script>
-    <script src="{% static 'vendor/marked/marked.umd.js' %}" defer></script>
-    <script src="{% static 'vendor/highlightjs/highlight.min.js' %}" defer></script>
-    <script src="{% static 'js/chat.js' %}" defer></script>
-    <script id="chat-config" type="application/json">
-        {"streamUrl": "{% url 'chat_stream' thread.id %}",
-         "cancelUrl": "{% url 'cancel_reply' thread.id '00000000-0000-0000-0000-000000000000' %}",
-         "modelsUrl": "{% url 'chat_models' %}"}
-    </script>
+<script src="{% static 'vendor/dompurify/purify.min.js' %}" defer></script>
+<script src="{% static 'vendor/marked/marked.umd.js' %}" defer></script>
+<script src="{% static 'vendor/highlightjs/highlight.min.js' %}" defer></script>
+<script src="{% static 'js/chat.js' %}" defer></script>
+<script id="chat-config" type="application/json">
+    {"streamUrl": "{% url 'chat_stream' thread.id %}",
+     "cancelUrl": "{% url 'cancel_reply' thread.id '00000000-0000-0000-0000-000000000000' %}",
+     "modelsUrl": "{% url 'chat_models' %}"}
+</script>
 {% endblock %}

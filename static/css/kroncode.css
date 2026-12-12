@@ -1,0 +1,58 @@
+/*
+ * KronCode — superficies propias que todavía no son reutilizables en otros
+ * productos. Se carga después de static/kds/index.css y de brand.css.
+ */
+
+.form-narrow { max-width: 420px; }
+
+/* Cadena de pasos del agente */
+.timeline { padding: 0; list-style: none; }
+
+.step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--kron-space-3);
+}
+
+.step__rail { display: flex; flex-direction: column; align-items: center; }
+.step__rail::after { content: ""; flex: 1; width: 1px; background: var(--kron-border); }
+.step:last-child > .step__rail::after { display: none; }
+
+.step__mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--kron-border-strong);
+  border-radius: var(--kron-radius-full);
+  color: var(--kron-text-secondary);
+}
+
+.step__mark--pending {
+  border-color: var(--kron-warning);
+  background: var(--kron-warning-subtle);
+  color: var(--kron-warning);
+}
+
+.step__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kron-space-3);
+  min-width: 0;
+  padding: var(--kron-space-1) 0 var(--kron-space-6);
+}
+
+.step__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kron-space-2);
+  font-size: var(--kron-font-size-13);
+}
+
+.step__head h3 { font-size: inherit; }
+.step__thought { max-width: 72ch; overflow-wrap: anywhere; white-space: pre-wrap; }
+.task { max-width: 80ch; font-size: var(--kron-font-size-16); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* Medidor de iteraciones dentro de una fila */
+.budget { display: grid; gap: var(--kron-space-1); width: 96px; }

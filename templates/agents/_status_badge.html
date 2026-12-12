@@ -1,8 +1,1 @@
-{% comment %}
-Indicador de estado de una sesión de agente.
-Usa el estado de la sesión para el estilo y la etiqueta del modelo para el texto.
-{% endcomment %}
-<span class="badge{% if session.status == 'running' %} badge--info{% elif session.status == 'waiting_approval' %} badge--warning{% elif session.status == 'completed' %} badge--success{% elif session.status == 'failed' %} badge--danger{% endif %}">
-    <span class="dot{% if session.status == 'running' or session.status == 'waiting_approval' %} dot--pulse{% endif %}"></span>
-    {{ session.get_status_display }}
-</span>
+{% comment %}Estado de una sesión: el color acompaña al texto, nunca lo sustituye.{% endcomment %}<span class="badge{% if session.status == 'running' %} badge--info{% elif session.status == 'waiting_approval' %} badge--warning{% elif session.status == 'completed' %} badge--success{% elif session.status == 'failed' %} badge--danger{% endif %}"><span class="dot" aria-hidden="true"></span>{{ session.get_status_display }}</span>

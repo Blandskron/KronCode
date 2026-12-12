@@ -1,0 +1,9 @@
+{% load kron %}{% comment %}
+Campo de formulario. Uso: {% include 'components/field.html' with field=form.name only %}
+Opcionales: `class` y `optional`. Django enlaza ayuda y error con aria-describedby a partir de estos id.
+{% endcomment %}
+<div class="field{% if class %} {{ class }}{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if optional %} <span class="subtle">(opcional)</span>{% endif %}</label>
+    {{ field }}
+    {% include 'components/field_notes.html' with field=field only %}
+</div>

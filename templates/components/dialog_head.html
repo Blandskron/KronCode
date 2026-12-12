@@ -1,0 +1,7 @@
+{% load kron %}{% comment %}
+Cabecera de diálogo. El <dialog> debe llevar aria-labelledby="<id>-title".
+{% endcomment %}
+<div class="dialog__head">
+    <h2 id="{{ id }}-title">{{ title }}</h2>
+    <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">{% icon "x" %}</button>
+</div>

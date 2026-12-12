@@ -1,11 +1,11 @@
-/* ==========================================================================
-   Blandskron AI — Tema de resaltado de sintaxis
-   Compatible con las clases que emite highlight.js, pero derivado de los
-   tokens de la app: funciona igual en modo claro y oscuro sin recargar.
-   ========================================================================== */
-
-:root {
-  --hl-comment: #8a8a94;
+/*
+ * KronCode — resaltado de sintaxis para las clases de highlight.js.
+ * Son colores funcionales del código, no de la interfaz: se conservan y no
+ * pasan por los tokens de identidad. Todos alcanzan 4.5:1 sobre --kron-code-bg.
+ */
+:root,
+[data-theme="light"] {
+  --hl-comment: #6b6b75;
   --hl-keyword: #8b3ec2;
   --hl-string: #1f7a4d;
   --hl-number: #b45309;
@@ -17,8 +17,9 @@
   --hl-added: #15803d;
 }
 
-:root[data-theme="dark"] {
-  --hl-comment: #6d6d78;
+.dark,
+[data-theme="dark"] {
+  --hl-comment: #8c8c96;
   --hl-keyword: #c792ea;
   --hl-string: #7ddba0;
   --hl-number: #f7bd6d;
@@ -30,23 +31,8 @@
   --hl-added: #4ade80;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --hl-comment: #6d6d78;
-    --hl-keyword: #c792ea;
-    --hl-string: #7ddba0;
-    --hl-number: #f7bd6d;
-    --hl-function: #82aaff;
-    --hl-type: #67e8f9;
-    --hl-variable: #fca07a;
-    --hl-attr: #b3a4f8;
-    --hl-deleted: #f87171;
-    --hl-added: #4ade80;
-  }
-}
-
 .hljs {
-  color: var(--text);
+  color: var(--kron-text);
   background: transparent;
 }
 

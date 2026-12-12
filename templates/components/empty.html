@@ -1,0 +1,14 @@
+{% load kron %}{% comment %}
+Estado vacío. Uso: {% include 'components/empty.html' with icon="folder" title="…" text="…" only %}
+Acción opcional: `action` con `action_url` (enlace) o `action_dialog` (id de un diálogo). `compact` reduce el aire.
+{% endcomment %}
+<div class="empty{% if compact %} empty--compact{% endif %}">
+    {% icon icon "lg" %}
+    {% if title %}<h2>{{ title }}</h2>{% endif %}
+    <p>{{ text }}</p>
+    {% if action and action_dialog %}
+        <button type="button" class="btn btn--primary empty__action" data-dialog-open="{{ action_dialog }}">{{ action }}</button>
+    {% elif action %}
+        <a class="btn btn--primary empty__action" href="{{ action_url }}">{{ action }}</a>
+    {% endif %}
+</div>

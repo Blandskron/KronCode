@@ -1,103 +1,50 @@
 {% extends 'base/base.html' %}
+{% load kron %}
 
 {% block title %}Conversaciones · KronCode{% endblock %}
-
 {% block topbar_title %}Conversaciones{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn btn--sm btn--primary" data-dialog-open="new-chat-dialog">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
-        Nueva conversación
+    <button type="button" class="btn btn--sm" data-dialog-open="new-chat-dialog">
+        {% icon "sliders-horizontal" "sm" %}<span class="sr-only-mobile">Nueva con instrucciones</span>
     </button>
 {% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <div class="page-head__text">
-        <h2>Historial</h2>
-        <p>
-            {% with total=threads|length %}
-                {{ total }} conversación{{ total|pluralize:"es" }} almacenada{{ total|pluralize }}
-                en la base de datos local.
-            {% endwith %}
-        </p>
-    </div>
-</div>
-
 {% if threads %}
-    <div class="search mb-4" style="max-width: 22rem;">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-search"></use></svg>
-        <input type="search" placeholder="Buscar por título" aria-label="Buscar conversaciones"
+<div class="row row--wrap">
+    <div class="search search--limit">
+        {% icon "search" "sm" %}
+        <input type="search" placeholder="Buscar por título" aria-label="Buscar conversaciones por título" data-page-focus
                data-filter-target="#thread-table" data-filter-empty="#thread-table-empty">
     </div>
+    <p class="small muted">{{ threads|length }} conversaci{{ threads|length|pluralize:"ón,ones" }} en este equipo</p>
+</div>
 
-    <div class="card card--flush">
-        <div class="list" id="thread-table">
-            {% for thread in threads %}
-                <div class="list__item" data-filter-key="{{ thread.title }}">
-                    <svg class="icon" aria-hidden="true"><use href="#i-message"></use></svg>
-                    <a class="list__main" href="{% url 'chat_room' thread.id %}">
-                        <div class="list__title">{{ thread.title }}</div>
-                        <div class="list__sub">
-                            {{ thread.messages.count }} mensaje{{ thread.messages.count|pluralize }}
-                            {% if thread.system_prompt %} · con instrucciones de sistema{% endif %}
-                        </div>
-                    </a>
-                    <time class="list__meta hide-mobile" datetime="{{ thread.updated_at|date:'c' }}"
-                          data-relative="{{ thread.updated_at|date:'c' }}">{{ thread.updated_at|date:"d M Y, H:i" }}</time>
-                    <form action="{% url 'delete_thread' thread.id %}" method="post"
-                          data-confirm="Se eliminarán la conversación «{{ thread.title }}» y todos sus mensajes. Esta acción no se puede deshacer."
-                          data-confirm-title="Eliminar conversación"
-                          data-confirm-ok="Eliminar">
-                        {% csrf_token %}
-                        <button type="submit" class="icon-btn icon-btn--danger"
-                                aria-label="Eliminar {{ thread.title }}">
-                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"></use></svg>
-                        </button>
-                    </form>
-                </div>
-            {% endfor %}
-        </div>
-    </div>
-    <p id="thread-table-empty" class="muted center mt-6" hidden>
-        Ninguna conversación coincide con la búsqueda.
-    </p>
-{% else %}
-    <div class="card">
-        <div class="empty">
-            <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-messages"></use></svg></span>
-            <h3>Todavía no hay conversaciones</h3>
-            <p>Cuando inicies una conversación aparecerá aquí, junto con todo su historial.</p>
-            <button type="button" class="btn btn--primary mt-4" data-dialog-open="new-chat-dialog">
-                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
-                Nueva conversación
-            </button>
-        </div>
-    </div>
-{% endif %}
-
-<dialog id="new-chat-dialog">
-    <div class="dialog__head">
-        <h2>Nueva conversación</h2>
-        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
-            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-    </div>
-    <form action="{% url 'create_thread' %}" method="post">
-        {% csrf_token %}
-        <div class="dialog__body">
-            <p>Puedes fijar instrucciones de sistema para esta conversación. Si lo dejas
-               vacío se usará el comportamiento por defecto del asistente.</p>
-            <div class="field">
-                <label for="system-prompt">Instrucciones de sistema <span class="faint">(opcional)</span></label>
-                <textarea id="system-prompt" name="system_prompt" rows="5" data-autofocus
-                          placeholder="Describe cómo debe comportarse el asistente en esta conversación…"></textarea>
+<div class="panel" id="thread-table">
+    <ul class="list">
+        {% for thread in threads %}
+        <li class="list__item" data-filter-key="{{ thread.title }}">
+            {% icon "message-square" %}
+            <div class="list__main">
+                <p class="list__title"><a href="{% url 'chat_room' thread.id %}">{{ thread.title }}</a></p>
+                <p class="list__sub">{{ thread.messages.count }} mensaje{{ thread.messages.count|pluralize }}{% if thread.system_prompt %} · con instrucciones propias{% endif %}</p>
             </div>
-        </div>
-        <div class="dialog__foot">
-            <button type="button" class="btn" data-dialog-close>Cancelar</button>
-            <button type="submit" class="btn btn--primary">Crear conversación</button>
-        </div>
-    </form>
-</dialog>
+            {% include 'components/relative_time.html' with value=thread.updated_at class="list__meta hide-mobile" only %}
+            <form action="{% url 'delete_thread' thread.id %}" method="post"
+                  data-confirm="Se eliminarán «{{ thread.title }}» y todos sus mensajes. No se puede deshacer."
+                  data-confirm-title="Eliminar conversación" data-confirm-ok="Eliminar">
+                {% csrf_token %}
+                <button type="submit" class="icon-btn icon-btn--sm icon-btn--danger" aria-label="Eliminar {{ thread.title }}" title="Eliminar">{% icon "trash-2" "sm" %}</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    <div id="thread-table-empty" role="status" hidden>{% include 'components/empty.html' with icon="search" text="Ninguna conversación coincide con la búsqueda." compact=True only %}</div>
+</div>
+{% else %}
+    {% include 'components/empty.html' with icon="messages-square" title="Todavía no hay conversaciones" text="Crea una con el botón «Nueva conversación». Aquí verás todo su historial." only %}
+{% endif %}
 {% endblock %}
+
+{% block dialogs %}{% include 'chat/_new_dialog.html' %}{% endblock %}

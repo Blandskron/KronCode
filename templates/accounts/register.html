@@ -4,42 +4,16 @@
 
 {% block content %}
 <h1 class="auth__title">Crear cuenta</h1>
-<p class="auth__sub">Las credenciales se guardan solo en la base de datos local.</p>
+<p class="auth__sub">La cuenta existe sólo en este equipo. No hace falta un correo.</p>
 
-<form method="post" novalidate>
+<form method="post" novalidate data-busy="Creando la cuenta…">
     {% csrf_token %}
-
-    {% if form.non_field_errors %}
-        <div class="toast toast--error mb-4" role="alert">
-            <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
-            <div class="toast__text">
-                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
-            </div>
-        </div>
-    {% endif %}
-
-    {% for field in form %}
-        <div class="field{% if field.errors %} has-error{% endif %}">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}
-                <div class="field__hint">{{ field.help_text|safe }}</div>
-            {% endif %}
-            {% for error in field.errors %}
-                <p class="field__error">{{ error }}</p>
-            {% endfor %}
-        </div>
-    {% endfor %}
-
-    <button type="submit" class="btn btn--primary btn--block btn--lg mt-4">
-        <svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg>
-        Crear cuenta
-    </button>
+    {% include 'components/form_errors.html' with form=form only %}
+    {% for field in form %}{% include 'components/field.html' with field=field only %}{% endfor %}
+    <button type="submit" class="btn btn--primary btn--block btn--lg">Crear cuenta</button>
 </form>
 {% endblock %}
 
 {% block below %}
-<p class="auth__alt">
-    ¿Ya tienes cuenta? <a href="{% url 'login' %}">Iniciar sesión</a>
-</p>
+<p class="auth__alt">¿Ya tienes cuenta? <a href="{% url 'login' %}">Iniciar sesión</a></p>
 {% endblock %}

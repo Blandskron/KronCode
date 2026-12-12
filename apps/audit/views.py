@@ -13,6 +13,7 @@ _ACTION_LABELS = {
     "login": "Inicio de sesión",
     "logout": "Cierre de sesión",
     "agent_action": "Herramienta del agente",
+    "inference": "Envío a un modelo",
     "system": "Evento del sistema",
 }
 
@@ -23,10 +24,10 @@ class AuditFilterForm(forms.Form):
         required=False, label="Usuario", empty_label="Todos", queryset=get_user_model().objects.none(),
     )
     start = forms.DateField(
-        required=False, label="Desde", widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": "input"}),
+        required=False, label="Desde", widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
     end = forms.DateField(
-        required=False, label="Hasta", widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": "input"}),
+        required=False, label="Hasta", widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
 
     def __init__(self, *args, can_filter_user=False, **kwargs):

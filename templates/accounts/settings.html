@@ -1,23 +1,44 @@
 {% extends 'base/base.html' %}
+{% load kron %}
 
-{% block title %}Ajustes de cuenta · KronCode{% endblock %}
-{% block topbar_title %}Ajustes de cuenta{% endblock %}
+{% block title %}Ajustes · KronCode{% endblock %}
+{% block topbar_title %}Ajustes{% endblock %}
 
 {% block content %}
-<section class="card">
-    <h2>Aspecto</h2>
-    <form method="post" action="{% url 'save_theme' %}" class="mt-4">
-        {% csrf_token %}
-        <div class="field">
-            {{ form.theme.label_tag }}
-            {{ form.theme }}
-            {% for error in form.theme.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+<div>
+    <section class="setting" aria-labelledby="settings-account">
+        <div>
+            <h2 id="settings-account">Cuenta</h2>
+            <p>Se guarda sólo en este equipo.</p>
         </div>
-        <button type="submit" class="btn btn--primary">Guardar tema</button>
-    </form>
-</section>
-<section class="card mt-4">
-    <h2>Contraseña</h2>
-    <a class="btn mt-4" href="{% url 'password_change' %}">Cambiar contraseña</a>
-</section>
+        <div class="row">
+            <span class="avatar avatar--lg" aria-hidden="true">{{ user.username|slice:":1" }}</span>
+            <div class="grow">
+                <p class="strong truncate">{{ user.username }}</p>
+                <p class="small muted">Creada el {{ user.date_joined|date:"d M Y" }}</p>
+            </div>
+            <a class="btn" href="{% url 'password_change' %}">{% icon "lock" %}Cambiar contraseña</a>
+        </div>
+    </section>
+
+    <section class="setting" aria-labelledby="settings-theme">
+        <div>
+            <h2 id="settings-theme">Aspecto</h2>
+            <p>El tema se aplica cada vez que entras con esta cuenta.</p>
+        </div>
+        <form method="post" action="{% url 'save_theme' %}" data-busy="Guardando…">
+            {% csrf_token %}
+            {% include 'components/field.html' with field=form.theme only %}
+            <div class="form-actions"><button type="submit" class="btn btn--primary">Guardar tema</button></div>
+        </form>
+    </section>
+
+    <section class="setting" aria-labelledby="settings-shortcuts">
+        <div>
+            <h2 id="settings-shortcuts">Atajos de teclado</h2>
+            <p>En macOS usa <kbd>Cmd</kbd> en lugar de <kbd>Ctrl</kbd>.</p>
+        </div>
+        {% include 'base/_shortcuts.html' %}
+    </section>
+</div>
 {% endblock %}

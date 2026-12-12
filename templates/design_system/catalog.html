@@ -1,0 +1,108 @@
+{% extends 'base/base.html' %}
+{% load static kron %}
+
+{% block title %}Catálogo de componentes · KronCode{% endblock %}
+{% block topbar_title %}Catálogo de componentes{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'kds/patterns/workbench.css' %}">{% endblock %}
+
+{% block content %}
+<p class="lead">Kron Design System, By BLANDSKRON. Esta página sólo existe en desarrollo: muestra los componentes con el mismo CSS y las mismas plantillas que usa la aplicación.</p>
+
+<section class="stack stack-4" aria-labelledby="ds-atoms">
+    <h2 id="ds-atoms">Átomos</h2>
+    <div class="panel"><div class="panel__body stack stack-4">
+        <div class="row row--wrap">
+            <button type="button" class="btn btn--primary">Principal</button>
+            <button type="button" class="btn">Secundario</button>
+            <button type="button" class="btn btn--ghost">Discreto</button>
+            <button type="button" class="btn btn--danger">{% icon "trash-2" "sm" %}Peligro</button>
+            <button type="button" class="btn" disabled>Deshabilitado</button>
+            <button type="button" class="btn" aria-busy="true">Guardando…</button>
+            <button type="button" class="icon-btn" aria-label="Copiar" title="Copiar">{% icon "copy" %}</button>
+        </div>
+        <div class="row row--wrap">
+            <span class="badge">Neutro</span>
+            <span class="badge badge--accent">Identidad</span>
+            <span class="badge badge--info"><span class="dot" aria-hidden="true"></span>En curso</span>
+            <span class="badge badge--success">{% icon "circle-check" "sm" %}Completado</span>
+            <span class="badge badge--warning">{% icon "triangle-alert" "sm" %}Pendiente</span>
+            <span class="badge badge--danger">{% icon "circle-alert" "sm" %}Detenido</span>
+            <span class="badge badge--mono">read_file</span>
+            <span class="avatar" aria-hidden="true">k</span>
+            <span><kbd>Ctrl</kbd> <kbd>B</kbd></span>
+        </div>
+        <div class="stack stack-3">
+            <progress class="meter" max="100" value="40" aria-label="Medidor normal"></progress>
+            <progress class="meter meter--warning" max="100" value="75" aria-label="Medidor en aviso"></progress>
+            <progress class="meter meter--danger" max="100" value="95" aria-label="Medidor crítico"></progress>
+        </div>
+        <div class="stack stack-2" role="img" aria-label="Contenido en carga"><span class="skeleton"></span><span class="skeleton skeleton--short"></span></div>
+    </div></div>
+</section>
+
+<section class="stack stack-4" aria-labelledby="ds-molecules">
+    <h2 id="ds-molecules">Moléculas</h2>
+    <div class="grid grid--2">
+        <div class="panel"><div class="panel__body">
+            {% for field in form %}{% include 'components/field.html' with field=field only %}{% endfor %}
+        </div></div>
+        <div class="stack stack-3">
+            {% for tone, title in tones %}
+            <div class="callout callout--{{ tone }}">{% with name=tone|tone_icon %}{% icon name %}{% endwith %}
+                <div class="callout__body"><p class="callout__title">{{ title }}</p><p>Explica qué ocurrió y qué se puede hacer.</p></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="panel">{% include 'components/empty.html' with icon="folder" title="Estado vacío" text="Dice qué falta y ofrece una única acción." action="Acción" action_url="#ds-molecules" only %}</div>
+</section>
+
+<section class="stack stack-4" aria-labelledby="ds-planned">
+    <h2 id="ds-planned">Patrones reservados</h2>
+    <p class="lead">Maquetas sin función. Fijan el aspecto de superficies que el roadmap prevé; ninguna está implementada en KronCode.</p>
+
+    <div class="stack stack-2">
+        <div class="row row--between"><h3>Editor, explorador y terminal</h3><span class="badge badge--warning">Planificado · Etapa 5</span></div>
+        <div class="workbench">
+            <div class="workbench__files">
+                <ul class="tree">
+                    <li><span class="tree__row">{% icon "folder-open" "sm" %}<span class="tree__name">src</span></span></li>
+                    <li><span class="tree__row" aria-current="true">{% icon "file-text" "sm" %}<span class="tree__name">orders.py</span><span class="change change--modified push" title="Modificado">M</span></span></li>
+                    <li><span class="tree__row">{% icon "file" "sm" %}<span class="tree__name">test_orders.py</span><span class="change change--added push" title="Añadido">A</span></span></li>
+                </ul>
+            </div>
+            <div class="workbench__editor">
+                <div class="tabs" role="tablist" aria-label="Archivos abiertos">
+                    <button type="button" class="tab" role="tab" aria-selected="true">{% icon "file-text" "sm" %}orders.py</button>
+                    <button type="button" class="tab" role="tab" aria-selected="false">{% icon "file" "sm" %}test_orders.py</button>
+                </div>
+                <pre tabindex="0" role="region" aria-label="Editor de ejemplo"><span class="line"><span class="line__number">1</span><span class="line__code">def total(items):</span></span><span class="line"><span class="line__number">2</span><span class="line__code">    return sum(items)</span></span></pre>
+            </div>
+            <div class="workbench__panel">
+                <div class="tabs" role="tablist" aria-label="Paneles inferiores">
+                    <button type="button" class="tab" role="tab" aria-selected="true">{% icon "terminal" "sm" %}Terminal</button>
+                </div>
+                <pre tabindex="0" role="region" aria-label="Terminal de ejemplo">$ python -m pytest
+2 passed</pre>
+                <div class="statusbar"><span>main</span><span>Python</span><span class="push">Ln 2, Col 5</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid--2">
+        <div class="stack stack-2">
+            <div class="row row--between"><h3>Gestión de modelos</h3><span class="badge badge--warning">Planificado · Etapa 4</span></div>
+            <div class="panel"><ul class="list">
+                <li class="list__item">{% icon "hard-drive" %}<div class="list__main"><p class="list__title">modelo-de-ejemplo.gguf</p><p class="list__sub">Descargando, 1,2 de 4,1 GB</p><progress class="meter mt-2" max="100" value="29" aria-label="Descarga"></progress></div><button type="button" class="btn btn--sm">Cancelar</button></li>
+            </ul></div>
+        </div>
+        <div class="stack stack-2">
+            <div class="row row--between"><h3>Permisos</h3><span class="badge badge--warning">Planificado · Etapa 7</span></div>
+            <div class="callout callout--warning">{% icon "shield" %}<div class="callout__body">
+                <p class="callout__title">¿Permitir «pytest» en kron-demo?</p><p>Ejecuta código del workspace.</p>
+                <div class="callout__actions"><button type="button" class="btn btn--primary">Permitir una vez</button><button type="button" class="btn">Rechazar</button></div>
+            </div></div>
+        </div>
+    </div>
+</section>
+{% endblock %}

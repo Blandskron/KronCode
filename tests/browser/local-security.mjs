@@ -121,7 +121,7 @@ try {
   await waitFor(() => value(
     'document.documentElement.dataset.accountTheme === "system" && document.documentElement.dataset.theme === "dark"'
   ), 'The system theme did not follow the emulated color scheme.');
-  assert(await value('Array.from(document.querySelectorAll("[data-theme-color]")).every((meta) => meta.content === "#0d0d0f")'));
+  assert(await value('Array.from(document.querySelectorAll("[data-theme-color]")).every((meta) => meta.content === "#0d0d0d")'));
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   await waitFor(() => value(
     'document.documentElement.dataset.theme === "light" && ' +

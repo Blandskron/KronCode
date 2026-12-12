@@ -159,14 +159,16 @@ class RecoveryActions:
         }
 
 
+# Estas pantallas se muestran sin servidor, así que no pueden cargar static/kds/.
+# Copian los valores del KDS; tests/design_system comprueba que sigan coincidiendo.
 SPLASH_HTML = """<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>KronCode</title>
 <style>
-:root{color-scheme:light dark;--bg:#f7f7f8;--fg:#1d1f24;--muted:#5d6370}
-@media (prefers-color-scheme:dark){:root{--bg:#121318;--fg:#e8e9ee;--muted:#9aa0ad}}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+:root{color-scheme:light dark;--bg:#ffffff;--fg:#171717;--muted:#525252}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0d0d;--fg:#f5f5f5;--muted:#a3a3a3}}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif}
 main{height:100%;display:grid;place-content:center;text-align:center;gap:.25rem}
-h1{font-size:1.5rem;margin:0}p{margin:0;color:var(--muted)}
+h1{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0}p{margin:0;color:var(--muted)}
 </style></head>
 <body><main role="status"><h1>KronCode</h1><p>Iniciando el entorno local…</p></main></body></html>
 """
@@ -175,25 +177,26 @@ h1{font-size:1.5rem;margin:0}p{margin:0;color:var(--muted)}
 RECOVERY_HTML = """<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>KronCode · Recuperación</title>
 <style>
-:root{color-scheme:light dark;--bg:#f7f7f8;--surface:#fff;--fg:#1d1f24;--muted:#5d6370;--border:#d9dbe1;
---accent:#3758f9;--danger:#c42b1c;--ok:#1f7a3f}
-@media (prefers-color-scheme:dark){:root{--bg:#121318;--surface:#1b1d24;--fg:#e8e9ee;--muted:#9aa0ad;
---border:#2c2f39;--accent:#7a8cff;--danger:#ff7b6b;--ok:#5bd28a}}
+:root{color-scheme:light dark;--bg:#ffffff;--surface:#ffffff;--code:#fafafa;--fg:#171717;--muted:#525252;--border:#d4d4d4;
+--control:#8a8a8a;--action:#171717;--on-action:#ffffff;--focus:#a9532c;--danger:#b91c1c;--ok:#15803d}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0d0d;--surface:#141414;--code:#141414;--fg:#f5f5f5;--muted:#a3a3a3;--border:#3d3d3d;
+--control:#737373;--action:#f5f5f5;--on-action:#0d0d0d;--focus:#d98259;--danger:#f87171;--ok:#4ade80}}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
-main{max-width:46rem;margin:0 auto;padding:2.5rem 1.5rem}
-h1{font-size:1.5rem;margin:0 0 .5rem}h2{font-size:1rem;margin:1.75rem 0 .5rem}
-.lead{color:var(--muted);margin:0 0 1rem}
-.error{border:1px solid var(--danger);border-radius:.5rem;padding:.75rem 1rem;background:var(--surface)}
-.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
-button,select{font:inherit;border:1px solid var(--border);border-radius:.4rem;padding:.4rem .9rem;
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px 24px}
+h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0 0 8px}h2{font-size:16px;font-weight:600;margin:32px 0 8px}
+.lead{color:var(--muted);margin:0 0 16px}
+.error{border:1px solid var(--border);border-left:3px solid var(--danger);border-radius:8px;padding:12px 16px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+button,select{font:inherit;font-weight:500;min-height:36px;border:1px solid var(--border);border-radius:8px;padding:0 12px;
 background:var(--surface);color:var(--fg)}
-button{cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+select{border-color:var(--control);font-weight:400}
+button{cursor:pointer}button.primary{background:var(--action);border-color:var(--action);color:var(--on-action)}
 button:disabled{opacity:.55;cursor:default}
-button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-pre{max-height:22rem;overflow:auto;padding:.75rem;border:1px solid var(--border);border-radius:.5rem;
-background:var(--surface);font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word}
-#status{min-height:1.5rem;margin-top:.75rem}#status.ok{color:var(--ok)}#status.fail{color:var(--danger)}
+button:focus-visible,select:focus-visible,pre:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+pre{max-height:352px;overflow:auto;padding:12px;border:1px solid var(--border);border-radius:8px;
+background:var(--code);font:12px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;word-break:break-word}
+#status{min-height:21px;margin-top:12px}#status.ok{color:var(--ok)}#status.fail{color:var(--danger)}
 </style></head>
 <body><main>
 <h1>KronCode no pudo iniciar</h1>

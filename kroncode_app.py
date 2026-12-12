@@ -32,7 +32,7 @@ def headless_check(username=None, require_password=None):
         address = urlsplit(server.origin)
         checks = (
             "/api/core/ping/", session.bootstrap_path().split("#", 1)[0],
-            "/static/css/base.css", "/static/js/app.js", "/static/img/kroncode-icon.svg",
+            "/static/css/kroncode.css", "/static/kds/index.css", "/static/js/app.js", "/static/img/kroncode-icon.svg",
         )
         for path in checks:
             connection = HTTPConnection(address.hostname, address.port, timeout=5)
