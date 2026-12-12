@@ -19,11 +19,11 @@ from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import path, reverse
 from django.views.defaults import server_error
 
-from .db import persistent_journal_mode
-from .middleware import guard_local_asgi
-from .paths import LocalPaths, local_paths, model_path
-from .secrets import django_secret_key
-from .static_asgi import serve_local_static
+from apps.core.db import persistent_journal_mode
+from apps.core.middleware import guard_local_asgi
+from apps.core.paths import LocalPaths, local_paths, model_path
+from apps.core.secrets import django_secret_key
+from apps.core.static_asgi import serve_local_static
 
 
 def fail_request(request):

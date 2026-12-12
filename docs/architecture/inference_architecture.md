@@ -125,16 +125,27 @@ Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py
 
 ## 5. Diseño de `Hardware Manager` (`apps/core/hardware.py`)
 
-### 5.1 Detección Multiplataforma Sin Dependencias Pesadas (Sin PyTorch)
-KronCode detecta el hardware en < 300 ms sin instalar PyTorch:
-- **SO, Arquitectura y CPU:** `platform`, `os.cpu_count()`, `psutil.cpu_count(logical=False)` (diferenciando núcleos físicos de hilos lógicos SMT/HyperThreading, crítico porque `llama.cpp` rinde mejor con `n_threads = physical_cores`) y detección de extensiones SIMD (`AVX`, `AVX2`, `AVX512`, `ARM NEON`) vía `/proc/cpuinfo`, `sysctl` o `ctypes`.
-- **Memoria RAM y Disco:** `psutil.virtual_memory()` (total y disponible real) y `shutil.disk_usage()`.
-- **GPU, VRAM y Motores de Aceleración:**
-  - **NVIDIA CUDA:** Sondeo por `ctypes` de `nvcuda` / `nvml` (`nvmlInit` / `nvidia-smi --query-gpu=name,memory.total,memory.free,driver_version --format=csv,noheader` con `shell=False`).
-  - **AMD ROCm:** Sondeo de `rocm-smi` / `amd-smi` (`shell=False`) y nodos `/dev/kfd` en Linux.
-  - **Apple Silicon (Metal + Memoria Unificada):** `sysctl hw.memsize`, `machdep.cpu.brand_string` y `system_profiler SPDisplaysDataType` (`shell=False`), identificando el presupuesto máximo recomendado de memoria unificada (~70–75 % de RAM total libre del sistema).
-  - **Vulkan (Universal NVIDIA / AMD / Intel Arc / iGPU):** `vulkaninfo --summary` (`shell=False`) o enumeración del propio binario `llama-server --list-devices`.
-  - **Intel SYCL:** Evaluado como backend experimental solo cuando el usuario disponga de runtime Intel oneAPI validado localmente; para GPUs Intel integradas/Arc en Windows y Linux se prioriza **Vulkan** por no exigir gigabytes de librerías oneAPI y ofrecer compatibilidad verificable inmediata.
+### 5.1 Detección multiplataforma, sin PyTorch (implementada en `KC-04-T03`)
+`HardwareManager.profile()` devuelve un `HardwareProfile` con el sistema, el procesador, la RAM, el disco y las gráficas. La sesión autenticada lo consulta en `/api/core/hardware/`.
+
+- **Procesador:** nombre, arquitectura, núcleos físicos, hilos y extensiones `AVX`, `AVX2`, `AVX512` o `NEON`. Los datos salen del registro y `kernel32` en Windows, de `/proc/cpuinfo` en Linux y de `sysctl` en macOS.
+- **RAM y disco:** se leen en cada consulta. El espacio libre es el de la unidad donde se guardan los modelos.
+- **Gráficas:** cada herramienta se ejecuta en un proceso aparte, con `shell=False` y un límite de 2 s.
+
+| Acelerador | Sistemas | Consulta |
+|---|---|---|
+| CUDA | Windows, Linux | `nvidia-smi` |
+| ROCm | Linux, si existe `/dev/kfd` | `rocm-smi` o, si falta, `amd-smi` |
+| Metal | macOS con Apple Silicon | `system_profiler` |
+| Vulkan 1.2 o posterior | Windows, Linux | `vulkaninfo` |
+
+- **Disponible significa comprobado:** un acelerador figura sólo si su herramienta respondió y encontró una gráfica. `probes` indica el motivo de los que faltan. Esto confirma el controlador; que el motor de inferencia sepa usarlo se comprueba al cargar un modelo.
+- **Una tarjeta, una entrada:** la que responde por CUDA y por Vulkan se reconoce por su posición PCI. Se descartan los dispositivos Vulkan emulados por el procesador.
+- **Memoria compartida:** una gráfica integrada nunca declara más memoria libre que la RAM disponible. En Apple Silicon el total se estima en dos tercios de la RAM, o tres cuartos desde 36 GB.
+- **Duración:** las gráficas se recuerdan 10 s, o 5 minutos si una herramienta se cuelga. En el equipo de desarrollo (Iris Xe), consultar Vulkan tarda entre 0,4 y 0,7 s, por encima del objetivo de 300 ms; las consultas siguientes tardan unos 2 ms.
+- **Intel SYCL:** no se detecta. Para las gráficas Intel se usa Vulkan.
+
+Comprobado con una gráfica real sólo en Windows con Vulkan. CUDA, ROCm y Metal se prueban con salidas simuladas.
 
 ### 5.2 Algoritmo de Autoconfiguración Anti-OOM y Fallback a CPU
 

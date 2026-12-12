@@ -1,32 +1,7 @@
 # Etapa 4 — Model & Hardware Manager
 
-> **Estado de la Etapa:** `En progreso` (`21 SP` · 4 tareas · Hito objetivo: `v0.4.0-alpha.3`)
+> **Estado de la Etapa:** `En progreso` (`16 SP` · 3 tareas · Hito objetivo: `v0.4.0-alpha.3`)
 > **Objetivo de la Etapa:** Dotar a KronCode de un **Hardware Manager** capaz de perfilar CPU/RAM/GPU/VRAM/aceleradores reales y auto-optimizar parámetros anti-OOM con fallback a CPU, junto con el **KronCode Model Manager** gráfico para buscar y descargar modelos GGUF desde Hugging Face (con pausa/reanudación y verificación SHA-256), importar directorios externos/multi-shard, inspeccionar cabeceras GGUF de forma segura, hacer hot-swap de modelos y gestionar conexiones BYOK.
-
----
-
-## Épica E4.1 — Inspección Segura de GGUF, Descargas Resilientes y Perfilado de Hardware
-### Historia Técnica H4.1 — Inspector Binario, Download Manager HTTP Range y Hardware Manager Anti-OOM
-
-#### `KC-04-T03` — Construir `HardwareManager`: detección real CPU/RAM/GPU/VRAM/Unificada (CUDA, Vulkan, ROCm, Metal) sin PyTorch
-- **Identificador único:** `KC-04-T03`
-- **Título:** Construir `HardwareManager`: detección real CPU/RAM/GPU/VRAM/Unificada (CUDA, Vulkan, ROCm, Metal) sin PyTorch
-- **Descripción:** Implementar `apps/core/hardware.py` (`HardwareManager`) capaz de inventariar SO, arquitectura (`x86_64`, `arm64`), núcleos físicos vs lógicos, flags SIMD (`AVX2`, `AVX512`, `NEON`), RAM total/disponible, espacio libre en disco, GPUs dedicadas/integradas, VRAM total/libre (vía `nvml`/`nvidia-smi`, `vulkaninfo`/`llama-server --list-devices`, `rocm-smi`/`amd-smi` con `shell=False`) y memoria unificada en Apple Silicon (`Metal`), marcando únicamente como disponibles los backends realmente validados en el host.
-- **Objetivo:** Proveer telemetría exacta del hardware local en < 300 ms sin empaquetar PyTorch.
-- **Justificación técnica:** Base indispensable para recomendar modelos compatibles y calcular parámetros seguros de inferencia (`RF-HW-01`).
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-01-T04`.
-- **Archivos o componentes afectados:** `apps/core/hardware.py`, `apps/core/views.py`, `apps/core/tests/test_hardware.py`.
-- **Cambios requeridos:** Detectores modulares con caché TTL corto (para memoria libre dinámica) y degradación segura a perfil `CPU-Only` si ninguna herramienta de GPU está presente.
-- **Riesgos:** Comandos `nvidia-smi` o `vulkaninfo` colgados en drivers defectuosos (aplicar timeout estricto de `2.0 s` y `shell=False`).
-- **Consideraciones de seguridad:** No declarar jamás compatibilidad con hardware o aceleradores (ej. SYCL o ROCm) cuyo runtime no haya respondido positivamente a la sonda real en el equipo.
-- **Criterios de aceptación:** Devuelve `HardwareProfile` tipado con datos reales verificados en el host actual y maneja limpiamente la ausencia de GPU o drivers en entornos CI virtuales.
-- **Pruebas requeridas:** Tests unitarios con salidas reales mockeadas de Windows/CUDA, Linux/ROCm, Windows/Vulkan, macOS/Apple Silicon y Laptop CPU-only, más ejecución real sobre el host actual.
-- **Evidencias esperadas:** `pytest apps/core/tests/test_hardware.py` en verde.
-- **Definition of Done:** Cumple `RF-HW-01` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `LLM Local Specialist`, `Desktop Application Engineer`, `Python/Django Engineer`.
 
 ---
 

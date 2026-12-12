@@ -107,6 +107,7 @@
     "GeminiAdapter": "apps/inference/backends/gemini.py",
     "GeometryTracker": "desktop/shell.py",
     "GroupProcess": "apps/runtime/posix_group.py",
+    "HardwareManager": "apps/core/hardware.py",
     "InferenceError": "apps/inference/exceptions.py",
     "InferenceGateway": "apps/inference/gateway.py",
     "JobProcess": "apps/runtime/win32_job.py",

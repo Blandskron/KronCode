@@ -569,6 +569,10 @@
         "path": "apps/runtime/posix_group.py"
       },
       {
+        "id": "HardwareManager",
+        "path": "apps/core/hardware.py"
+      },
+      {
         "id": "InferenceError",
         "path": "apps/inference/exceptions.py"
       },
@@ -768,7 +772,11 @@
       },
       {
         "effective_test_count": 18,
-        "path": "apps/core/tests.py"
+        "path": "apps/core/tests/test_core.py"
+      },
+      {
+        "effective_test_count": 17,
+        "path": "apps/core/tests/test_hardware.py"
       },
       {
         "effective_test_count": 13,
@@ -931,7 +939,7 @@
   },
   "current_phase": "Etapa 4 — Model & Hardware Manager (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-04-T03",
+  "next_executable_task": "KC-04-T04",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

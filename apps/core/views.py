@@ -9,6 +9,8 @@ import psutil
 
 from apps.inference.gateway import InferenceGateway
 
+from .hardware import hardware
+
 
 @require_safe
 def ping(request):
@@ -28,6 +30,19 @@ def health_check(request):
             'ram_percent': psutil.virtual_memory().percent,
         },
         'inference': InferenceGateway(request.user).describe(),
+    })
+
+
+@require_safe
+@never_cache
+def hardware_profile(request):
+    """Procesador, memoria, disco y gráficas del equipo, sin rutas ni identificadores."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"detail": "Se requiere iniciar sesión."}, status=401)
+    profile = hardware.profile()
+    return JsonResponse({
+        **profile.model_dump(mode="json", exclude={"gpus": {"__all__": {"pci"}}}),
+        "accelerators": profile.accelerators,
     })
 
 
