@@ -77,16 +77,16 @@ flowchart LR
 
 ## 3. Contratos Unificados de Inferencia (`apps/inference/contracts.py`)
 
-Evolución retrocompatible de los contratos Pydantic existentes para cubrir los **13 requisitos de contrato**:
+Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py`) están implementados desde `KC-03-T01`. Los adaptadores reales, las estrategias de *tool calling* y el enrutador siguen pendientes. Cubren los **13 requisitos de contrato**:
 
-1. **Chat Completion & Multimodal (`ChatRequest`, `ChatMessagePayload`, `ContentPart`):** Soporta roles `system`, `user`, `assistant`, `tool`; contenido textual o lista multimodal (`TextPart`, `ImagePart` base64/local validada solo si `capabilities.supports_vision == True`).
+1. **Chat Completion & Multimodal (`ChatRequest`, `ChatTurn`, `ContentPart`):** Soporta roles `system`, `user`, `assistant`, `tool`; contenido textual o lista multimodal (`TextPart`, `ImagePart` base64/local validada solo si `capabilities.supports_vision == True`).
 2. **Streaming Tipado (`StreamEvent`):** En lugar de emitir `str` plano (que hoy impide enviar métricas o tool-calls en `chat_stream`), el generador emite eventos discriminados:
-   - `TextDeltaEvent(delta: str)`
-   - `ReasoningDeltaEvent(delta: str)` (para bloques `<think>` de modelos tipo DeepSeek-R1/QwQ o thinking nativo)
-   - `ToolCallDeltaEvent` / `ToolCallCompleteEvent(id, name, arguments_dict)`
-   - `UsageMetricsEvent(prompt_tokens, completion_tokens, ttft_ms, tokens_per_sec, estimated_cost_usd)`
-   - `StreamEndEvent(finish_reason: Literal['stop', 'length', 'tool_calls', 'cancelled', 'error'])`
-   - `StreamErrorEvent(code, message, retryable: bool)`
+   - `TextDelta(delta: str)`
+   - `ReasoningDelta(delta: str)` (para bloques `<think>` de modelos tipo DeepSeek-R1/QwQ o thinking nativo)
+   - `ToolCallEvent(call: ToolCall)`, con la llamada completa
+   - `UsageMetrics(prompt_tokens, completion_tokens, ttft_ms, tokens_per_second, estimated_cost_usd, rate_limit)`
+   - `StreamEnd(finish_reason: Literal['stop', 'length', 'tool_calls', 'cancelled', 'error'])`
+   - `StreamError(code, message, retryable, retry_after_seconds)`
 3. **Tool Calling Adaptativo (`ToolDefinition`, `ToolCallingStrategy`):**
    - **Nivel A (`NATIVE_TOOLS`):** Modelos remotos u Ollama/`llama-server` con plantilla de tools verificada usan el campo `tools` nativo del protocolo.
    - **Nivel B (`GRAMMAR_CONSTRAINED`):** Modelos GGUF en `llama-server`/`llama-cpp-python` cuya plantilla Jinja no soporta `tools` nativos reciben un esquema compacto y restricción `json_schema` / gramática GBNF opcional cuando se fuerza acción estructurada.
@@ -96,7 +96,7 @@ Evolución retrocompatible de los contratos Pydantic existentes para cubrir los 
 6. **Conteo de Tokens & Context Window (`count_tokens`, `ContextWindowSpec`):** Tokenizador exacto vía `/tokenize` en `llama-server` / `llama_cpp`, conteo nativo API cuando exista, o estimador BPE calibrado offline (`tiktoken` o heurística conservadora por byte/carácter sin requerir descargas en runtime), respetando siempre `effective_context_window` (menor o igual al `n_ctx` realmente cargado en RAM/VRAM).
 7. **Cancelación Cooperativa (`CancellationToken`):** Cada petición recibe un `request_id` registrado en `CancellationRegistry`. Al invocar `cancel(request_id)`, se aborta el `httpx.AsyncClient` stream (deteniendo de inmediato la generación en `llama-server` o en la API remota) o se activa el *abort callback* en `llama-cpp-python`.
 8. **Health Checks, Gestión de Errores, Rate Limits y Costos:**
-   - Excepciones normalizadas: `ModelNotLoadedError`, `OutOfMemoryInferenceError`, `AuthenticationProviderError`, `RateLimitProviderError(retry_after_sec)`, `ContextOverflowError`, `ProviderUnreachableError`.
+   - Excepciones normalizadas: `ModelNotLoadedError`, `OutOfMemoryInferenceError`, `AuthenticationProviderError`, `RateLimitProviderError(retry_after_seconds)`, `ContextOverflowError`, `ProviderUnreachableError`.
    - Backoff exponencial con *jitter* respetando cabecera `Retry-After` únicamente en errores `429`/`503` transitorios.
 
 ---

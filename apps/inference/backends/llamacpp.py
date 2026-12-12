@@ -76,12 +76,16 @@ class LlamaCppBackend(InferenceBackend):
     # GGUF (`tokenizer.chat_template`) y añade los tokens de fin de turno del
     # modelo al conjunto de parada.
 
+    def _messages(self, request: ChatRequest) -> List[dict]:
+        self.check_request(request)
+        return [{'role': turn.role, 'content': turn.text} for turn in request.messages]
+
     def chat(self, request: ChatRequest) -> GenerationResult:
         if not self.llm:
             return GenerationResult(text="", finish_reason='error', error_message="Modelo no cargado")
 
         response = self.llm.create_chat_completion(
-            messages=[turn.model_dump() for turn in request.messages],
+            messages=self._messages(request),
             max_tokens=request.max_tokens,
             temperature=request.temperature,
             stop=self._stops(request.stop_sequences),
@@ -105,7 +109,7 @@ class LlamaCppBackend(InferenceBackend):
             return
 
         stream = self.llm.create_chat_completion(
-            messages=[turn.model_dump() for turn in request.messages],
+            messages=self._messages(request),
             max_tokens=request.max_tokens,
             temperature=request.temperature,
             stop=self._stops(request.stop_sequences),

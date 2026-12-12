@@ -22,7 +22,7 @@
     },
     "apps.inference": {
       "roadmap_action": "REFACTOR",
-      "status": "implemented_local_basic"
+      "status": "implemented_local_basic_with_typed_contracts"
     },
     "apps.models_registry": {
       "roadmap_action": "IMPROVE",
@@ -64,7 +64,6 @@
     "docs/roadmap/ROADMAP.md": "roadmap_master",
     "docs/roadmap/backlog.md": "roadmap_backlog",
     "docs/roadmap/dependency_graph.md": "roadmap_dependencies",
-    "docs/roadmap/phases/phase_02_desktop.md": "phase_02",
     "docs/roadmap/phases/phase_03_inference.md": "phase_03",
     "docs/roadmap/phases/phase_04_models_hardware.md": "phase_04",
     "docs/roadmap/phases/phase_05_ide_workspace.md": "phase_05",
@@ -86,14 +85,17 @@
   "services": {
     "AgentOrchestrator": "apps/agents/orchestrator.py",
     "BackendRegistry": "apps/inference/registry.py",
+    "CancellationRegistry": "apps/inference/cancellation.py",
     "CanonicalPathGuard": "apps/projects/services.py",
     "DesktopApi": "desktop/shell.py",
     "DesktopSession": "apps/accounts/desktop_auth.py",
     "DesktopShell": "desktop/shell.py",
     "DesktopState": "desktop/config.py",
+    "DeterministicMockAdapter": "apps/inference/backends/mock.py",
     "EmbeddedASGIServer": "desktop/server.py",
     "GeometryTracker": "desktop/shell.py",
     "GroupProcess": "apps/runtime/posix_group.py",
+    "InferenceError": "apps/inference/exceptions.py",
     "JobProcess": "apps/runtime/win32_job.py",
     "LlamaCppBackend": "apps/inference/backends/llamacpp.py",
     "LocalPaths": "apps/core/paths.py",

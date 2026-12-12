@@ -35,7 +35,7 @@
         "id": "apps.inference",
         "path": "apps/inference",
         "roadmap_action": "REFACTOR",
-        "status": "implemented_local_basic"
+        "status": "implemented_local_basic_with_typed_contracts"
       },
       {
         "id": "apps.models_registry",
@@ -263,10 +263,6 @@
         "path": "docs/distribution/packaging_strategy.md"
       },
       {
-        "id": "phase_02",
-        "path": "docs/roadmap/phases/phase_02_desktop.md"
-      },
-      {
         "id": "phase_03",
         "path": "docs/roadmap/phases/phase_03_inference.md"
       },
@@ -456,6 +452,10 @@
         "path": "apps/inference/registry.py"
       },
       {
+        "id": "CancellationRegistry",
+        "path": "apps/inference/cancellation.py"
+      },
+      {
         "id": "CanonicalPathGuard",
         "path": "apps/projects/services.py"
       },
@@ -476,6 +476,10 @@
         "path": "desktop/config.py"
       },
       {
+        "id": "DeterministicMockAdapter",
+        "path": "apps/inference/backends/mock.py"
+      },
+      {
         "id": "EmbeddedASGIServer",
         "path": "desktop/server.py"
       },
@@ -486,6 +490,10 @@
       {
         "id": "GroupProcess",
         "path": "apps/runtime/posix_group.py"
+      },
+      {
+        "id": "InferenceError",
+        "path": "apps/inference/exceptions.py"
       },
       {
         "id": "JobProcess",
@@ -639,6 +647,10 @@
         "path": "apps/core/tests.py"
       },
       {
+        "effective_test_count": 20,
+        "path": "apps/inference/tests/test_contracts.py"
+      },
+      {
         "effective_test_count": 8,
         "path": "apps/projects/tests.py"
       },
@@ -757,9 +769,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 2 — Desktop Foundation (En progreso)",
+  "current_phase": "Etapa 3 — Universal Inference Engine (En progreso)",
   "last_updated": "2026-12-11",
-  "next_executable_task": "KC-02-T06",
+  "next_executable_task": "KC-03-T02",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

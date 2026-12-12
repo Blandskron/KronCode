@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 63 tareas pendientes (324 puntos)
+> **Documento:** Inventario de las 61 tareas pendientes (316 puntos)
 > **Actualizado:** 2026-12-11
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,21 +10,11 @@
 
 ---
 
-## Etapa 2 — Desktop Foundation (`3 SP` pendientes)
-*Detalle completo en [`phases/phase_02_desktop.md`](phases/phase_02_desktop.md)*
-
-| ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
-|---|---|---|:---:|---:|---|---|---|
-| `KC-02-T06` | Constructores iniciales de instaladores Tier 1 (Inno Setup Windows y AppImage/DEB Linux) | P1 | M | 3 | `KC-02-T05` | — | En progreso |
-
----
-
-## Etapa 3 — Universal Inference Engine (`34 SP`)
+## Etapa 3 — Universal Inference Engine (`29 SP` pendientes)
 *Detalle completo en [`phases/phase_03_inference.md`](phases/phase_03_inference.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-03-T01` | Rediseñar contratos Pydantic universales (`StreamEvent`, `ToolCall`, `Embeddings`, `ModelCapabilities`, `CancellationToken`) | P0 | L | 5 | `KC-01-T04` | Etapa 2, Etapa 5 | Por hacer |
 | `KC-03-T02` | Implementar `LlamaServerAdapter` supervisado (subproceso GGUF aislado) y refactorizar `LlamaCppPythonAdapter` | P0 | XL | 8 | `KC-03-T01` | `KC-03-T03` | Por hacer |
 | `KC-03-T03` | Implementar `OpenAICompatibleAdapter` sobre `httpx` (Ollama, LM Studio, OpenAI, Groq, DeepSeek, OpenRouter, Azure, Custom) | P0 | L | 5 | `KC-03-T01` | `KC-03-T02`, `KC-03-T04` | Por hacer |
 | `KC-03-T04` | Implementar `AnthropicMessagesAdapter` y `GeminiAdapter` sobre `httpx` con bóveda `keyring` | P1 | L | 5 | `KC-03-T01` | `KC-03-T02`, `KC-03-T03` | Por hacer |
@@ -52,7 +42,7 @@
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-05-T01` | Diseñar e implementar el Shell IDE multipanel redimensionable con Activity Bar, atajos y persistencia de layout | P0 | XL | 8 | `KC-01-T07` | Etapa 2, Etapa 3 | Por hacer |
+| `KC-05-T01` | Diseñar e implementar el Shell IDE multipanel redimensionable con Activity Bar, atajos y persistencia de layout | P0 | XL | 8 | `KC-01-T07` | Etapa 3 | Por hacer |
 | `KC-05-T02` | API backend segura de sistema de archivos para el IDE (lectura/escritura atómica, detección de binarios, `etag` anti-colisión, CRUD) | P0 | L | 5 | `KC-01-T01` | `KC-05-T01` | Por hacer |
 | `KC-05-T03` | Vendorizar e integrar **Monaco Editor** 100 % offline con pestañas múltiples, estado dirty, búsqueda/reemplazo y temas BLANDSKRON | P0 | XL | 8 | `KC-05-T01`, `KC-05-T02` | `KC-05-T05` | Por hacer |
 | `KC-05-T04` | Integrar **Monaco Diff Editor** (lado a lado e inline) y paleta rápida de navegación de archivos (`Ctrl+P`) | P0 | L | 5 | `KC-05-T03` | `KC-05-T05` | Por hacer |
@@ -171,8 +161,8 @@
 
 ## Resumen Cuantitativo del Backlog
 
-- **Etapas con trabajo pendiente:** 12 (`Etapa 2` a `Etapa 13`)
-- **Tareas pendientes:** **63** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **324 SP**
-- **Por estado:** `Por hacer`: 62 · `En progreso`: 1
-- **Por prioridad:** `P0`: 36 · `P1`: 18 · `P2`: 7 · `P3`: 2
+- **Etapas con trabajo pendiente:** 11 (`Etapa 3` a `Etapa 13`)
+- **Tareas pendientes:** **61** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **316 SP**
+- **Por estado:** `Por hacer`: 61
+- **Por prioridad:** `P0`: 35 · `P1`: 17 · `P2`: 7 · `P3`: 2

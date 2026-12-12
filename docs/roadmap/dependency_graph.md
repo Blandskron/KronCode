@@ -10,11 +10,11 @@
 
 ```mermaid
 flowchart TD
-    E1(["Etapas 0 y 1 terminadas"]) --> E2["Etapa 2: Desktop Foundation\n(Launcher, pywebview, Uvicorn, Keyring, Supervisor, PyInstaller)"]
-    E1 --> E3["Etapa 3: Universal Inference Engine\n(Gateway BYOM/BYOK/BYOE, llama-server, httpx Adapters, Cancelación)"]
-    E1 --> E5["Etapa 5: Development Workspace (IDE)\n(Layout IDE, Monaco Offline, xterm.js PTY, Diffs, File API)"]
+    E2(["Etapas 0, 1 y 2 terminadas"])
+    E2 --> E3["Etapa 3: Universal Inference Engine\n(Gateway BYOM/BYOK/BYOE, llama-server, httpx Adapters, Cancelación)"]
+    E2 --> E5["Etapa 5: Development Workspace (IDE)\n(Layout IDE, Monaco Offline, xterm.js PTY, Diffs, File API)"]
 
-    E2 & E3 --> E4["Etapa 4: Model & Hardware Manager\n(GGUF Inspector, HF Downloader SHA-256, GPU/VRAM Auto-Tune)"]
+    E3 --> E4["Etapa 4: Model & Hardware Manager\n(GGUF Inspector, HF Downloader SHA-256, GPU/VRAM Auto-Tune)"]
     E5 --> E6["Etapa 6: Context Intelligence\n(pathspec, Privacy Guard, Tree-sitter AST, FTS5, sqlite-vec)"]
     E5 --> E8["Etapa 8: Git & Change Management\n(GitManager shell=False, Staging, Ramas, Diffs, Conflictos)"]
 
@@ -24,7 +24,7 @@ flowchart TD
     E7 & E8 --> E10["Etapa 10: Multi-Agent Intelligence\n(10 Roles Especializados, Handoffs, Single/Multi-Model)"]
     E5 & E6 --> E11["Etapa 11: Advanced Developer Experience\n(LSP Bridge, DAP Debug, Inline Assist, WCAG Polish)"]
 
-    E2 & E4 & E8 & E9 & E10 & E11 --> E12["Etapa 12: Production Readiness\n(Pentest, Matriz Instaladores Firmados, SBOM, Auto-Update, v1.0)"]
+    E4 & E8 & E9 & E10 & E11 --> E12["Etapa 12: Production Readiness\n(Pentest, Matriz Instaladores Firmados, SBOM, Auto-Update, v1.0)"]
     E9 & E10 & E12 --> E13["Etapa 13: Ecosystem Evolution\n(MCP Server Opt-in, Adaptadores KronForge / Agnara / Kron*)"]
 ```
 
@@ -42,11 +42,10 @@ La secuencia mínima que determina la obtención de un **IDE Agéntico Seguro co
 
 Cuando operen dos o más agentes autónomos (o desarrolladores humanos) simultáneamente, deben asignarse a **Pistas Sin Colisión de Archivos (*Zero-Conflict Parallel Tracks*)**:
 
-### Ventana de Paralelización B — Vigente (3 Etapas en Paralelo)
-Con la **Etapa 1** terminada, **tres flujos mayores no tienen conflicto de archivos entre sí**:
-1. **Track Desktop (`Etapa 2`):** Trabaja exclusivamente en `desktop/`, `packaging/` y `apps/accounts/desktop_auth.py`.
-2. **Track Inferencia (`Etapa 3`):** Trabaja exclusivamente en `apps/inference/` y adaptadores HTTP/subproceso `llama-server`.
-3. **Track Superficie IDE (`Etapa 5`):** Trabaja en `templates/ide/`, `static/js/ide/`, `static/vendor/monaco/`, `static/vendor/xterm/`, `apps/projects/editor_api.py` y `apps/runtime/terminal.py`.
+### Ventana de Paralelización B — Vigente (2 Etapas en Paralelo)
+Con las etapas 0, 1 y 2 terminadas, **dos flujos mayores no tienen conflicto de archivos entre sí**:
+1. **Track Inferencia (`Etapa 3`):** Trabaja exclusivamente en `apps/inference/` y adaptadores HTTP/subproceso `llama-server`.
+2. **Track Superficie IDE (`Etapa 5`):** Trabaja en `templates/ide/`, `static/js/ide/`, `static/vendor/monaco/`, `static/vendor/xterm/`, `apps/projects/editor_api.py` y `apps/runtime/terminal.py`.
 
 ### Ventana de Paralelización C — Tras Cerrar Etapas 3 y 5
 1. **Track Modelos y Hardware (`Etapa 4`):** Trabaja en `apps/models_registry/`, `apps/core/hardware.py` y `apps/runtime/downloader.py`.

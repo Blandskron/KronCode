@@ -1,32 +1,12 @@
 # Etapa 3 — Universal Inference Engine
 
-> **Estado de la Etapa:** `Por hacer` (`34 SP` · 6 tareas · Hito objetivo: `v0.3.0-alpha.2`)
+> **Estado de la Etapa:** `En progreso` (`29 SP` · 5 tareas pendientes · Hito objetivo: `v0.3.0-alpha.2`)
 > **Objetivo de la Etapa:** Evolucionar `apps/inference` hacia una arquitectura universal **BYOM / BYOK / BYOE** completamente desacoplada del proveedor, eliminando la recarga de modelos por request HTTP, incorporando `llama-server` supervisado, adaptadores ligeros `httpx` para servidores locales y remotos, streaming tipado con métricas, tool-calling adaptativo y cancelación real en el servidor.
 
 ---
 
 ## Épica E3.1 — Contratos Universales y Adaptadores Locales / Remotos
 ### Historia Técnica H3.1 — Contratos Tipados, Subproceso GGUF Supervisado y Clientes HTTP Sin Bloat
-
-#### `KC-03-T01` — Rediseñar contratos Pydantic universales (`StreamEvent`, `ToolCall`, `Embeddings`, `ModelCapabilities`, `CancellationToken`)
-- **Identificador único:** `KC-03-T01`
-- **Título:** Rediseñar contratos Pydantic universales (`StreamEvent`, `ToolCall`, `Embeddings`, `ModelCapabilities`, `CancellationToken`)
-- **Descripción:** Expandir `apps/inference/contracts.py` y `apps/inference/backends/base.py` manteniendo compatibilidad retroactiva donde aplique, definiendo contratos formales para los 13 dominios requeridos: `ChatRequest` (con `tools`, `tool_choice`, `response_schema`, multimodal `ContentPart`), unión discriminada `StreamEvent` (`TextDelta`, `ReasoningDelta`, `ToolCallEvent`, `UsageMetrics`, `StreamEnd`, `StreamError`), `EmbeddingRequest`/`EmbeddingResult`, `ModelCapabilities` (`supports_native_tools`, `supports_grammar`, `supports_vision`, `supports_reasoning`, `supports_embeddings`, `context_window`), `CancellationToken`, jerarquía de errores normalizados y estimador de costos/rate-limits.
-- **Objetivo:** Establecer un lenguaje común inmutable entre el IDE/Agentes y cualquier motor local o remoto (`ADR-0008`).
-- **Justificación técnica:** Hoy `chat_stream()` solo emite `str`, impidiendo transmitir tool-calls, bloques de razonamiento, métricas de tokens o errores tipados a mitad de stream.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-01-T04` (paralelizable con Etapa 2 y Etapa 5).
-- **Archivos o componentes afectados:** `apps/inference/contracts.py`, `apps/inference/exceptions.py`, `apps/inference/cancellation.py`, `apps/inference/backends/base.py`, `apps/inference/backends/mock.py`, `apps/inference/tests/test_contracts.py`.
-- **Cambios requeridos:** Definición completa en Pydantic v2, `CancellationRegistry` thread/async-safe y actualización de `DeterministicMockAdapter` para simular texto, razonamiento, tool-calls, embeddings, errores `429` y cancelación.
-- **Riesgos:** Romper tests existentes en `apps/chat/tests.py` (mantener helper o migrar simultáneamente con cobertura 100 %).
-- **Consideraciones de seguridad:** Validar tamaños máximos de `ImagePart` y sanitizar mensajes de error de proveedores externos para que nunca reflejen cabeceras `Authorization` / `api-key` en excepciones.
-- **Criterios de aceptación:** Los 13 contratos requeridos existen con tipado estricto Pydantic v2 y suite parametrizada de contrato pasa sobre `DeterministicMockAdapter`.
-- **Pruebas requeridas:** `apps/inference/tests/test_contracts.py` cubriendo serialización, eventos de stream, cancelación y errores.
-- **Evidencias esperadas:** Ejecución limpia de tests de contratos.
-- **Definition of Done:** Cumple `ADR-0008` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `AI Engineer`, `Software Architect`, `Python/Django Engineer`.
 
 #### `KC-03-T02` — Implementar `LlamaServerAdapter` supervisado (subproceso GGUF aislado) y refactorizar `LlamaCppPythonAdapter`
 - **Identificador único:** `KC-03-T02`
