@@ -21,3 +21,8 @@ Asimismo, actualmente `requirements.txt` incluye `channels` y `daphne` sin estar
 ## Dependencia de KC-02-T01
 
 El arranque de escritorio incorpora `keyring>=25.7,<26`, aprobado para acceder a Windows Credential Locker, macOS Keychain y Secret Service. La selección explícita de estas implementaciones mantiene el almacenamiento de la clave en el servicio nativo. Si el servicio no está disponible, el launcher puede reutilizar o crear un archivo privado. La pérdida de acceso al único ejemplar de una clave registrada detiene el arranque. [Implementaciones nativas de keyring](https://keyring.readthedocs.io/en/stable/)
+
+## Dependencias de KC-02-T06
+
+- **`PyGObject==3.50.0` (sólo Linux, compilación):** Es el enlace que pywebview 6.2 necesita para WebKitGTK y la versión que fija en su extra `gtk`. Entra en el bundle; GTK, WebKitGTK y las bibliotecas base se toman del sistema. El paquete `.deb` las declara como dependencias y la AppImage las requiere instaladas. Copiarlas en el bundle mezclaría versiones con los controladores gráficos y los procesos auxiliares de WebKit.
+- **Herramientas de compilación:** Inno Setup 6 para Windows, `dpkg-deb` para Debian y `appimagetool` 1.9.1 con un runtime fijado por SHA-256 para AppImage. No forman parte de la aplicación.

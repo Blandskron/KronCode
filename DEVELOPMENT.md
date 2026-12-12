@@ -80,6 +80,18 @@ Instala `packaging/requirements-build.txt` y ejecuta `python packaging/build_bun
 
 Con el bundle compilado, define `KRONCODE_FROZEN_SMOKE=1` y ejecuta `python manage.py test tests.packaging.test_frozen_smoke` para probar el ejecutable sin Python en el `PATH`. En Windows la prueba abre y cierra la ventana real. El workflow `Desktop smoke` hace lo mismo en runners limpios de GitHub Actions.
 
+### Instaladores
+
+Con el bundle compilado, `python packaging/build_installer.py` crea los instaladores del sistema actual en `dist/installers/`, cada uno con su `.sha256`. La versión sale de `apps/core/__version__.py`.
+
+- **Windows:** requiere Inno Setup 6. El instalador es por usuario y no pide permisos de administrador.
+- **Linux:** compila en Ubuntu 22.04 con `libgirepository1.0-dev`, `libcairo2-dev`, `pkg-config`, `gir1.2-gtk-3.0` y `gir1.2-webkit2-4.1`. Para la AppImage, define `APPIMAGETOOL` y `APPIMAGE_RUNTIME` con las rutas de los archivos verificados. El workflow indica sus versiones y hashes.
+- **macOS:** `packaging/macos/build_dmg.sh` es un esqueleto sin probar ni firmar.
+
+Al desinstalar se conservan los datos y los modelos. En Windows, el desinstalador ofrece borrarlos y la respuesta predeterminada es no. `KRONCODE_INSTALLER_SMOKE=1` activa la prueba que instala y desinstala de verdad: úsala sólo en un equipo desechable.
+
+`packaging/windows/kroncode.ico` se regenera con `python packaging/make_icon.py`.
+
 Ejecuta `python manage.py test tests.desktop` para probar el arranque en directorios temporales. En Windows, la prueba del archivo privado comprueba la ACL del usuario que ejecuta la suite.
 
 Ejecuta `python manage.py test apps.runtime` para verificar reinicios, heartbeats, filtrado del entorno y cierre de árboles reales. La prueba usa procesos Python temporales y mata exclusivamente al padre que creó como parte del escenario de cierre abrupto.

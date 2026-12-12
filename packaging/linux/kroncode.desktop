@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=KronCode
+Comment=Entorno de desarrollo con agentes y modelos locales
+Exec=kroncode
+Icon=kroncode
+Terminal=false
+Categories=Development;IDE;
+StartupWMClass=KronCode

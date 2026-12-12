@@ -104,6 +104,7 @@
     "WorkspaceService": "apps/projects/services.py",
     "bootstrap_desktop": "desktop/launcher.py",
     "build_bundle": "packaging/build_bundle.py",
+    "build_installer": "packaging/build_installer.py",
     "bundle_root": "apps/core/paths.py",
     "clean_subprocess_env": "apps/core/process_env.py",
     "configure_sqlite": "apps/core/db.py",

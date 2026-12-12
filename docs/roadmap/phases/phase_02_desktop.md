@@ -15,7 +15,7 @@
 - **Descripción:** Crear las definiciones versionadas de empaquetado para plataformas Tier 1: `packaging/windows/kroncode.iss` (Inno Setup 6: instalación por usuario sin UAC obligatorio, detección WebView2, accesos directos y desinstalación que preserva modelos/datos salvo confirmación explícita) y `packaging/linux/` (generadores de `.AppImage` y paquete `.deb` con entrada `.desktop`, icono SVG y dependencia `gir1.2-webkit2-4.1`), más esqueleto `.app`/`.dmg` en `packaging/macos/`.
 - **Objetivo:** Entregar los primeros instaladores funcionales de doble clic desde la etapa Alpha.
 - **Justificación técnica:** Validar tempranamente las restricciones reales de permisos de carpetas de instalación y librerías gráficas del SO en lugar de posponerlo todo al final del proyecto.
-- **Estado inicial:** `Por hacer`
+- **Estado actual:** `En progreso`
 - **Dependencias:** `KC-02-T05`.
 - **Archivos o componentes afectados:** `packaging/windows/kroncode.iss`, `packaging/linux/build_deb.sh`, `packaging/linux/build_appimage.sh`, `packaging/macos/build_dmg.sh`, `docs/distribution/packaging_strategy.md`.
 - **Cambios requeridos:** Scripts parametrizados por versión semántica leída desde `apps/core/__version__.py`.
@@ -25,6 +25,8 @@
 - **Criterios de aceptación:** Compilación limpia del instalador en el entorno objetivo generando artefacto instalable y desinstalable sin tocar `user_data_dir/models`.
 - **Pruebas requeridas:** Validación de sintaxis/ejecución del constructor de instalador en CI Tier 1.
 - **Evidencias esperadas:** Artefacto instalador Alpha + checksum SHA-256 verificado.
+- **Implementación:** `packaging/build_installer.py` verifica el bundle, lee la versión de `apps/core/__version__.py`, construye los formatos del sistema y escribe sus `.sha256`. `kroncode.iss` instala por usuario, retira los módulos de la versión anterior al actualizar, avisa si falta WebView2 y sólo borra datos tras una confirmación cuya respuesta predeterminada es no. El `.deb` instala en `/opt/kroncode` con propietario `root` y sin scripts de mantenimiento. El `.deb` y la AppImage usan el WebKitGTK del sistema, y el bundle de Linux incluye `PyGObject`. `tests/packaging/test_installers.py` instala, actualiza, arranca y desinstala en el runner, y comprueba que un modelo de prueba sobreviva.
+- **Pendiente para `Presentar`:** La ejecución del workflow con los instaladores reales. El `.dmg` es un esqueleto sin compilar.
 - **Definition of Done:** Cumple `DoD-01` a `DoD-10`.
 - **Prioridad:** `P1`
 - **Story Points:** `3` (`M`)

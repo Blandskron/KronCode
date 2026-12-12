@@ -15,7 +15,7 @@
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-02-T06` | Constructores iniciales de instaladores Tier 1 (Inno Setup Windows y AppImage/DEB Linux) | P1 | M | 3 | `KC-02-T05` | — | Por hacer |
+| `KC-02-T06` | Constructores iniciales de instaladores Tier 1 (Inno Setup Windows y AppImage/DEB Linux) | P1 | M | 3 | `KC-02-T05` | — | En progreso |
 
 ---
 
@@ -174,5 +174,5 @@
 - **Etapas con trabajo pendiente:** 12 (`Etapa 2` a `Etapa 13`)
 - **Tareas pendientes:** **63** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
 - **Story Points pendientes:** **324 SP**
-- **Por estado:** `Por hacer`: 63
+- **Por estado:** `Por hacer`: 62 · `En progreso`: 1
 - **Por prioridad:** `P0`: 36 · `P1`: 18 · `P2`: 7 · `P3`: 2

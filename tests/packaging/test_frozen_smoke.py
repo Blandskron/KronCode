@@ -2,6 +2,8 @@
 
 Se activa con `KRONCODE_FROZEN_SMOKE=1` después de `python packaging/build_bundle.py`.
 Sin esa variable se omite: la suite normal no exige una compilación previa.
+`KRONCODE_FROZEN_COMMAND` permite probar otro ejecutable, como el que deja un instalador.
+En Linux, la ventana requiere `DISPLAY`, un gestor de ventanas y `wmctrl`.
 """
 
 import ctypes
@@ -24,7 +26,7 @@ from desktop.config import SERVICE, DesktopState, _account, _native_keyring
 
 
 ROOT = Path(__file__).resolve().parents[2]
-COMMAND = [str(ROOT / "dist" / "KronCode" / ("KronCode.exe" if os.name == "nt" else "KronCode"))]
+COMMAND = [os.environ.get("KRONCODE_FROZEN_COMMAND") or str(ROOT / "dist" / "KronCode" / ("KronCode.exe" if os.name == "nt" else "KronCode"))]
 TIMEOUT = 25
 _PYTHON_NAMES = ("python", "python3", "py")
 _SCREENSHOT = """
@@ -62,6 +64,11 @@ def wait_for(predicate, process, message, timeout=TIMEOUT):
 
 def visible_windows(pids):
     """Ventanas visibles de nivel superior de los procesos indicados, por título."""
+    if os.name != "nt":
+        listing = subprocess.run(["wmctrl", "-l", "-p"], capture_output=True, text=True, shell=False, timeout=10)
+        rows = (line.split(None, 4) for line in listing.stdout.splitlines())
+        return {row[4]: row[0] for row in rows if len(row) == 5 and int(row[2]) in pids}
+
     from ctypes import wintypes
 
     user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -87,11 +94,16 @@ def visible_windows(pids):
 
 
 def request_close(handle):
+    """Pedir el cierre como el botón de la ventana."""
+    if os.name != "nt":
+        subprocess.run(["wmctrl", "-i", "-c", handle], check=True, shell=False, timeout=10)
+        return
+
     from ctypes import wintypes
 
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-    user32.PostMessageW(handle, 0x0010, 0, 0)  # WM_CLOSE, como el botón de cierre.
+    user32.PostMessageW(handle, 0x0010, 0, 0)  # WM_CLOSE
 
 
 @unittest.skipUnless(os.environ.get("KRONCODE_FROZEN_SMOKE") == "1", "requiere KRONCODE_FROZEN_SMOKE=1 y dist/KronCode")
@@ -150,10 +162,11 @@ class FrozenSmokeTests(SimpleTestCase):
         # Sólo en CI: en un equipo personal la captura incluiría otras ventanas.
         target = os.environ.get("KRONCODE_SMOKE_SCREENSHOT")
         if target:
-            subprocess.run(
-                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _SCREENSHOT],
-                shell=False, timeout=60, check=False,
+            argv = (
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _SCREENSHOT]
+                if os.name == "nt" else ["import", "-window", "root", target]
             )
+            subprocess.run(argv, shell=False, timeout=60, check=False)
 
     def _diagnosis(self, process):
         members = []
@@ -184,7 +197,7 @@ class FrozenSmokeTests(SimpleTestCase):
             applied = set(database.execute("SELECT app, name FROM django_migrations"))
         self.assertEqual(applied, set(MigrationLoader(None).disk_migrations))
 
-    @unittest.skipUnless(os.name == "nt", "la ventana congelada se prueba con WebView2")
+    @unittest.skipUnless(os.name == "nt" or os.environ.get("DISPLAY"), "requiere un escritorio gráfico")
     def test_window_opens_the_desktop_session_and_closes_cleanly(self):
         database = (self.data / "kroncode.sqlite3").as_uri() + "?mode=ro"
         process = self._start()

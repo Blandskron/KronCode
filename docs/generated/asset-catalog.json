@@ -528,6 +528,10 @@
         "path": "packaging/build_bundle.py"
       },
       {
+        "id": "build_installer",
+        "path": "packaging/build_installer.py"
+      },
+      {
         "id": "bundle_root",
         "path": "apps/core/paths.py"
       },
@@ -673,6 +677,10 @@
       {
         "effective_test_count": 2,
         "path": "tests/packaging/test_frozen_smoke.py"
+      },
+      {
+        "effective_test_count": 8,
+        "path": "tests/packaging/test_installers.py"
       },
       {
         "effective_test_count": 4,

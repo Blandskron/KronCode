@@ -63,6 +63,10 @@ hiddenimports = sorted(set().union(
     modules("platformdirs"),
 ))
 
+if sys.platform.startswith("linux"):
+    # pywebview elige GTK en tiempo de ejecución y gi carga sus adaptadores por nombre.
+    hiddenimports += sorted({"webview.platforms.gtk", "cairo", "gi._gi_cairo"} | modules("gi"))
+
 datas = [
     (str(ROOT / "templates"), "templates"),
     (str(STATIC), "staticfiles"),
@@ -95,6 +99,30 @@ a = Analysis(
     noarchive=False,
     optimize=0,
 )
+
+# En Linux, GTK, WebKitGTK y las bibliotecas base vienen del sistema: mezclarlas con
+# copias del equipo de compilación rompe los controladores gráficos y los procesos de WebKit.
+SYSTEM_ROOTS = ("/lib/", "/lib64/", "/usr/")
+BUNDLED_LIBRARIES = ("libpython", "libbz2")  # libbz2 cambia de nombre entre distribuciones.
+GTK_DATA = ("gi_typelibs/", "lib/gdk-pixbuf/", "share/")
+GTK_RUNTIME_HOOKS = {"pyi_rth_gi", "pyi_rth_gio", "pyi_rth_glib", "pyi_rth_gdkpixbuf", "pyi_rth_gtk"}
+
+
+def _from_system(entry):
+    destination, source, kind = entry
+    if destination.startswith(GTK_DATA):
+        return True
+    return (
+        kind in {"BINARY", "DATA"} and str(source).startswith(SYSTEM_ROOTS)
+        and not Path(destination).name.startswith(BUNDLED_LIBRARIES)
+    )
+
+
+if sys.platform.startswith("linux"):
+    a.binaries = [entry for entry in a.binaries if not _from_system(entry)]
+    a.datas = [entry for entry in a.datas if not _from_system(entry)]
+    a.scripts = [entry for entry in a.scripts if entry[0] not in GTK_RUNTIME_HOOKS]
+
 pyz = PYZ(a.pure)
 
 exe = EXE(
@@ -112,6 +140,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=str(ROOT / "packaging" / "windows" / "kroncode.ico") if sys.platform == "win32" else None,
 )
 
 coll = COLLECT(
@@ -122,3 +151,15 @@ coll = COLLECT(
     upx=False,
     name="KronCode",
 )
+
+if sys.platform == "darwin":
+    from runpy import run_path
+
+    version = run_path(str(ROOT / "apps" / "core" / "__version__.py"))["__version__"]
+    app = BUNDLE(
+        coll,
+        name="KronCode.app",
+        bundle_identifier="com.blandskron.kroncode",
+        version=version.partition("-")[0],
+        info_plist={"NSHighResolutionCapable": True, "LSMinimumSystemVersion": "13.0"},
+    )

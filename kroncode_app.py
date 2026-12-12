@@ -2,6 +2,8 @@
 
 import argparse
 import os
+import shutil
+import subprocess
 import sys
 import traceback
 from http.client import HTTPConnection
@@ -17,8 +19,12 @@ def headless_check(username=None, require_password=None):
     import psutil
     import webview  # noqa: F401 - el bundle Desktop debe incluir pywebview.
 
+    from apps.core.paths import is_frozen
     from desktop.server import desktop_server
     from desktop.shell import RECOVERY_METHODS, SHELL_METHODS, DesktopApi, bridge_methods
+
+    if is_frozen() and sys.platform.startswith("linux"):
+        import webview.platforms.gtk  # noqa: F401 - confirma que el sistema aporta WebKitGTK.
 
     if bridge_methods(DesktopApi(locations={})) != SHELL_METHODS | RECOVERY_METHODS:
         raise HeadlessCheckError("La interfaz js_api no coincide con la lista permitida.")
@@ -54,6 +60,30 @@ def _failure_origin(error):
     return "\n".join(lines)
 
 
+def _announce_to_installer():
+    """Crear el mutex con el que Inno Setup detecta que KronCode está abierto."""
+    if os.name != "nt":
+        return None
+    import ctypes
+
+    create = ctypes.WinDLL("kernel32", use_last_error=True).CreateMutexW
+    create.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+    create.restype = ctypes.c_void_p
+    return create(None, False, "KronCodeDesktop")  # Windows lo libera al terminar el proceso.
+
+
+def _report_missing_webview():
+    """Explicar el requisito gráfico: sin motor web no hay ventana donde mostrarlo."""
+    message = (
+        "KronCode necesita WebKitGTK 4.1. Instala gir1.2-webkit2-4.1 (Debian, Ubuntu) o webkit2gtk4.1 (Fedora)."
+        if sys.platform.startswith("linux") else "KronCode no encontró el motor web del sistema."
+    )
+    print(message, file=sys.stderr)
+    notifier = shutil.which("notify-send")
+    if notifier:
+        subprocess.run([notifier, "KronCode", message], shell=False, check=False, timeout=10)
+
+
 def _ensure_standard_streams():
     # El ejecutable sin consola de PyInstaller no tiene stdout ni stderr; Uvicorn y
     # el logging de Django escriben en ellos.
@@ -87,9 +117,16 @@ def main(argv=None):
         print("headless-check: OK · arranque, ping, sesión Desktop y cierre sin procesos residuales")
         return 0
 
+    from webview.errors import WebViewException
+
     from desktop.shell import DesktopShell
 
-    return DesktopShell(username=options.desktop_user, require_password=options.require_password).run()
+    _announce_to_installer()
+    try:
+        return DesktopShell(username=options.desktop_user, require_password=options.require_password).run()
+    except WebViewException:
+        _report_missing_webview()
+        return 1
 
 
 if __name__ == "__main__":

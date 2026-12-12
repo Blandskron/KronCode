@@ -1,3 +1,6 @@
 /setup.sh text eol=lf
 /start.sh text eol=lf
 /docs/generated/asset-catalog.json text eol=lf
+/packaging/**/*.sh text eol=lf
+/packaging/linux/kroncode.desktop text eol=lf
+*.ico binary

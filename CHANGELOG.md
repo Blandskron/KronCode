@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Instaladores (KC-02-T06, en progreso):** Instalador de Windows por usuario con Inno Setup, paquete `.deb` y AppImage para Linux, cada uno con su SHA-256, y un esqueleto de `.dmg` para macOS. La desinstalación conserva los datos y los modelos.
 - **Prueba del ejecutable (KC-02-T07):** El workflow `ci-desktop-smoke.yml` compila el bundle y lo arranca en Windows y Ubuntu 22.04 sin Python en el `PATH`. En Windows también abre la ventana, comprueba la sesión y la cierra. El autodiagnóstico tardó 2,4 s en Windows y 1,1 s en Ubuntu en la [primera ejecución aprobada](https://github.com/Blandskron/KronCode/actions/runs/48912868985).
 - **Bundle Desktop (KC-02-T05):** `packaging/build_bundle.py` y `packaging/pyinstaller/kroncode.spec` compilan KronCode con `PyInstaller --onedir`, estáticos precompilados y una verificación que rechaza datos del usuario, secretos y modelos. El bundle resuelve plantillas y estáticos desde su carpeta interna.
 - **Ventana nativa (KC-02-T04):** `python kroncode_app.py` abre KronCode en pywebview con la sesión Desktop, recuerda tamaño, posición y maximizado, y ofrece *Examinar carpeta…* al registrar un workspace. Si el arranque falla, muestra el diagnóstico, el registro y la restauración del respaldo SQLite. `--headless-check` verifica el ciclo sin interfaz gráfica.
