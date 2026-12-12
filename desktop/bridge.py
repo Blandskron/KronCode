@@ -33,6 +33,17 @@ def needs_eval_free_bridge():
     return sys.platform != "win32"
 
 
+def ascii_script(script):
+    """Escapar los caracteres no ASCII de los literales de texto.
+
+    pywebview indica a GTK la longitud en caracteres y no en bytes, así que un
+    script con tildes llegaría cortado.
+    """
+    units = script.encode("utf-16-be", "surrogatepass")
+    codes = (int.from_bytes(units[index:index + 2], "big") for index in range(0, len(units), 2))
+    return "".join(chr(code) if code < 128 else f"\\u{code:04x}" for code in codes)
+
+
 def install(window):
     """Preparar la ventana antes de `webview.start()`."""
     from webview import util
@@ -46,4 +57,4 @@ def install(window):
         load_js_files.kroncode = True
         util.load_js_files = load_js_files
     # `run_js` entrega el mismo script al motor sin envolverlo en `eval`.
-    window.evaluate_js = window.run_js
+    window.evaluate_js = lambda script: window.run_js(ascii_script(script))

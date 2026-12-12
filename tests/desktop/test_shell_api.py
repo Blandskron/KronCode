@@ -432,7 +432,7 @@ class EvalFreeBridgeTests(SimpleTestCase):
             bridge.install(window)
             code, finish = util.load_js_files(window, "gtkwebkit2")
         self.assertEqual((code, finish), ("api();" + bridge.CREATE_API, "finish();"))
-        self.assertEqual(window.evaluate_js("1"), "1")
+        self.assertEqual(window.evaluate_js("'ó😀'"), "'\\u00f3\\ud83d\\ude00'")
         self.assertNotRegex(bridge.CREATE_API, r"\beval\b|new Function")
         self.assertNotIn("unsafe-eval", CSP)
 
