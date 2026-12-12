@@ -671,6 +671,10 @@
         "path": "tests/packaging/test_bundle.py"
       },
       {
+        "effective_test_count": 2,
+        "path": "tests/packaging/test_frozen_smoke.py"
+      },
+      {
         "effective_test_count": 4,
         "path": "tests/security/test_static_security_gates.py"
       },

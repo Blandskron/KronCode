@@ -58,7 +58,7 @@
 - **Descripción:** Implementar `tests/packaging/test_frozen_smoke.py` que lanza el binario `dist/KronCode/KronCode(.exe) --headless-check` con un `PATH` limpio (sin ningún intérprete Python externo accesible) y un `KRONCODE_DATA_DIR` temporal virgen, verificando que crea la BD SQLite en modo WAL, aplica todas las migraciones, levanta Uvicorn, responde `200 OK` en `/api/core/ping/` y estáticos, y termina con `exit code 0` y `0` procesos hijos residuales.
 - **Objetivo:** Automatizar la puerta `QG-05` desde la Etapa 2 para impedir que futuras etapas rompan silenciosamente el ejecutable congelado.
 - **Justificación técnica:** La mayoría de regresiones en PyInstaller ocurren cuando una nueva dependencia introduce un import dinámico no detectado hasta el día del release.
-- **Estado inicial:** `Por hacer`
+- **Estado actual:** `En progreso`
 - **Dependencias:** `KC-02-T05`.
 - **Archivos o componentes afectados:** `tests/packaging/test_frozen_smoke.py`, `.github/workflows/ci-desktop-smoke.yml`.
 - **Cambios requeridos:** Script de prueba de caja negra sobre el ejecutable compilado y workflow inicial de GitHub Actions.
@@ -67,6 +67,9 @@
 - **Criterios de aceptación:** El binario congelado pasa el smoke-test completo con Python eliminado del `PATH` en < 15 s.
 - **Pruebas requeridas:** Ejecución del propio `test_frozen_smoke.py` en local y en GitHub Actions.
 - **Evidencias esperadas:** Log del workflow / test mostrando bootstrap limpio, ping 200 y cierre sin huérfanos.
+- **Implementación:** `tests/packaging/test_frozen_smoke.py` se activa con `KRONCODE_FROZEN_SMOKE=1`. El primer caso ejecuta `--headless-check` en una instalación virgen y sin Python en el `PATH`. Comprueba el código de salida, el journal de SQLite, que las migraciones aplicadas coincidan con las del código fuente y que no queden procesos hijos. El segundo, sólo en Windows, abre la ventana real, confirma por la depuración de WebView2 que llega al perfil autenticado, la cierra con `WM_CLOSE` y exige un cierre limpio. `.github/workflows/ci-desktop-smoke.yml` compila el bundle y ejecuta la prueba en `windows-latest` y `ubuntu-22.04`.
+- **Evidencia del 2026-12-11:** Los dos casos pasaron en Windows 11 x64 contra `kroncode_app.py` sin congelar, lo que valida el arnés pero no el ejecutable.
+- **Pendiente para `Presentar`:** La primera ejecución del workflow con el binario congelado, que también aporta la evidencia que falta en `KC-02-T05`.
 - **Definition of Done:** Cumple `QG-05` y `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `1` (`XS`)

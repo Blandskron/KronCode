@@ -78,6 +78,8 @@ Para abrir la ventana nativa, ejecuta `python kroncode_app.py`. Usa `--desktop-u
 
 Instala `packaging/requirements-build.txt` y ejecuta `python packaging/build_bundle.py` para compilar `dist/KronCode/`. El script recopila los estáticos, compila con PyInstaller y verifica que no entren `.env`, bases SQLite, claves ni modelos GGUF. Después arranca `KronCode --headless-check` con una instalación temporal y guarda el reporte en `dist/KronCode-bundle-report.json`. Usa `--verify` para revisar un bundle existente y `--no-smoke` para omitir el arranque. Windows puede bloquear el ejecutable sin firma cuando Smart App Control está activo.
 
+Con el bundle compilado, define `KRONCODE_FROZEN_SMOKE=1` y ejecuta `python manage.py test tests.packaging.test_frozen_smoke` para probar el ejecutable sin Python en el `PATH`. En Windows la prueba abre y cierra la ventana real. El workflow `Desktop smoke` hace lo mismo en runners limpios de GitHub Actions.
+
 Ejecuta `python manage.py test tests.desktop` para probar el arranque en directorios temporales. En Windows, la prueba del archivo privado comprueba la ACL del usuario que ejecuta la suite.
 
 Ejecuta `python manage.py test apps.runtime` para verificar reinicios, heartbeats, filtrado del entorno y cierre de árboles reales. La prueba usa procesos Python temporales y mata exclusivamente al padre que creó como parte del escenario de cierre abrupto.

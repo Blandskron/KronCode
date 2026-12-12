@@ -17,7 +17,7 @@
 |---|---|---|:---:|---:|---|---|---|
 | `KC-02-T05` | Especificación `PyInstaller --onedir` reproducible (`kroncode.spec`) y `collectstatic` integrado | P0 | L | 5 | `KC-02-T04`, `KC-01-T07` | — | Presentar |
 | `KC-02-T06` | Constructores iniciales de instaladores Tier 1 (Inno Setup Windows y AppImage/DEB Linux) | P1 | M | 3 | `KC-02-T05` | — | Por hacer |
-| `KC-02-T07` | Arnés automatizado de smoke-test de arranque congelado sin Python en PATH | P0 | XS | 1 | `KC-02-T05` | `KC-02-T06` | Por hacer |
+| `KC-02-T07` | Arnés automatizado de smoke-test de arranque congelado sin Python en PATH | P0 | XS | 1 | `KC-02-T05` | `KC-02-T06` | En progreso |
 
 ---
 
@@ -176,5 +176,5 @@
 - **Etapas con trabajo pendiente:** 12 (`Etapa 2` a `Etapa 13`)
 - **Tareas pendientes:** **65** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
 - **Story Points pendientes:** **330 SP**
-- **Por estado:** `Por hacer`: 64 · `Presentar`: 1
+- **Por estado:** `Por hacer`: 63 · `En progreso`: 1 · `Presentar`: 1
 - **Por prioridad:** `P0`: 38 · `P1`: 18 · `P2`: 7 · `P3`: 2

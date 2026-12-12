@@ -1,0 +1,54 @@
+name: Desktop smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frozen:
+    name: Bundle ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        # llama-cpp-python queda fuera del bundle y exige compilar código nativo.
+        run: |
+          grep -v '^llama-cpp-python' requirements.txt > "$RUNNER_TEMP/requirements.txt"
+          python -m pip install -r "$RUNNER_TEMP/requirements.txt" -r packaging/requirements-build.txt
+      - name: Compilar y verificar el bundle
+        run: python packaging/build_bundle.py
+      - name: Probar el ejecutable sin Python en PATH
+        env:
+          KRONCODE_FROZEN_SMOKE: "1"
+        run: python manage.py test tests.packaging --verbosity 2
+      - name: Publicar el reporte del bundle
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-report-${{ matrix.os }}
+          path: dist/KronCode-bundle-report.json
+          if-no-files-found: warn

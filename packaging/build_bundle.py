@@ -163,7 +163,8 @@ def smoke(bundle=BUNDLE):
         log = Path(directory) / "logs" / "launcher.log"
         detail = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
         if result.returncode != 0:
-            raise BundleError(f"--headless-check terminó con {result.returncode}.\n{detail}")
+            errors = result.stderr.decode("utf-8", errors="replace")
+            raise BundleError(f"--headless-check terminó con {result.returncode}.\n{errors}{detail}")
         if "Servidor Desktop detenido." not in detail:
             raise BundleError(f"El registro no muestra el cierre del servidor.\n{detail}")
         return [line.split(" ", 3)[-1] for line in detail.splitlines()]
