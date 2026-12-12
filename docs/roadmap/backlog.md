@@ -15,7 +15,7 @@
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-04-T01` | Implementar `gguf_inspector.py`: lector binario de cabeceras GGUF, multi-shard y escáner anti-SSTI Jinja | P0 | L | 5 | `KC-01-T01` | `KC-04-T03` | Por hacer |
+| `KC-04-T01` | Implementar `gguf_inspector.py`: lector binario de cabeceras GGUF, multi-shard y escáner anti-SSTI Jinja | P0 | L | 5 | `KC-01-T01` | `KC-04-T03` | Presentar |
 | `KC-04-T02` | Construir `DownloadManager` asíncrono con pausa/reanudación HTTP `Range`, chequeo de disco y verificación `SHA-256` | P0 | L | 5 | `KC-02-T03`, `KC-03-T01` | `KC-04-T01`, `KC-04-T03` | Por hacer |
 | `KC-04-T03` | Construir `HardwareManager`: detección real CPU/RAM/GPU/VRAM/Unificada (CUDA, Vulkan, ROCm, Metal) sin PyTorch | P0 | L | 5 | `KC-01-T04` | `KC-04-T01`, `KC-04-T02` | Por hacer |
 | `KC-04-T04` | Motor de auto-configuración anti-OOM (`n_ctx`, `n_gpu_layers`, `n_threads`, KV cache), recomendaciones y fallback automático a CPU | P0 | L | 5 | `KC-03-T02`, `KC-04-T01`, `KC-04-T03` | `KC-04-T02` | Por hacer |
@@ -151,5 +151,5 @@
 - **Etapas con trabajo pendiente:** 10 (`Etapa 4` a `Etapa 13`)
 - **Tareas pendientes:** **56** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
 - **Story Points pendientes:** **287 SP**
-- **Por estado:** `Por hacer`: 56
+- **Por estado:** `Por hacer`: 55 · `Presentar`: 1
 - **Por prioridad:** `P0`: 31 · `P1`: 16 · `P2`: 7 · `P3`: 2

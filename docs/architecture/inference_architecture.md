@@ -105,10 +105,10 @@ Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py
 
 ### 4.1 Capacidades y Almacenamiento
 - **Ubicación segura:** Todos los modelos descargados se almacenan en `platformdirs.user_data_dir("KronCode") / "models" / <publisher> / <repo>/` (o en carpetas personalizadas por el usuario), **jamás dentro de la carpeta del repositorio Git ni del directorio de instalación**.
-- **Parser nativo de cabeceras binarias GGUF (`gguf_inspector.py`):** Lector ligero en Python puro (`struct` / `mmap`) que lee únicamente los primeros kilobytes de cualquier archivo `.gguf` en < 20 ms sin cargar tensores:
+- **Parser nativo de cabeceras binarias GGUF (`gguf_inspector.py`):** Implementado en `KC-04-T01`; falta que los motores lo usen antes de cargar. Lector en Python puro (`struct`) que recorre la cabecera con una ventana de 1 MB y un límite de 16 MB, sin cargar tensores. Con un vocabulario de 151.936 tokens tarda entre 30 y 50 ms:
   - Verifica *magic bytes* `GGUF` y versión (v2/v3).
   - Extrae `general.architecture`, `general.name`, `general.license`, `<arch>.context_length`, `<arch>.embedding_length`, `<arch>.block_count`, tipo de cuantización, `tokenizer.chat_template` y metadatos de *splits* (`split.no`, `split.count`) para modelos divididos en múltiples partes (`*-00001-of-00003.gguf`).
-  - **Inspección de seguridad pre-carga:** Escanea `tokenizer.chat_template` en busca de patrones sospechosos de SSTI Jinja (`__subclasses__`, `__builtins__`, `popen`, `import`) antes de permitir su carga.
+  - **Inspección de seguridad pre-carga:** Escanea `tokenizer.chat_template` en busca de patrones sospechosos de SSTI Jinja (`__subclasses__`, `__builtins__`, `popen`, `import`), también escritos con escapes o en trozos. Es un filtro estático: no sustituye al entorno aislado de Jinja del motor.
 
 ### 4.2 Exploración, Descarga e Integridad
 - **Buscador Hugging Face integrado:** Consulta la API REST de Hugging Face (`https://huggingface.co/api/models?filter=gguf&search=...`), soporta token opcional de usuario (guardado en `keyring`) para modelos *gated* o privados (ej. repositorios con aceptación de licencia Llama/Gemma), muestra árbol de archivos `.gguf`, cuantizaciones (`Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`, `IQ4_XS`), tamaño exacto, licencia y **semáforo de compatibilidad con el hardware real del equipo** (*"Óptimo en tu GPU"*, *"Híbrido GPU+RAM"*, *"Excede tu memoria disponible"*).

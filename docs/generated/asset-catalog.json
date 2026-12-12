@@ -543,6 +543,10 @@
         "path": "desktop/server.py"
       },
       {
+        "id": "GGUFInspector",
+        "path": "apps/models_registry/gguf_inspector.py"
+      },
+      {
         "id": "GeminiAdapter",
         "path": "apps/inference/backends/gemini.py"
       },
@@ -777,6 +781,10 @@
         "path": "apps/inference/tests/test_openai_compatible.py"
       },
       {
+        "effective_test_count": 22,
+        "path": "apps/models_registry/tests/test_gguf_inspector.py"
+      },
+      {
         "effective_test_count": 8,
         "path": "apps/projects/tests.py"
       },
@@ -907,9 +915,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 4 — Model & Hardware Manager (Por hacer)",
+  "current_phase": "Etapa 4 — Model & Hardware Manager (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-04-T01",
+  "next_executable_task": "KC-04-T02",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

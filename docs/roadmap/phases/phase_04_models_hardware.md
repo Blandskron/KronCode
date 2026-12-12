@@ -1,6 +1,6 @@
 # Etapa 4 — Model & Hardware Manager
 
-> **Estado de la Etapa:** `Por hacer` (`31 SP` · 6 tareas · Hito objetivo: `v0.4.0-alpha.3`)
+> **Estado de la Etapa:** `En progreso` (`31 SP` · 6 tareas · Hito objetivo: `v0.4.0-alpha.3`)
 > **Objetivo de la Etapa:** Dotar a KronCode de un **Hardware Manager** capaz de perfilar CPU/RAM/GPU/VRAM/aceleradores reales y auto-optimizar parámetros anti-OOM con fallback a CPU, junto con el **KronCode Model Manager** gráfico para buscar y descargar modelos GGUF desde Hugging Face (con pausa/reanudación y verificación SHA-256), importar directorios externos/multi-shard, inspeccionar cabeceras GGUF de forma segura, hacer hot-swap de modelos y gestionar conexiones BYOK.
 
 ---
@@ -14,7 +14,7 @@
 - **Descripción:** Construir en `apps/models_registry/gguf_inspector.py` un parser binario ligero en Python puro (`struct`, sin cargar tensores en memoria) para formato GGUF v2/v3 que extraiga en milisegundos arquitectura, parámetros, cuantización, `context_length`, `block_count`, licencia, `tokenizer.chat_template`, soporte de herramientas/visión declarado y agrupación automática de archivos *multi-shard* (`*-00001-of-0000N.gguf`), incorporando un analizador de seguridad sobre `chat_template` contra payloads SSTI (`CVE-2024-34359`).
 - **Objetivo:** Conocer las capacidades, requerimientos de memoria y seguridad real de cualquier archivo `.gguf` antes de intentar cargarlo.
 - **Justificación técnica:** Evita depender de nombres de archivo ambiguos y mitiga la amenaza `TM-08` (Modelos GGUF maliciosos).
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Presentar` (2026-12-12)
 - **Dependencias:** `KC-01-T01` (paralelizable con `KC-04-T02` y `KC-04-T03`).
 - **Archivos o componentes afectados:** `apps/models_registry/gguf_inspector.py`, `apps/models_registry/tests/test_gguf_inspector.py`.
 - **Cambios requeridos:** Lector de *magic bytes* `GGUF`, tabla KV tipada GGUF (strings, arrays, enteros, floats con límites estrictos de longitud anti-DoS), detector de conjuntos multi-shard completos/incompletos y validador de plantillas Jinja.
@@ -27,6 +27,8 @@
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)
 - **Skills requeridas:** `LLM Local Specialist`, `Cybersecurity Engineer`, `Python/Django Engineer`.
+- **Evidencias obtenidas:** `python manage.py test apps.models_registry` en verde (22 pruebas, Windows 11). Con un GGUF real (Qwen2.5 1.5B Instruct Q4_K_M, 151.936 tokens de vocabulario) los metadatos son correctos.
+- **Pendiente para `Terminado`:** la lectura de ese archivo tarda unos 30 ms en el mejor caso y entre 40 y 50 ms de mediana en un i7-1165G7, por encima del criterio de < 30 ms. Recorrer el vocabulario cadena a cadena en Python puro cuesta ya unos 25 ms. Hay que aceptar ese tiempo o cambiar el método.
 
 #### `KC-04-T02` — Construir `DownloadManager` asíncrono con pausa/reanudación HTTP `Range`, chequeo de disco y verificación `SHA-256`
 - **Identificador único:** `KC-04-T02`

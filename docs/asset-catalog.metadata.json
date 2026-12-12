@@ -102,6 +102,7 @@
     "DesktopState": "desktop/config.py",
     "DeterministicMockAdapter": "apps/inference/backends/mock.py",
     "EmbeddedASGIServer": "desktop/server.py",
+    "GGUFInspector": "apps/models_registry/gguf_inspector.py",
     "GeminiAdapter": "apps/inference/backends/gemini.py",
     "GeometryTracker": "desktop/shell.py",
     "GroupProcess": "apps/runtime/posix_group.py",
