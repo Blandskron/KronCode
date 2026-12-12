@@ -8,10 +8,17 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
+from apps.inference.contracts import GenerationResult, ToolCall
 from apps.projects.models import Workspace
 from apps.audit.models import AuditEvent
 from .models import AgentSession, AgentStep
 from .orchestrator import AgentOrchestrator
+
+
+def reply(call):
+    data = json.loads(call)
+    return GenerationResult(text="", finish_reason="tool_calls", tool_calls=[
+        ToolCall(id="c1", name=data["tool_name"], arguments=data["tool_args"])])
 
 
 class ToolApprovalTests(TestCase):
@@ -34,12 +41,10 @@ class ToolApprovalTests(TestCase):
         self.assertEqual(list(AgentSession.objects.all()), [recent, self.session])
         self.assertEqual(recent.get_status_display(), "Completada")
 
-    @patch("apps.agents.orchestrator.inference_registry")
+    @patch("apps.agents.orchestrator.InferenceGateway")
     @patch("apps.tools.builtins.subprocess.run")
     def test_orchestrator_queues_subprocess_and_discards_workspace_id(self, run, inference):
-        backend = inference.get_backend.return_value.return_value
-        backend.health.return_value.status = "ok"
-        backend.chat.return_value.text = (
+        inference.return_value.chat.return_value = reply(
             '{"tool_name":"run_command","tool_args":{"workspace_id":999,"executable":"python","args":["--version"]}}'
         )
         AgentOrchestrator(self.session).run_step()
@@ -91,13 +96,11 @@ class ToolApprovalTests(TestCase):
         execute_tool.assert_not_called()
 
     @patch("apps.agents.views.AgentOrchestrator")
-    @patch("apps.agents.orchestrator.inference_registry")
+    @patch("apps.agents.orchestrator.InferenceGateway")
     def test_edit_approval_applies_preview_through_the_normal_flow(self, inference, next_iteration):
         path = self.root / "source.txt"
         path.write_text("original", encoding="utf-8")
-        backend = inference.get_backend.return_value.return_value
-        backend.health.return_value.status = "ok"
-        backend.chat.return_value.text = (
+        inference.return_value.chat.return_value = reply(
             '{"tool_name":"replace_file_content","tool_args":{"filepath":"source.txt",'
             '"target_content":"original","replacement_content":"changed","dry_run":false}}'
         )
@@ -114,14 +117,12 @@ class ToolApprovalTests(TestCase):
             "Ejecución finalizada: replace_file_content",
         ])
 
-    @patch("apps.agents.orchestrator.inference_registry")
+    @patch("apps.agents.orchestrator.InferenceGateway")
     def test_read_result_is_redacted_in_sqlite_and_audited(self, inference):
         token = "hf_" + ("Z" * 32)
         path = self.root / "source.txt"
         path.write_text(token, encoding="utf-8")
-        backend = inference.get_backend.return_value.return_value
-        backend.health.return_value.status = "ok"
-        backend.chat.return_value.text = '{"tool_name":"read_file","tool_args":{"filepath":"source.txt"}}'
+        inference.return_value.chat.return_value = reply('{"tool_name":"read_file","tool_args":{"filepath":"source.txt"}}')
         AgentOrchestrator(self.session).run_step()
         step = self.session.steps.get()
         self.assertEqual(step.tool_result, "[REDACTED_HF_TOKEN]")
@@ -130,15 +131,13 @@ class ToolApprovalTests(TestCase):
         self.assertNotIn(token, event.description)
         self.assertNotIn("source.txt", event.description)
 
-    @patch("apps.agents.orchestrator.inference_registry")
+    @patch("apps.agents.orchestrator.InferenceGateway")
     def test_pending_edit_never_stores_detected_secrets_in_arguments_or_thought(self, inference):
         token = "sk-proj-" + ("Q" * 32)
-        backend = inference.get_backend.return_value.return_value
-        backend.health.return_value.status = "ok"
-        backend.chat.return_value.text = json.dumps({
+        inference.return_value.chat.return_value = reply(json.dumps({
             "tool_name": "replace_file_content",
             "tool_args": {"filepath": "source.txt", "target_content": "original", "replacement_content": token},
-        })
+        }))
         AgentOrchestrator(self.session).run_step()
         step = self.session.steps.get()
         self.assertIn("información sensible", step.tool_result)
@@ -147,11 +146,9 @@ class ToolApprovalTests(TestCase):
         self.assertTrue(step.is_approved)
         self.assertFalse(AuditEvent.objects.filter(user=self.user, action="agent_action").exists())
 
-    @patch("apps.agents.orchestrator.inference_registry")
+    @patch("apps.agents.orchestrator.InferenceGateway")
     def test_tool_failure_leaves_an_audit_event(self, inference):
-        backend = inference.get_backend.return_value.return_value
-        backend.health.return_value.status = "ok"
-        backend.chat.return_value.text = '{"tool_name":"read_file","tool_args":{"filepath":"missing.txt"}}'
+        inference.return_value.chat.return_value = reply('{"tool_name":"read_file","tool_args":{"filepath":"missing.txt"}}')
         AgentOrchestrator(self.session).run_step()
         step = self.session.steps.get()
         self.assertIn("Error", step.tool_result)

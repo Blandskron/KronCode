@@ -64,12 +64,13 @@ def chat(*messages, **fields):
     return ChatRequest(messages=list(messages) or [{"role": "user", "content": "hola"}], **fields)
 
 
-def conversation():
+def conversation(images=True):
     """Turnos que usan todo lo que debe traducir un adaptador."""
     return [
         {"role": "system", "content": "Sé breve"},
         {"role": "user", "content": [
-            {"type": "text", "text": "mira"}, {"type": "image", "media_type": "image/png", "data": PNG}]},
+            {"type": "text", "text": "mira"}, {"type": "image", "media_type": "image/png", "data": PNG},
+        ] if images else "mira"},
         {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "name": "read_file", "arguments": {"path": "a"}}]},
         {"role": "tool", "content": "contenido", "tool_call_id": "c1"},
     ]

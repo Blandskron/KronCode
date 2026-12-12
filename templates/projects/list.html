@@ -39,6 +39,19 @@
                         Registrado el {{ ws.created_at|date:"d M Y" }}
                     </span>
                 </div>
+                <form class="row mb-4" action="{% url 'project_privacy' ws.id %}" method="post"
+                      {% if ws.local_only %}data-confirm="El agente podrá enviar fragmentos de «{{ ws.name }}» al proveedor remoto que elijas."
+                      data-confirm-title="Permitir modelos remotos"
+                      data-confirm-ok="Permitir"{% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="local_only" value="{% if ws.local_only %}false{% else %}true{% endif %}">
+                    <span class="badge{% if not ws.local_only %} badge--warning{% endif %}">
+                        {% if ws.local_only %}Sólo modelos locales{% else %}Admite modelos remotos{% endif %}
+                    </span>
+                    <button type="submit" class="btn btn--sm push">
+                        {% if ws.local_only %}Permitir remotos{% else %}Sólo locales{% endif %}
+                    </button>
+                </form>
                 <div class="row" style="gap: var(--s-2)">
                     <a class="btn btn--sm" href="{% url 'project_detail' ws.id %}">
                         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder-open"></use></svg>

@@ -99,6 +99,7 @@
     "GroupProcess": "apps/runtime/posix_group.py",
     "InferenceError": "apps/inference/exceptions.py",
     "JobProcess": "apps/runtime/win32_job.py",
+    "InferenceGateway": "apps/inference/gateway.py",
     "KeyringVaultService": "apps/accounts/vault.py",
     "LlamaCppBackend": "apps/inference/backends/llamacpp.py",
     "LlamaServerAdapter": "apps/inference/backends/llama_server.py",

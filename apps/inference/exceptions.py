@@ -102,6 +102,11 @@ class EndpointNotAllowedError(InferenceError):
     default_message = "KronCode no permite conectar con esa dirección."
 
 
+class PrivacyPolicyViolationError(InferenceError):
+    code = "privacy_policy"
+    default_message = "Este workspace sólo permite modelos locales. Elige uno o cambia su política de privacidad."
+
+
 class ProviderUnreachableError(InferenceError):
     code = "provider_unreachable"
     retryable = True

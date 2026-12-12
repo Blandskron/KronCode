@@ -45,7 +45,7 @@ Todo Pull Request o entrega de agente debe satisfacer estos controles antes de s
 | `SEC-WEB-03` | Implementado | `KC-02-T04` |
 | `SEC-FS-01` | Implementado | `KC-01-T01` |
 | `SEC-PROC-01` | Implementado | `KC-01-T01`, `KC-01-T08` |
-| `SEC-SEC-01` | Parcial: la clave de Django y las API keys (`apps/accounts/vault.py`) usan el llavero; falta la configuración de proveedores | `KC-02-T01`, `KC-03-T04` |
+| `SEC-SEC-01` | Parcial: la clave de Django y las API keys (`apps/accounts/vault.py`) usan el llavero; falta la pantalla para introducirlas (`KC-04-T06`) | `KC-02-T01`, `KC-03-T04` |
 | `SEC-SUP-01` | Pendiente | Etapa 4 |
 | `SEC-SUP-02` | Parcial: el bundle se verifica sin secretos ni datos; faltan checksums publicados y firma | `KC-02-T05`, Etapa 12 |
 

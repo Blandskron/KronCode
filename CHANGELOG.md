@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Enrutador de inferencia (KC-03-T05):** Cada persona puede asignar un modelo distinto al chat, al agente, a las tareas rápidas y a los embeddings. Los workspaces sólo admiten modelos locales hasta que su dueño lo cambia en la tarjeta del workspace. Un fallo local nunca recurre a un proveedor remoto y cada envío fuera del equipo queda en la auditoría, sin su contenido. El agente usa herramientas nativas, esquema forzado o texto etiquetado según el modelo, con dos correcciones de formato como máximo.
 - **Anthropic, Gemini y bóveda (KC-03-T04):** Adaptadores directos para ambas API y un servicio que guarda las claves de proveedores sólo en el llavero del sistema.
 - **Proveedores compatibles con OpenAI (KC-03-T03):** Un adaptador para Ollama, LM Studio, OpenAI, Groq, DeepSeek, OpenRouter, Azure y servidores propios, con herramientas, razonamiento, embeddings y reintentos. La dirección se comprueba al conectar para impedir el acceso a metadatos de nube.
 - **Modelos GGUF en un proceso aparte (KC-03-T02):** `LlamaServerAdapter` supervisa `llama-server` en loopback, carga el modelo una sola vez, lo reinicia si falla y cancela de inmediato. `LlamaCppBackend` conserva el modelo cargado y atiende una petición a la vez. Probado con un servidor simulado; falta una prueba con el binario real.

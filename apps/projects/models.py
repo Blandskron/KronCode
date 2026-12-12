@@ -8,6 +8,10 @@ class Workspace(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='workspaces')
     name = models.CharField(max_length=100)
     root_path = models.CharField(max_length=500, help_text="Ruta absoluta local del repositorio")
+    local_only = models.BooleanField(
+        'Sólo modelos locales', default=True,
+        help_text='Impide enviar contenido de este workspace a proveedores remotos.',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     def clean(self):

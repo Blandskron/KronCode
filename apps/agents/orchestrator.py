@@ -1,8 +1,6 @@
-import json
-from django.conf import settings
 from apps.agents.models import AgentSession, AgentStep
 from apps.tools.registry import registry as tools_registry
-from apps.inference.registry import registry as inference_registry
+from apps.inference.gateway import InferenceGateway
 from apps.inference.contracts import ChatRequest
 from apps.projects.services import FileSystemException
 from apps.audit.utils import redact_secrets, redact_tool_args
@@ -10,9 +8,7 @@ from apps.audit.utils import redact_secrets, redact_tool_args
 class AgentOrchestrator:
     def __init__(self, session: AgentSession):
         self.session = session
-        self.backend = inference_registry.get_backend(settings.INFERENCE_BACKEND)()
-        if self.backend.health().status != 'ok':
-            self.backend.load(settings.LLM_MODEL_PATH)
+        self.gateway = InferenceGateway(session.user, session.workspace)
 
     def run_step(self):
         """Ejecuta una iteración del agente."""
@@ -29,10 +25,6 @@ class AgentOrchestrator:
             )
             return
 
-        # Construir el prompt inyectando el esquema de herramientas
-        schemas = tools_registry.get_all_schemas()
-        schemas_str = json.dumps(schemas, indent=2)
-        
         # Historial de pasos anteriores
         history = ""
         for step in self.session.steps.filter(is_approved=True).order_by('created_at'):
@@ -49,12 +41,9 @@ class AgentOrchestrator:
         # historial como turno de usuario: es el backend quien aplica la plantilla
         # de chat del modelo. Concatenar el diálogo a mano hacía que el modelo
         # continuase el guion en lugar de decidir el siguiente paso.
-        system_instruction = f"""Eres un Agente Autónomo de Código seguro.
+        system_instruction = """Eres un Agente Autónomo de Código seguro.
 
-Herramientas disponibles:
-{schemas_str}
-
-Instrucciones: Si necesitas información, devuelve un bloque JSON exacto con "tool_name" y "tool_args". Si has terminado, devuelve "TERMINADO: " seguido de tu conclusión. Si necesitas permiso para algo crítico, devuelve "ESPERANDO: " seguido de la explicación."""
+Instrucciones: Si necesitas información o cambiar algo, usa una herramienta, una sola cada vez. Si has terminado, devuelve "TERMINADO: " seguido de tu conclusión. Si necesitas permiso para algo crítico, devuelve "ESPERANDO: " seguido de la explicación."""
 
         user_instruction = f"""Tarea del usuario: {self.session.task_description}
 
@@ -67,32 +56,26 @@ Historial:
                 {'role': 'user', 'content': user_instruction},
             ],
             max_tokens=500,
+            tools=[schema['function'] for schema in tools_registry.get_all_schemas()],
         )
-        result = self.backend.chat(req)
+        result = self.gateway.chat(req, role='agent')
         response_text = result.text.strip()
         
-        # Parsear respuesta simulada (el MockBackend no generará JSON real, pero orquestador lo intentará)
-        # En un modelo real, aquí parsearíamos el JSON del Tool Call.
-        
-        step = AgentStep(session=self.session, thought=response_text)
-        
-        if response_text.startswith("TERMINADO:"):
+        step = AgentStep(session=self.session, thought=response_text or None)
+
+        if result.finish_reason == 'error':
+            self.session.status = 'failed'
+            step.thought = f"No se pudo consultar el modelo. {result.error_message or ''}".strip()
+        elif result.tool_calls:
+            # Cada paso guarda y aprueba una sola acción. El modelo puede pedir las demás después.
+            call = result.tool_calls[0]
+            self.prepare_tool_step(step, call.name, call.arguments)
+        elif response_text.startswith("TERMINADO:"):
             self.session.status = 'completed'
         elif response_text.startswith("ESPERANDO:"):
             self.session.status = 'waiting_approval'
             step.is_approved = False
-        else:
-            # Simulamos intentar parsear tool
-            try:
-                # Si el texto es JSON, es un tool call
-                data = json.loads(response_text)
-                if isinstance(data, dict) and isinstance(data.get('tool_name'), str) and 'tool_args' in data:
-                    step.thought = None
-                    self.prepare_tool_step(step, data['tool_name'], data['tool_args'])
-            except json.JSONDecodeError:
-                # No es un JSON, asumimos que es un pensamiento intermedio
-                pass
-                
+
         self.session.iterations += 1
         step.save()
         self.session.save()

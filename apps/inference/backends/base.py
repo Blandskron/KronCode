@@ -97,32 +97,12 @@ class InferenceBackend(ABC):
         los errores y el cierre.
         """
         token = token or CancellationToken()
-        try:
-            token.raise_if_cancelled()
+
+        def events():
             self.check_request(request)
-            with closing(self._events(request, token)) as events:
-                for event in events:
-                    token.raise_if_cancelled()
-                    yield event
-                    if isinstance(event, StreamEnd):
-                        return
-            token.raise_if_cancelled()
-        except Exception as error:
-            # Abortar el cliente suele provocar un error de red: sigue siendo una cancelación.
-            if token.cancelled or isinstance(error, InferenceCancelledError):
-                yield StreamEnd(finish_reason='cancelled')
-                return
-            if not isinstance(error, InferenceError):
-                # El mensaje original puede contener cabeceras o rutas.
-                logger.error("Fallo inesperado del adaptador de inferencia: %s", type(error).__name__)
-                error = InferenceError()
-            yield StreamError(
-                code=error.code, message=error.message, retryable=error.retryable,
-                retry_after_seconds=error.retry_after_seconds,
-            )
-            yield StreamEnd(finish_reason='error')
-            return
-        yield StreamEnd(finish_reason='stop')
+            return self._events(request, token)
+
+        return guarded_events(events, token)
 
     def _events(self, request: ChatRequest, token: CancellationToken) -> Generator[StreamEvent, None, None]:
         """Adaptar los motores que sólo emiten texto."""
@@ -136,6 +116,35 @@ class InferenceBackend(ABC):
     def count_tokens(self, text: str) -> int:
         """Retorna la cantidad estimada de tokens para un texto dado."""
         pass
+
+
+def guarded_events(events, token) -> Iterator[StreamEvent]:
+    """Normalizar la cancelación, los errores y el cierre del stream que crea `events()`."""
+    try:
+        token.raise_if_cancelled()
+        with closing(events()) as stream:
+            for event in stream:
+                token.raise_if_cancelled()
+                yield event
+                if isinstance(event, StreamEnd):
+                    return
+        token.raise_if_cancelled()
+    except Exception as error:
+        # Abortar el cliente suele provocar un error de red: sigue siendo una cancelación.
+        if token.cancelled or isinstance(error, InferenceCancelledError):
+            yield StreamEnd(finish_reason='cancelled')
+            return
+        if not isinstance(error, InferenceError):
+            # El mensaje original puede contener cabeceras o rutas.
+            logger.error("Fallo inesperado del adaptador de inferencia: %s", type(error).__name__)
+            error = InferenceError()
+        yield StreamError(
+            code=error.code, message=error.message, retryable=error.retryable,
+            retry_after_seconds=error.retry_after_seconds,
+        )
+        yield StreamEnd(finish_reason='error')
+        return
+    yield StreamEnd(finish_reason='stop')
 
 
 class EventBackend(InferenceBackend):

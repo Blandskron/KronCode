@@ -375,11 +375,14 @@
       "apps/agents/migrations/0001_initial.py",
       "apps/agents/migrations/0002_alter_agentsession_options_alter_agentsession_status.py",
       "apps/audit/migrations/0001_initial.py",
+      "apps/audit/migrations/0002_inference_gateway.py",
       "apps/chat/migrations/0001_initial.py",
       "apps/chat/migrations/0002_chatthread_system_prompt.py",
       "apps/chat/migrations/0003_chatthread_auto_title.py",
       "apps/models_registry/migrations/0001_initial.py",
+      "apps/models_registry/migrations/0002_inference_gateway.py",
       "apps/projects/migrations/0001_initial.py",
+      "apps/projects/migrations/0002_inference_gateway.py",
       "apps/runtime/migrations/0001_initial.py"
     ],
     "models": [
@@ -421,6 +424,16 @@
       {
         "app": "models_registry",
         "name": "LocalModel",
+        "path": "apps/models_registry/models.py"
+      },
+      {
+        "app": "models_registry",
+        "name": "ModelRoleAssignment",
+        "path": "apps/models_registry/models.py"
+      },
+      {
+        "app": "models_registry",
+        "name": "ProviderConfig",
         "path": "apps/models_registry/models.py"
       },
       {
@@ -502,6 +515,10 @@
       {
         "id": "InferenceError",
         "path": "apps/inference/exceptions.py"
+      },
+      {
+        "id": "InferenceGateway",
+        "path": "apps/inference/gateway.py"
       },
       {
         "id": "JobProcess",
@@ -675,6 +692,10 @@
         "path": "apps/inference/tests/test_contracts.py"
       },
       {
+        "effective_test_count": 19,
+        "path": "apps/inference/tests/test_gateway.py"
+      },
+      {
         "effective_test_count": 7,
         "path": "apps/inference/tests/test_local_gguf_adapters.py"
       },
@@ -803,7 +824,7 @@
   },
   "current_phase": "Etapa 3 — Universal Inference Engine (En progreso)",
   "last_updated": "2026-12-11",
-  "next_executable_task": "KC-03-T05",
+  "next_executable_task": "KC-03-T06",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

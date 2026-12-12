@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 58 tareas pendientes (298 puntos)
+> **Documento:** Inventario de las 57 tareas pendientes (290 puntos)
 > **Actualizado:** 2026-12-11
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,12 +10,11 @@
 
 ---
 
-## Etapa 3 — Universal Inference Engine (`11 SP` pendientes)
+## Etapa 3 — Universal Inference Engine (`3 SP` pendientes)
 *Detalle completo en [`phases/phase_03_inference.md`](phases/phase_03_inference.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-03-T05` | Construir `InferenceGateway`: enrutador por rol, adaptador de capacidades Tool Calling (Nativo/GBNF/Fallback) y cero fallback a nube | P0 | XL | 8 | `KC-03-T02`, `KC-03-T03`, `KC-03-T04` | — | Por hacer |
 | `KC-03-T06` | Conectar cancelación real en backend, métricas SSE (`TTFT`, `tok/s`, costo) y persistencia en `ChatMessage` | P0 | M | 3 | `KC-03-T05` | — | Por hacer |
 
 ---
@@ -159,7 +158,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 11 (`Etapa 3` a `Etapa 13`)
-- **Tareas pendientes:** **58** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **298 SP**
-- **Por estado:** `Por hacer`: 58
-- **Por prioridad:** `P0`: 33 · `P1`: 16 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **57** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **290 SP**
+- **Por estado:** `Por hacer`: 57
+- **Por prioridad:** `P0`: 32 · `P1`: 16 · `P2`: 7 · `P3`: 2

@@ -1,6 +1,7 @@
 """Adaptador del protocolo `/chat/completions` para servidores locales y remotos."""
 
 import json
+import re
 import time
 from contextlib import closing
 from dataclasses import dataclass
@@ -203,7 +204,9 @@ class OpenAICompatibleAdapter(EventBackend):
 
     @property
     def is_local(self):
-        return is_loopback_url(self.base_url)
+        # Ollama reenvía a su nube los modelos con la etiqueta `cloud`, aunque el servidor sea local.
+        in_cloud = self.profile_name == "ollama" and re.search(r"[:-]cloud$", self.model, re.IGNORECASE)
+        return is_loopback_url(self.base_url) and not in_cloud
 
     def capabilities(self):
         if self._capabilities is None:

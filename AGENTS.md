@@ -17,7 +17,7 @@ El proyecto es un **Monolito Modular Django**. El código de dominio reside en `
 - `apps/agents`: Sesiones y pasos del agente de IA (evoluciona al `Secure Agentic Core` asíncrono de 7 fases, 4 modos, `CheckpointManager` y multiagente).
 - `apps/tools`: Catálogo de herramientas con esquemas Pydantic (evoluciona con `PermissionEngine` determinista y `shell=False` estricto).
 - `apps/inference`: Contratos Pydantic y adaptadores de inferencia (evoluciona al `Universal Inference Gateway` BYOM/BYOK/BYOE).
-- `apps/models_registry`: Modelo `LocalModel` (actualmente desconectado; evoluciona en Etapa 3/4 al `KronCode Model Manager` y `Provider Registry`).
+- `apps/models_registry`: `ProviderConfig` y `ModelRoleAssignment` (modelo por tarea) y `LocalModel` (aún sin conectar; evoluciona en Etapa 3/4 al `KronCode Model Manager` y `Provider Registry`).
 - `apps/runtime`: `ProcessSupervisor`, worker local supervisado y cola `InferenceJob`. Los adaptadores de inferencia persistente, terminal y descargas se incorporarán en tareas posteriores.
 - `desktop/` y `kroncode_app.py`: launcher, servidor Uvicorn embebido, ventana `pywebview` y pantalla de recuperación. `packaging/` contiene el bundle `PyInstaller`.
 - `apps/audit`: Censura de secretos (`redact_secrets`) y eventos de auditoría (`AuditEvent`, evoluciona al `Audit Engine & Privacy Inspector`).

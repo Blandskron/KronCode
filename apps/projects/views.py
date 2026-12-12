@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from .forms import WorkspaceForm
 from .models import Workspace
@@ -49,6 +50,19 @@ def project_detail(request, pk):
         context['tree'] = []
 
     return render(request, 'projects/detail.html', context)
+
+@login_required
+@require_POST
+def project_privacy(request, pk):
+    """Permitir o prohibir que el contenido de un workspace salga del equipo."""
+    workspace = get_object_or_404(Workspace, pk=pk, user=request.user)
+    local_only = request.POST.get('local_only') != 'false'
+    Workspace.objects.filter(pk=workspace.pk).update(local_only=local_only)
+    if local_only:
+        messages.success(request, f'«{workspace.name}» sólo usará modelos locales.')
+    else:
+        messages.warning(request, f'«{workspace.name}» puede enviar contenido a proveedores remotos.')
+    return redirect('project_list')
 
 @login_required
 def project_delete(request, pk):
