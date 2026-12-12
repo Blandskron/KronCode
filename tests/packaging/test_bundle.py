@@ -75,6 +75,25 @@ class BundleVerificationTests(SimpleTestCase):
                 finally:
                     path.unlink()
 
+    def test_only_the_public_ca_bundle_is_an_accepted_pem(self):
+        public, private = b"-----BEGIN CERTIFICATE-----", b"-----BEGIN PRIVATE KEY-----"
+        for relative, content, accepted in (
+            (builder.CA_BUNDLE, public, True), (builder.CA_BUNDLE, public + private, False),
+            ("_internal/cacert.pem", public, False), ("_internal/certifi/otra.pem", public, False),
+        ):
+            with self.subTest(relative=relative, accepted=accepted):
+                path = self.bundle / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+                try:
+                    if accepted:
+                        builder.verify(self.bundle)
+                    else:
+                        with self.assertRaisesRegex(builder.BundleError, "prohibido"):
+                            builder.verify(self.bundle)
+                finally:
+                    path.unlink()
+
     def test_missing_static_assets_are_rejected(self):
         (self.bundle / "_internal" / "staticfiles" / "css" / "base.css").unlink()
         with self.assertRaisesRegex(builder.BundleError, "css/base.css"):

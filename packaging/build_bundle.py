@@ -26,6 +26,7 @@ REPORT = DIST / "KronCode-bundle-report.json"
 EXECUTABLE = "KronCode.exe" if os.name == "nt" else "KronCode"
 MAX_COMPRESSED = 180 * 1024 * 1024
 
+CA_BUNDLE = "_internal/certifi/cacert.pem"
 # Nombres que nunca deben entrar al bundle: datos del usuario, secretos y modelos.
 FORBIDDEN_FILES = (
     ".env", ".env.*", "*.sqlite3", "*.sqlite3-*", "*.sqlite3.bak-*", "db.sqlite3*",
@@ -90,6 +91,11 @@ def _matches(name, patterns):
     return any(fnmatch.fnmatchcase(name.lower(), pattern.lower()) for pattern in patterns)
 
 
+def _is_public_ca_bundle(path, relative):
+    """Reconocer los certificados raíz públicos que `httpx` necesita para HTTPS."""
+    return relative.as_posix() == CA_BUNDLE and b"PRIVATE KEY" not in path.read_bytes()
+
+
 def verify(bundle=BUNDLE):
     """Comprobar el contenido y devolver el reporte de tamaño y árbol."""
     if not (bundle / EXECUTABLE).is_file():
@@ -106,7 +112,7 @@ def verify(bundle=BUNDLE):
         elif path.is_dir():
             if path.name.lower() in FORBIDDEN_DIRECTORIES and any(path.iterdir()):
                 problems.append(f"directorio prohibido: {relative.as_posix()}")
-        elif _matches(path.name, FORBIDDEN_FILES):
+        elif _matches(path.name, FORBIDDEN_FILES) and not _is_public_ca_bundle(path, relative):
             problems.append(f"archivo prohibido: {relative.as_posix()}")
         else:
             files.append(path)

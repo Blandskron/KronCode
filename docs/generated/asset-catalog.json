@@ -736,7 +736,7 @@
         "path": "tests/desktop/test_shell_api.py"
       },
       {
-        "effective_test_count": 8,
+        "effective_test_count": 9,
         "path": "tests/packaging/test_bundle.py"
       },
       {
