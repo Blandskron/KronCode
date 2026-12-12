@@ -2,11 +2,13 @@ from typing import Dict, Type
 from .backends.base import InferenceBackend
 from .backends.mock import MockBackend
 from .backends.llamacpp import LlamaCppBackend
+from .backends.llama_server import LlamaServerAdapter
 
 class BackendRegistry:
     _backends: Dict[str, Type[InferenceBackend]] = {
         'mock': MockBackend,
         'llamacpp': LlamaCppBackend,
+        'llama_server': LlamaServerAdapter,
     }
 
     @classmethod

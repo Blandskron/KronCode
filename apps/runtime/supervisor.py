@@ -12,7 +12,7 @@ from apps.core.process_env import clean_subprocess_env
 
 _LOG = logging.getLogger(__name__)
 _TICK = 0.04
-_WORKER_ENV = {"KRONCODE_DATA_DIR", "KRONCODE_TIME_ZONE"}
+_WORKER_ENV = {"KRONCODE_DATA_DIR", "KRONCODE_TIME_ZONE", "LLAMA_API_KEY"}
 
 
 @dataclass(frozen=True)

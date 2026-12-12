@@ -1,7 +1,7 @@
 # Arquitectura actual de KronCode
 
 > **Documento:** Arquitectura operativa de KronCode
-> **Última actualización:** 2026-12-11 (`KC-03-T01`)
+> **Última actualización:** 2026-12-11 (`KC-03-T04`)
 > **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**. El diseño futuro está en la [arquitectura objetivo](target_architecture.md).
 
 ---
@@ -85,7 +85,7 @@ flowchart TD
 | `apps.projects` | `Workspace` | `/projects/`, `<pk>/`, `<pk>/delete/` | Registra carpetas locales, navega árbol de directorios y ejecuta búsqueda lineal en Python. No abre contenido de archivos. |
 | `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por POST. Pide aprobación por paso para editar archivos y ejecutar subprocesos. |
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
-| `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores `LlamaCppBackend` / `MockBackend`, cargados dentro del mismo proceso llamador. `stream_events` (eventos tipados) aún no tiene consumidores: el chat usa `chat_stream`. |
+| `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores: `LlamaCppBackend` / `MockBackend` en el proceso llamador, `LlamaServerAdapter` en un proceso supervisado y los clientes `httpx` de proveedores (`openai_compatible.py`, `anthropic.py`, `gemini.py`). El chat y los agentes sólo usan `LlamaCppBackend` / `MockBackend`. `stream_events` (eventos tipados) aún no tiene consumidores: el chat usa `chat_stream`. |
 | `apps.models_registry` | `LocalModel` | Ninguna | Inactivo; tabla vacía no conectada al motor ni a la UI. |
 | `apps.runtime` | `InferenceJob` | Ninguna | `run_local_web` inicia un worker supervisado que procesa `InferenceJob`. Las vistas de chat y agentes aún ejecutan inferencia por sus propios flujos. |
 | `apps.audit` | `AuditEvent` | `/audit/` | Registra login, logout y ejecuciones de herramientas. La vista paginada muestra eventos propios y permite a superusuarios consultar por usuario. |

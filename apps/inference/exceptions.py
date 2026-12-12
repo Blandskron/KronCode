@@ -34,8 +34,9 @@ class InferenceError(Exception):
     retryable = False
     default_message = "La inferencia falló."
 
-    def __init__(self, message=None, *, retry_after_seconds=None, secrets=()):
+    def __init__(self, message=None, *, status=None, retry_after_seconds=None, secrets=()):
         self.message = sanitize_provider_message(message or self.default_message, secrets)
+        self.status = status
         self.retry_after_seconds = retry_after_seconds
         super().__init__(self.message)
 
@@ -74,6 +75,31 @@ class RateLimitProviderError(InferenceError):
     code = "rate_limit"
     retryable = True
     default_message = "El proveedor limitó las peticiones."
+
+
+class QuotaExceededError(InferenceError):
+    code = "quota_exceeded"
+    default_message = "La cuenta del proveedor no tiene saldo o cuota."
+
+
+class ModelNotFoundError(InferenceError):
+    code = "model_not_found"
+    default_message = "El proveedor no encontró el modelo."
+
+
+class ContentFilteredError(InferenceError):
+    code = "content_filtered"
+    default_message = "El proveedor bloqueó la respuesta con su filtro de contenido."
+
+
+class InvalidToolCallError(InferenceError):
+    code = "invalid_tool_call"
+    default_message = "El modelo pidió una herramienta con un formato no válido."
+
+
+class EndpointNotAllowedError(InferenceError):
+    code = "endpoint_not_allowed"
+    default_message = "KronCode no permite conectar con esa dirección."
 
 
 class ProviderUnreachableError(InferenceError):

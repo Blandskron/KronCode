@@ -79,6 +79,7 @@ class ToolCall(Contract):
     id: str = Field(..., min_length=1)
     name: str = Field(..., pattern=_NAME)
     arguments: Dict[str, Any] = Field(default_factory=dict)
+    signature: Optional[str] = Field(default=None, repr=False, description="Dato opaco que el proveedor exige devolver.")
 
 
 class ResponseSchema(Contract):
@@ -165,7 +166,8 @@ class EmbeddingRequest(Contract):
 
 class GenerationResult(BaseModel):
     text: str = Field(..., description="Texto generado.")
-    finish_reason: Literal['stop', 'length', 'error'] = Field(..., description="Razón por la que se detuvo la generación.")
+    tool_calls: List[ToolCall] = Field(default_factory=list, description="Llamadas a herramientas pedidas.")
+    finish_reason: Literal['stop', 'length', 'tool_calls', 'cancelled', 'error'] = Field(..., description="Razón por la que se detuvo la generación.")
     prompt_tokens: int = Field(default=0, description="Tokens en el prompt.")
     completion_tokens: int = Field(default=0, description="Tokens generados.")
     total_tokens: int = Field(default=0, description="Total de tokens usados.")

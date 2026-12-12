@@ -1,13 +1,18 @@
 from abc import ABC, abstractmethod
 from contextlib import closing
+import json
 import logging
+import math
 from typing import Generator, Iterator, Optional
 from ..cancellation import CancellationToken
+from pydantic import ValidationError
 from ..contracts import (
     ChatRequest, EmbeddingRequest, EmbeddingResult, GenerationRequest, GenerationResult,
-    HealthResult, ModelCapabilities, StreamEnd, StreamError, StreamEvent, TextDelta,
+    HealthResult, ModelCapabilities, ReasoningDelta, StreamEnd, StreamError, StreamEvent, TextDelta, ToolCall,
 )
-from ..exceptions import InferenceCancelledError, InferenceError, ModelNotLoadedError, UnsupportedCapabilityError
+from ..exceptions import (
+    InferenceCancelledError, InferenceError, InvalidToolCallError, ModelNotLoadedError, UnsupportedCapabilityError,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -131,3 +136,140 @@ class InferenceBackend(ABC):
     def count_tokens(self, text: str) -> int:
         """Retorna la cantidad estimada de tokens para un texto dado."""
         pass
+
+
+class EventBackend(InferenceBackend):
+    """Base de los adaptadores que implementan `_events`; el resto se deriva de ahí."""
+
+    is_local = True
+
+    def load(self, model_path: str = '', **kwargs) -> None:
+        pass
+
+    def unload(self) -> None:
+        pass
+
+    def _events(self, request, token):
+        raise NotImplementedError
+
+    def chat(self, request: ChatRequest) -> GenerationResult:
+        return collect(self.stream_events(request))
+
+    def chat_stream(self, request: ChatRequest) -> Generator[str, None, None]:
+        self.check_request(request)
+        with closing(self._events(request, CancellationToken())) as events:
+            for event in events:
+                if isinstance(event, TextDelta):
+                    yield event.delta
+
+    def generate(self, request: GenerationRequest) -> GenerationResult:
+        return self.chat(self._as_chat(request))
+
+    def stream(self, request: GenerationRequest) -> Generator[str, None, None]:
+        return self.chat_stream(self._as_chat(request))
+
+    @staticmethod
+    def _as_chat(request):
+        return ChatRequest(
+            messages=[{'role': 'user', 'content': request.prompt}], max_tokens=request.max_tokens,
+            temperature=request.temperature, stop_sequences=request.stop_sequences,
+        )
+
+    def count_tokens(self, text: str) -> int:
+        return estimate_tokens(text)
+
+
+def estimate_tokens(text):
+    """Estimación prudente sin tokenizador: tiende a contar de más."""
+    return math.ceil(len(text.encode('utf-8', 'replace')) / 3)
+
+
+def collect(events) -> GenerationResult:
+    """Reunir un stream de eventos en un resultado completo."""
+    text, calls, usage, error, reason = [], [], None, None, 'stop'
+    for event in events:
+        if event.type == 'text_delta':
+            text.append(event.delta)
+        elif event.type == 'tool_call':
+            calls.append(event.call)
+        elif event.type == 'usage':
+            usage = event
+        elif event.type == 'error':
+            error = event.message
+        elif event.type == 'end':
+            reason = event.finish_reason
+    prompt, completion = (usage.prompt_tokens, usage.completion_tokens) if usage else (0, 0)
+    return GenerationResult(
+        text=''.join(text), tool_calls=calls, finish_reason=reason, error_message=error,
+        prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion,
+    )
+
+
+def build_tool_call(call_id, name, arguments) -> ToolCall:
+    """Crear una llamada a partir de los argumentos en JSON que envía el modelo."""
+    try:
+        return ToolCall(id=call_id, name=name, arguments=json.loads(arguments) if arguments.strip() else {})
+    except (ValueError, ValidationError):
+        raise InvalidToolCallError() from None
+
+
+class ThinkTagSplitter:
+    """Separar el razonamiento `<think>…</think>` con el que algunos modelos empiezan su texto."""
+
+    _OPEN, _CLOSE = '<think>', '</think>'
+
+    def __init__(self):
+        self._buffer = ''
+        self._state = 'start'
+
+    def feed(self, text):
+        if self._state == 'text':
+            yield TextDelta(delta=text)
+            return
+        self._buffer += text
+        if self._state == 'start':
+            opening = self._buffer.lstrip()
+            if self._OPEN.startswith(opening[:len(self._OPEN)]) and len(opening) < len(self._OPEN):
+                return
+            if not opening.startswith(self._OPEN):
+                yield from self._release(TextDelta)
+                return
+            self._state, self._buffer = 'thinking', opening[len(self._OPEN):]
+        thought, closed, rest = self._buffer.partition(self._CLOSE)
+        if closed:
+            if thought:
+                yield ReasoningDelta(delta=thought)
+            self._buffer = rest.lstrip()
+            yield from self._release(TextDelta)
+            return
+        # Se retiene el final si puede ser el comienzo de la etiqueta de cierre.
+        keep = next((n for n in range(len(self._CLOSE) - 1, 0, -1) if thought.endswith(self._CLOSE[:n])), 0)
+        ready, self._buffer = thought[:len(thought) - keep], thought[len(thought) - keep:]
+        if ready:
+            yield ReasoningDelta(delta=ready)
+
+    def _release(self, kind):
+        self._state, pending, self._buffer = 'text', self._buffer, ''
+        if pending:
+            yield kind(delta=pending)
+
+    def flush(self):
+        yield from self._release(ReasoningDelta if self._state == 'thinking' else TextDelta)
+
+
+def merge_turns(turns, convert, roles):
+    """Unir los turnos seguidos del mismo rol, como exigen Anthropic y Gemini.
+
+    Omite los roles que no estén en `roles` y los turnos sin contenido.
+    """
+    merged = []
+    for turn in turns:
+        parts = convert(turn) if turn.role in roles else []
+        if not parts:
+            continue
+        role = roles[turn.role]
+        if merged and merged[-1][0] == role:
+            merged[-1][1].extend(parts)
+        else:
+            merged.append((role, list(parts)))
+    return merged

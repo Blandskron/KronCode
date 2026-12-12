@@ -1,72 +1,12 @@
 # Etapa 3 — Universal Inference Engine
 
-> **Estado de la Etapa:** `En progreso` (`29 SP` · 5 tareas pendientes · Hito objetivo: `v0.3.0-alpha.2`)
+> **Estado de la Etapa:** `En progreso` (`11 SP` · 2 tareas pendientes · Hito objetivo: `v0.3.0-alpha.2`)
 > **Objetivo de la Etapa:** Evolucionar `apps/inference` hacia una arquitectura universal **BYOM / BYOK / BYOE** completamente desacoplada del proveedor, eliminando la recarga de modelos por request HTTP, incorporando `llama-server` supervisado, adaptadores ligeros `httpx` para servidores locales y remotos, streaming tipado con métricas, tool-calling adaptativo y cancelación real en el servidor.
 
 ---
 
 ## Épica E3.1 — Contratos Universales y Adaptadores Locales / Remotos
 ### Historia Técnica H3.1 — Contratos Tipados, Subproceso GGUF Supervisado y Clientes HTTP Sin Bloat
-
-#### `KC-03-T02` — Implementar `LlamaServerAdapter` supervisado (subproceso GGUF aislado) y refactorizar `LlamaCppPythonAdapter`
-- **Identificador único:** `KC-03-T02`
-- **Título:** Implementar `LlamaServerAdapter` supervisado (subproceso GGUF aislado) y refactorizar `LlamaCppPythonAdapter`
-- **Descripción:** Crear `apps/inference/backends/llama_server.py` que lanza y supervisa el binario local `llama-server` en `127.0.0.1:<free_port>` con API key efímera interna, consumiendo `/v1/chat/completions` (SSE), `/v1/embeddings`, `/tokenize`, `/health` y `/props` mediante `httpx`, con cancelación inmediata al abortar el stream; y refactorizar `apps/inference/backends/llamacpp.py` como singleton persistente con *lock* de concurrencia y *abort callback* para que jamás vuelva a recargar el GGUF desde disco en cada petición HTTP.
-- **Objetivo:** Lograr inferencia GGUF persistente, rápida, cancelable y aislada de crashes C++ (`ADR-0008`).
-- **Justificación técnica:** Hoy `apps/chat/views.py:59-64` recarga el modelo GGUF entero en cada mensaje y un OOM en C++ derriba el servidor Django.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-03-T01`.
-- **Archivos o componentes afectados:** `apps/inference/backends/llama_server.py`, `apps/inference/backends/llamacpp.py`, `apps/inference/tests/test_local_gguf_adapters.py`.
-- **Cambios requeridos:** Gestor de ciclo de vida singleton/worker, cliente `httpx` para `llama-server` con soporte de `json_schema`/gramáticas GBNF, conteo real `/tokenize` y métricas `timings` (`prompt_per_second`, `predicted_per_second`).
-- **Riesgos:** Si el binario `llama-server` aún no ha sido descargado en un entorno dev Python puro, el sistema selecciona limpiamente `LlamaCppPythonAdapter` si `llama_cpp` está instalado o informa en el `Model Manager`.
-- **Consideraciones de seguridad:** `llama-server` se ejecuta con `--host 127.0.0.1 --api-key <random_token>` (`shell=False`), sin acceso desde red local externa y registrado en el `ProcessSupervisor`.
-- **Criterios de aceptación:** El modelo se carga una sola vez y atiende múltiples turnos consecutivos con 0 ms de recarga; abortar con `CancellationToken` detiene la generación inmediatamente; si el proceso `llama-server` muere, Django sigue vivo y reporta `ProviderUnreachableError` recuperable.
-- **Pruebas requeridas:** Tests de contrato con servidor HTTP simulado `respx` para `LlamaServerAdapter` + tests de singleton y abort callback en `LlamaCppPythonAdapter`.
-- **Evidencias esperadas:** Suite de pruebas de adaptadores GGUF locales en verde.
-- **Definition of Done:** Cumple `ADR-0008` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `8` (`XL`)
-- **Skills requeridas:** `LLM Local Specialist`, `AI Engineer`, `Python/Django Engineer`.
-
-#### `KC-03-T03` — Implementar `OpenAICompatibleAdapter` sobre `httpx` (Ollama, LM Studio, OpenAI, Groq, DeepSeek, OpenRouter, Azure, Custom)
-- **Identificador único:** `KC-03-T03`
-- **Título:** Implementar `OpenAICompatibleAdapter` sobre `httpx` (Ollama, LM Studio, OpenAI, Groq, DeepSeek, OpenRouter, Azure, Custom)
-- **Descripción:** Construir `apps/inference/backends/openai_compatible.py` usando `httpx` puro con perfiles preconfigurados y personalizables para: **Ollama** (`127.0.0.1:11434`, enriquecido con `/api/tags` y `/api/show` para detectar contexto/tools reales), **LM Studio** (`127.0.0.1:1234/v1`), **OpenAI**, **Groq**, **DeepSeek** (incluyendo captura de `reasoning_content`), **OpenRouter**, **Azure OpenAI** (`api-version` + header `api-key`) y **Custom Endpoints** (BYOE).
-- **Objetivo:** Cubrir 8+ proveedores locales y remotos con un único adaptador ligero (~0 MB extra sobre `httpx`) y 100 % auditable.
-- **Justificación técnica:** Evita los +200 MB de bloat de `LiteLLM` en PyInstaller (`ADR-0008`).
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-03-T01` (paralelizable con `KC-03-T02` y `KC-03-T04`).
-- **Archivos o componentes afectados:** `apps/inference/backends/openai_compatible.py`, `apps/inference/backends/ollama_discovery.py`, `apps/inference/tests/test_openai_compatible.py`.
-- **Cambios requeridos:** Parser SSE robusto (`data: [DONE]`, chunks fragmentados TCP, ensamblado incremental de `tool_calls` por `index`, captura de `stream_options={"include_usage": True}`), soporte de `/v1/embeddings`, backoff en `429` con `Retry-After` y validación anti-SSRF de URLs personalizadas.
-- **Riesgos:** Variaciones sutiles entre proveedores (ej. servidores locales que no soportan `stream_options` o devuelven `reasoning_content`); manejar degradación limpia si un parámetro opcional es rechazado con `400`.
-- **Consideraciones de seguridad:** Recuperar API keys exclusivamente desde `KeyringVaultService` en el momento de abrir la petición; bloquear IPs link-local de metadatos cloud (`169.254.169.254`).
-- **Criterios de aceptación:** Streaming de texto, razonamiento, tool-calls múltiples, embeddings, manejo de `401`/`429` y cancelación verificados para los perfiles Ollama, LM Studio, OpenAI, DeepSeek, Groq, OpenRouter, Azure y Custom.
-- **Pruebas requeridas:** Suite exhaustiva de contratos con fixtures SSE reales grabados por proveedor.
-- **Evidencias esperadas:** `pytest apps/inference/tests/test_openai_compatible.py` pasando al 100 %.
-- **Definition of Done:** Cumple `ADR-0008` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `AI Engineer`, `Python/Django Engineer`, `Cybersecurity Engineer`.
-
-#### `KC-03-T04` — Implementar `AnthropicMessagesAdapter` y `GeminiAdapter` sobre `httpx` con bóveda `keyring`
-- **Identificador único:** `KC-03-T04`
-- **Título:** Implementar `AnthropicMessagesAdapter` y `GeminiAdapter` sobre `httpx` con bóveda `keyring`
-- **Descripción:** Implementar `apps/inference/backends/anthropic.py` (protocolo `/v1/messages`, separación de `system`, eventos SSE `content_block_delta` para `text_delta`, `thinking_delta` y `input_json_delta` de `tool_use`, conteo de tokens y cabeceras de caché) y `apps/inference/backends/gemini.py` (API Google Gemini `streamGenerateContent` / `embedContent` / descubrimiento de límites reales en `/v1beta/models`), junto con `apps/accounts/vault.py` (`KeyringVaultService`) para almacenar, rotar, probar y eliminar API keys de todos los proveedores remotos sin tocar SQLite en texto plano.
-- **Objetivo:** Completar la compatibilidad nativa con los principales modelos de frontera bajo principio BYOK seguro.
-- **Justificación técnica:** Anthropic y Gemini poseen capacidades nativas avanzadas (bloques de pensamiento, caché de contexto, conteo exacto de tokens) que se aprovechan mejor con adaptadores REST directos sobre `httpx` sin arrastrar SDKs pesados (`grpcio`/`protobuf`).
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-03-T01` (paralelizable con `KC-03-T02` y `KC-03-T03`).
-- **Archivos o componentes afectados:** `apps/accounts/vault.py`, `apps/inference/backends/anthropic.py`, `apps/inference/backends/gemini.py`, `apps/inference/tests/test_anthropic_gemini.py`.
-- **Cambios requeridos:** Traducción bidireccional entre `ChatTurn`/`ToolDefinition`/`ToolResult` de KronCode y los esquemas nativos de Anthropic y Gemini; servicio `KeyringVaultService`.
-- **Riesgos:** En Gemini la API key no debe viajar en query string si puede registrarse en logs de error HTTP; usar cabecera `x-goog-api-key` siempre.
-- **Consideraciones de seguridad:** `SEC-SEC-01`: Usar cabecera `x-goog-api-key` y `x-api-key`, jamás loguear headers y almacenar secretos solo en `keyring`.
-- **Criterios de aceptación:** Ambos adaptadores superan la misma suite de contratos (`StreamEvent`, `ToolCallEvent`, `UsageMetrics`, `401`/`429`, cancelación) que `OpenAICompatibleAdapter`.
-- **Pruebas requeridas:** Pruebas de contrato con streams SSE simulados de Anthropic y Gemini + tests unitarios de `KeyringVaultService`.
-- **Evidencias esperadas:** Suite `test_anthropic_gemini.py` en verde.
-- **Definition of Done:** Cumple `ADR-0008`, `SEC-SEC-01` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P1`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `AI Engineer`, `Cybersecurity Engineer`.
 
 ---
 

@@ -448,6 +448,10 @@
         "path": "apps/agents/orchestrator.py"
       },
       {
+        "id": "AnthropicMessagesAdapter",
+        "path": "apps/inference/backends/anthropic.py"
+      },
+      {
         "id": "BackendRegistry",
         "path": "apps/inference/registry.py"
       },
@@ -484,6 +488,10 @@
         "path": "desktop/server.py"
       },
       {
+        "id": "GeminiAdapter",
+        "path": "apps/inference/backends/gemini.py"
+      },
+      {
         "id": "GeometryTracker",
         "path": "desktop/shell.py"
       },
@@ -500,8 +508,16 @@
         "path": "apps/runtime/win32_job.py"
       },
       {
+        "id": "KeyringVaultService",
+        "path": "apps/accounts/vault.py"
+      },
+      {
         "id": "LlamaCppBackend",
         "path": "apps/inference/backends/llamacpp.py"
+      },
+      {
+        "id": "LlamaServerAdapter",
+        "path": "apps/inference/backends/llama_server.py"
       },
       {
         "id": "LocalPaths",
@@ -510,6 +526,10 @@
       {
         "id": "MockBackend",
         "path": "apps/inference/backends/mock.py"
+      },
+      {
+        "id": "OpenAICompatibleAdapter",
+        "path": "apps/inference/backends/openai_compatible.py"
       },
       {
         "id": "ProcessSupervisor",
@@ -647,8 +667,20 @@
         "path": "apps/core/tests.py"
       },
       {
+        "effective_test_count": 13,
+        "path": "apps/inference/tests/test_anthropic_gemini.py"
+      },
+      {
         "effective_test_count": 20,
         "path": "apps/inference/tests/test_contracts.py"
+      },
+      {
+        "effective_test_count": 7,
+        "path": "apps/inference/tests/test_local_gguf_adapters.py"
+      },
+      {
+        "effective_test_count": 16,
+        "path": "apps/inference/tests/test_openai_compatible.py"
       },
       {
         "effective_test_count": 8,
@@ -771,7 +803,7 @@
   },
   "current_phase": "Etapa 3 — Universal Inference Engine (En progreso)",
   "last_updated": "2026-12-11",
-  "next_executable_task": "KC-03-T02",
+  "next_executable_task": "KC-03-T05",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"
