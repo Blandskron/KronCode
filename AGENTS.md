@@ -20,6 +20,7 @@ El proyecto es un **Monolito Modular Django**. El código de dominio reside en `
 - `apps/models_registry`: `ProviderConfig` y `ModelRoleAssignment` (modelo por tarea) y `LocalModel` (aún sin conectar; evoluciona en Etapa 4 al `KronCode Model Manager` y `Provider Registry`).
 - `apps/runtime`: `ProcessSupervisor`, worker local supervisado y cola `InferenceJob`. Los adaptadores de inferencia persistente, terminal y descargas se incorporarán en tareas posteriores.
 - `desktop/` y `kroncode_app.py`: launcher, servidor Uvicorn embebido, ventana `pywebview` y pantalla de recuperación. `packaging/` contiene el bundle `PyInstaller`.
+- `static/kds/`, `static/css/` y `templates/components/`: Kron Design System, identidad de KronCode y componentes de plantilla ([`docs/design-system/DESIGN_SYSTEM.md`](docs/design-system/DESIGN_SYSTEM.md)).
 - `apps/audit`: Censura de secretos (`redact_secrets`) y eventos de auditoría (`AuditEvent`, evoluciona al `Audit Engine & Privacy Inspector`).
 - *(Planificada Etapa 9)* `apps/skills_mcp`: Gestión jerárquica de `AGENTS.md`/`SKILL.md` y cliente/servidor **MCP**.
 
@@ -28,7 +29,8 @@ El proyecto es un **Monolito Modular Django**. El código de dominio reside en `
 2. **Dependencias y Monolito:** NO instales dependencias externas sin documentar y aprobar un ADR en `docs/decisions/`. NO introduzcas microservicios, Docker ni Redis obligatorios; respeta `ADR-0001` y `ADR-0007`.
 3. **No Hallucinations & Honestidad:** Antes de asumir cómo funciona un módulo, verifica el código y [`docs/architecture/current_architecture.md`](docs/architecture/current_architecture.md) y [`docs/architecture/target_architecture.md`](docs/architecture/target_architecture.md). Nunca declares implementada una funcionalidad que solo está planificada.
 4. **Seguridad Estricta (`ADR-0006`, `ADR-0010`):** Prohibido usar `subprocess` con `shell=True`, prohibido inyectar HTML sin `DOMPurify`, obligatorio validar rutas con resolución canónica anti-symlinks y nunca almacenar API keys en texto plano fuera de `keyring`.
-5. **Verificabilidad y Flujo BLANDSKRON:** Usa el flujo **`Por hacer → En progreso → Presentar → Terminado`**. Ninguna tarea pasa a `Terminado` sin pruebas automatizadas pasando (`docs/quality/quality_gates.md`) y evidencias reproducibles.
+5. **Interfaz con Kron Design System (`ADR-0012`):** Toda intervención visual (`templates/`, `static/`, `desktop/recovery.py`, textos visibles) DEBE leer antes las skills de la sección 5, usar tokens `--kron-*` y componentes existentes, y pasar `kds.py check`. Prohibido añadir colores sueltos, degradados, estilos en línea, recursos externos o presentar como disponible una función planificada.
+6. **Verificabilidad y Flujo BLANDSKRON:** Usa el flujo **`Por hacer → En progreso → Presentar → Terminado`**. Ninguna tarea pasa a `Terminado` sin pruebas automatizadas pasando (`docs/quality/quality_gates.md`) y evidencias reproducibles.
 
 ## 4. Flujo para Ejecutar Tareas del Roadmap
 1. Consulta [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md) y [`docs/roadmap/backlog.md`](docs/roadmap/backlog.md) para ubicar la siguiente tarea desbloqueada y lee sus 18 atributos en `docs/roadmap/phases/phase_XX_*.md`.
@@ -41,9 +43,20 @@ El proyecto es un **Monolito Modular Django**. El código de dominio reside en `
 ## 5. Skills del Agente
 Tus habilidades específicas para este proyecto están documentadas en `.agents/skills/`. Léelas siempre antes de intervenir sobre su dominio.
 
+| Skill | Cuándo es obligatoria |
+|---|---|
+| [`kron-design-system`](.agents/skills/kron-design-system/SKILL.md) | Siempre que cambie algo visible: CSS, plantillas, iconos o pantallas de escritorio |
+| [`django-frontend`](.agents/skills/django-frontend/SKILL.md) | Al modificar `templates/`, `static/js/` o formularios |
+| [`kron-branding`](.agents/skills/kron-branding/SKILL.md) | Al tocar logo, acento, `brand.css` o textos visibles |
+| [`ui-ux-pro-max`](.agents/skills/ui-ux-pro-max/SKILL.md) | Al diseñar o revisar un flujo, formulario, diálogo, navegación o gráfico |
+| [`analyze-project`](.agents/skills/analyze-project/SKILL.md) | Al analizar un repositorio nuevo |
+
+Si se contradicen, prevalece `kron-design-system`, después `kron-branding` y por último `ui-ux-pro-max`.
+
 ## 6. Definition of Done
 Toda tarea se considera terminada únicamente cuando cumple los 10 puntos de [`docs/quality/acceptance_criteria.md`](docs/quality/acceptance_criteria.md):
 - Código implementado sin secretos hardcodeados, sin `shell=True` y 100 % capaz de operar offline en su flujo local.
 - Pruebas automatizadas nuevas y existentes ejecutadas y aprobadas sin regresiones.
+- Si hay cambios visibles: `kds.py check` sin problemas y `tests/smoke/ui_quality.py` sin fallos en ambos temas.
 - Documentación Markdown, estado en `backlog.md` y `docs/generated/asset-catalog.json` sincronizados.
 - Cambios atómicos, fácilmente reversibles y comprensibles para un desarrollador humano.

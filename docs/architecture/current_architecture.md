@@ -8,7 +8,7 @@
 
 ## 1. Vista General del Estado Real
 
-El sistema usa **Django 5.2 LTS**, Uvicorn en loopback y SQLite en el directorio de datos del usuario que resuelve `platformdirs`. `KRONCODE_DATA_DIR` permite elegir otra ubicación. La interfaz usa tokens CSS propios (`static/css/base.css`) y temas claro, oscuro y del sistema. Sus secciones son **Panel** (`/accounts/profile/`), **Conversaciones** (`/chat/`), **Workspaces** (`/projects/`), **Agente de código** (`/agents/`) y **Auditoría** (`/audit/`).
+El sistema usa **Django 5.2 LTS**, Uvicorn en loopback y SQLite en el directorio de datos del usuario que resuelve `platformdirs`. `KRONCODE_DATA_DIR` permite elegir otra ubicación. La interfaz usa el [Kron Design System](../design-system/DESIGN_SYSTEM.md) (`static/kds/`), la identidad de `static/css/brand.css` y temas claro, oscuro y del sistema. Sus secciones son **Panel** (`/accounts/profile/`), **Conversaciones** (`/chat/`), **Workspaces** (`/projects/`), **Agente de código** (`/agents/`) y **Auditoría** (`/audit/`).
 
 Las pantallas de aplicación, autenticación y error comparten el isotipo, el favicon y el manifiesto locales. La página 500 se renderiza sin contexto de petición y toma el tema del navegador. En las vistas con sesión, el tema de la cuenta prevalece sobre `kroncode.theme`. El navegador conserva la lectura de `blandskron.theme` y `blandskron.sidebar` como respaldo.
 
@@ -140,4 +140,4 @@ El punto de entrada ASGI valida host, puerto y origen antes de servir archivos e
 1. **Monolito Django limpio y bien particionado por dominios** (`ADR-0001`), fácil de razonar y sin sobreingeniería de microservicios.
 2. **Contratos conversacionales tipados en Pydantic v2** (`ChatTurn`, `ChatRequest`, `GenerationResult`, `HealthResult` en `apps/inference/contracts.py`) y corrección probada de plantillas de chat GGUF (Sprint 14.0).
 3. **Registro declarativo de herramientas con esquemas JSON automáticos** (`apps/tools/registry.py`).
-4. **Sistema de diseño visual BLANDSKRON** (`static/css/base.css`, `code-theme.css`, `theme.js`, `app.js`, `_icons.html`): accesible, rápido, sin frameworks pesados y con soporte impecable de temas claro/oscuro/sistema.
+4. **Kron Design System** (`static/kds/`, `brand.css`, `code-theme.css`, `theme.js`, `app.js`, `templates/components/`): accesible, rápido, sin frameworks pesados y con soporte impecable de temas claro/oscuro/sistema.

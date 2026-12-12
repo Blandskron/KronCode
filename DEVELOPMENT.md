@@ -62,6 +62,8 @@ python tests/smoke/local_asgi.py
 
 La prueba de arranque usa una base temporal, un backend simulado y un puerto local efímero. Con Node y Chrome instalados, puedes incluir las comprobaciones de interfaz con `python tests/smoke/local_asgi.py --chrome "<ruta de Chrome>"`.
 
+Para revisar la interfaz, usa `tests/smoke/ui_quality.py` como indica [Quality Gates](docs/quality/quality_gates.md#7-interfaz-y-kron-design-system). Con `DJANGO_DEBUG=True`, `/api/core/design-system/` muestra el catálogo de componentes.
+
 ## Preparación de escritorio
 
 Ejecuta `python -m desktop` para preparar y migrar una instalación Desktop. El comando termina tras preparar la base de datos. Devuelve código 2 si otro launcher ya tiene el bloqueo. Para abrir la aplicación web local durante el desarrollo, ejecuta `start.ps1` o `start.sh`.

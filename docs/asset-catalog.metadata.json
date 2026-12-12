@@ -42,7 +42,9 @@
     }
   },
   "branding": {
+    "design_system": "static/kds/index.css",
     "kroncode_icon": "static/img/kroncode-icon.svg",
+    "product_identity": "static/css/brand.css",
     "web_manifest": "static/manifest.webmanifest"
   },
   "documents": {
@@ -53,6 +55,13 @@
     "docs/architecture/desktop_architecture.md": "arch_desktop",
     "docs/architecture/inference_architecture.md": "arch_inference",
     "docs/architecture/target_architecture.md": "arch_target",
+    "docs/design-system/ATOMIC_DESIGN.md": "design_atomic",
+    "docs/design-system/BRANDING_GUIDELINES.md": "design_branding",
+    "docs/design-system/COMPONENT_CATALOG.md": "design_components",
+    "docs/design-system/DESIGN_SYSTEM.md": "design_system",
+    "docs/design-system/DESIGN_TOKENS.md": "design_tokens",
+    "docs/design-system/FRONTEND_AUDIT_ROADMAP.md": "design_audit",
+    "docs/design-system/UX_UI_GUIDELINES.md": "design_ux",
     "docs/distribution/compatibility_matrix.md": "compatibility_matrix",
     "docs/distribution/packaging_strategy.md": "packaging_strategy",
     "docs/index.md": "docs_index",
@@ -79,7 +88,7 @@
     "docs/security/security_requirements.md": "sec_requirements",
     "docs/security/threat_model.md": "sec_threat_model"
   },
-  "last_updated": "2026-12-11",
+  "last_updated": "2026-12-12",
   "project": "KronCode (evolving from Blandskron AI)",
   "services": {
     "AgentOrchestrator": "apps/agents/orchestrator.py",
@@ -97,8 +106,8 @@
     "GeometryTracker": "desktop/shell.py",
     "GroupProcess": "apps/runtime/posix_group.py",
     "InferenceError": "apps/inference/exceptions.py",
-    "JobProcess": "apps/runtime/win32_job.py",
     "InferenceGateway": "apps/inference/gateway.py",
+    "JobProcess": "apps/runtime/win32_job.py",
     "KeyringVaultService": "apps/accounts/vault.py",
     "LlamaCppBackend": "apps/inference/backends/llamacpp.py",
     "LlamaServerAdapter": "apps/inference/backends/llama_server.py",
@@ -129,6 +138,7 @@
   "standalone_tests": {
     "tests/browser/chat-rendering.mjs": 2,
     "tests/browser/local-security.mjs": 1,
+    "tests/browser/ui-quality.mjs": 11,
     "tests/smoke/desktop_window.py": 2,
     "tests/smoke/local_asgi.py": 1
   },

@@ -8,7 +8,7 @@
 
 ## 1. Arquitectura Frontend del IDE (Django Templates + JS Modular Offline)
 
-KronCode evoluciona el shell actual (`templates/base/base.html` y `static/css/base.css`) hacia una superficie de trabajo completa sin introducir React/Electron ni requerir Node.js en la máquina del usuario:
+KronCode evoluciona el shell actual (`templates/base/base.html` y `static/kds/`) hacia una superficie de trabajo completa sin introducir React/Electron ni requerir Node.js en la máquina del usuario:
 
 ```mermaid
 flowchart TD
@@ -34,7 +34,7 @@ flowchart TD
 
 | Funcionalidad del IDE | Estrategia | Biblioteca / Tecnología | Justificación Técnica |
 |---|---|---|---|
-| **Sistema de temas, tokens, diálogos, toasts e iconos** | **Reutilizar 100 % (`KEEP`)** | `static/css/base.css`, `theme.js`, `app.js`, `_icons.html` | Ya implementado en Ciclo 12 con accesibilidad, cero parpadeo y coherencia visual BLANDSKRON. |
+| **Sistema de temas, tokens, diálogos, toasts e iconos** | **Reutilizar 100 % (`KEEP`)** | `static/kds/`, `brand.css`, `theme.js`, `app.js` y el sprite de Lucide | Kron Design System (ADR-0012). Los patrones para estos paneles están en `static/kds/patterns/workbench.css`. |
 | **Editor de código, multipestaña, búsqueda local y Diffs** | **Biblioteca vendorizada offline** | **Monaco Editor** (`static/vendor/monaco/`) | Provee resaltado para >70 lenguajes, Diff Editor profesional, cursores múltiples, plegado, autocompletado base y decoración de diagnósticos sin reinventar un editor. |
 | **Terminal interactiva** | **Biblioteca vendorizada + Backend propio** | **xterm.js** + WebSocket ASGI + `pywinpty` (Windows) / `ptyprocess` (POSIX) | Soporte completo de secuencias ANSI, TUI, colores 24-bit, redimensionamiento (`fit` addon) y shells reales del SO. |
 | **Explorador de archivos, layout redimensionable, paleta de comandos (`Ctrl+P` / `Ctrl+Shift+P`) y paneles Git/Agentes/Modelos** | **Implementación propia ligera** | Django Templates + Módulos ES6 vanilla (`static/js/ide/*.js`) | Cero peso de frameworks virtuales; renderizado parcial HTML/JSON rápido, accesible por teclado (`role="tree"`, `role="tablist"`) e integrado con los tokens CSS existentes. |

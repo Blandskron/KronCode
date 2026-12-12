@@ -121,7 +121,7 @@
 - **Justificación técnica:** Conecta toda la potencia de las Etapas 3 y 4 con el usuario final sin requerir editar archivos `.env` ni usar la terminal.
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-04-T05`, `KC-03-T05`.
-- **Archivos o componentes afectados:** `apps/models_registry/views.py`, `apps/models_registry/urls.py`, `config/urls.py`, `templates/models_registry/*.html`, `static/js/ide/model-manager.js`, `static/css/base.css` (componentes específicos si se requieren), `apps/models_registry/tests/test_views.py`.
+- **Archivos o componentes afectados:** `apps/models_registry/views.py`, `apps/models_registry/urls.py`, `config/urls.py`, `templates/models_registry/*.html`, `static/js/ide/model-manager.js`, `static/kds/` (componentes específicos si se requieren), `apps/models_registry/tests/test_views.py`.
 - **Cambios requeridos:** Rutas y vistas autenticadas, stream SSE de progreso de descargas, formularios accesibles con diálogos nativos `<dialog>` y enmascaramiento total de API keys (nunca devolver la clave guardada en el HTML).
 - **Riesgos:** En modo completamente offline, la pestaña Hugging Face debe detectar limpiamente la falta de red y mostrar un estado vacío amigable invitando a usar *"Importar archivo o carpeta GGUF local"* sin errores JS ni bloqueos.
 - **Consideraciones de seguridad:** Las API keys enviadas por POST viajan solo a `127.0.0.1` con CSRF y nunca se re-renderizan en el DOM (solo estado *"Configurada en Keyring · `sk-...xxxx`"* y botón *"Eliminar clave"*).
