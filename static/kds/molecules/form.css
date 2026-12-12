@@ -1,0 +1,95 @@
+/* Moléculas: campo con etiqueta, ayuda y error; buscador; selector segmentado. */
+label { font-size: var(--kron-font-size-13); font-weight: var(--kron-font-weight-medium); }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field + .field { margin-top: var(--kron-space-4); }
+
+.field__hint {
+  color: var(--kron-text-tertiary);
+  font-size: var(--kron-font-size-12);
+}
+
+.field__hint ul { padding-left: var(--kron-space-4); }
+
+/* El error lleva icono además de color. */
+.field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--kron-danger);
+  font-size: var(--kron-font-size-12);
+}
+
+.field__error .icon { margin-top: 2px; }
+.field__picker { display: flex; gap: var(--kron-space-2); }
+.field__picker > input { flex: 1; min-width: 0; }
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-2);
+  margin-top: var(--kron-space-5);
+}
+
+/* Filtros en una fila que se parte cuando no hay ancho. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--kron-space-3);
+}
+
+.toolbar > .field { flex: 1 1 160px; max-width: 280px; margin-top: 0; }
+.toolbar > .field--wide { max-width: none; }
+
+.search { position: relative; }
+
+.search > .icon {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  color: var(--kron-text-tertiary);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.search > input[type="search"] { padding-left: var(--kron-space-8); }
+.search--limit { flex: 1 1 240px; max-width: 360px; }
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--kron-border);
+  border-radius: var(--kron-radius-8);
+  background: var(--kron-bg-muted);
+}
+
+.segmented button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  border-radius: var(--kron-radius-6);
+  color: var(--kron-text-secondary);
+}
+
+.segmented button:hover { color: var(--kron-text); }
+
+.segmented button[aria-pressed="true"] {
+  background: var(--kron-surface-raised);
+  color: var(--kron-text);
+  box-shadow: 0 0 0 1px var(--kron-border-strong);
+}
+
+[data-theme="dark"] .segmented button[aria-pressed="true"] { background: var(--kron-bg-emphasis); }
+
+@media (pointer: coarse) {
+  .segmented button { width: 44px; height: 36px; }
+}

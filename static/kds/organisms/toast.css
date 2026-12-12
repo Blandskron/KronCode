@@ -1,0 +1,44 @@
+/* Organismo: avisos efímeros. Los errores permanecen hasta que se cierran. */
+.toasts {
+  position: fixed;
+  z-index: var(--kron-z-toast);
+  top: calc(var(--kron-topbar-height) + var(--kron-space-3));
+  right: var(--kron-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--kron-space-2);
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  --_tone: var(--kron-info);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kron-space-3);
+  padding: 10px 10px 10px var(--kron-space-4);
+  border: 1px solid var(--kron-border);
+  border-left: 3px solid var(--_tone);
+  border-radius: var(--kron-radius-8);
+  background: var(--kron-surface-raised);
+  box-shadow: var(--kron-shadow-floating);
+  font-size: var(--kron-font-size-13);
+  pointer-events: auto;
+  animation: kron-toast-in var(--kron-duration-200) var(--kron-ease-out);
+}
+
+.toast > .icon { margin-top: 6px; color: var(--_tone); }
+.toast__text { flex: 1; min-width: 0; padding: var(--kron-space-1) 0; overflow-wrap: anywhere; }
+.toast--success { --_tone: var(--kron-success); }
+.toast--warning { --_tone: var(--kron-warning); }
+.toast--error { --_tone: var(--kron-danger); }
+.toast.is-leaving { opacity: 0; transition: opacity var(--kron-duration-200); }
+
+@keyframes kron-toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+
+@media (forced-colors: active) {
+  .btn, .badge, .panel, .callout, .toast, dialog, .segmented { border: 1px solid CanvasText; }
+  .nav-item[aria-current="page"] { outline: 1px solid Highlight; }
+}

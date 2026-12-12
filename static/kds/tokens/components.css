@@ -1,0 +1,120 @@
+/*
+ * Kron Design System — Nivel 3: tokens de componente.
+ * Un componente lee sus propios `--kron-<componente>-*`, que apuntan a los
+ * semánticos. Se declaran también en [data-theme] para que un contenedor con
+ * otro tema los vuelva a resolver.
+ */
+:root,
+.dark,
+[data-theme] {
+  /* Botón */
+  --kron-button-radius: var(--kron-radius-8);
+  --kron-button-primary-bg: var(--kron-action);
+  --kron-button-primary-bg-hover: var(--kron-action-hover);
+  --kron-button-primary-fg: var(--kron-on-action);
+  --kron-button-secondary-bg: var(--kron-surface);
+  --kron-button-secondary-bg-hover: var(--kron-hover);
+  --kron-button-secondary-fg: var(--kron-text);
+  --kron-button-secondary-border: var(--kron-border-strong);
+  --kron-button-ghost-fg: var(--kron-text-secondary);
+  --kron-button-danger-fg: var(--kron-danger);
+  --kron-button-disabled-bg: var(--kron-bg-muted);
+  --kron-button-disabled-fg: var(--kron-text-disabled);
+
+  /* Campo */
+  --kron-input-radius: var(--kron-radius-8);
+  --kron-input-bg: var(--kron-surface);
+  --kron-input-fg: var(--kron-text);
+  --kron-input-border: var(--kron-border-input);
+  --kron-input-border-hover: var(--kron-text-secondary);
+  --kron-input-border-focus: var(--kron-focus-ring);
+  --kron-input-placeholder: var(--kron-text-tertiary);
+  --kron-input-invalid: var(--kron-danger);
+
+  /* Panel */
+  --kron-card-bg: var(--kron-surface);
+  --kron-card-border: var(--kron-border);
+  --kron-card-radius: var(--kron-radius-12);
+
+  /* Etiqueta */
+  --kron-badge-radius: var(--kron-radius-6);
+  --kron-badge-neutral-bg: var(--kron-bg-muted);
+  --kron-badge-neutral-fg: var(--kron-text-secondary);
+
+  /* Navegación */
+  --kron-nav-item-radius: var(--kron-radius-6);
+  --kron-nav-item-fg: var(--kron-text-secondary);
+  --kron-nav-item-fg-active: var(--kron-text);
+  --kron-nav-item-bg-hover: var(--kron-hover);
+  --kron-nav-item-bg-active: var(--kron-selected);
+  --kron-nav-indicator: var(--kron-accent-solid);
+  --kron-sidebar-bg: var(--kron-bg-subtle);
+
+  /* Tabla y listas */
+  --kron-table-header-bg: var(--kron-bg-subtle);
+  --kron-table-row-hover: var(--kron-hover);
+
+  /* Código y diferencias */
+  --kron-code-bg: var(--kron-bg-subtle);
+  --kron-code-header-bg: var(--kron-bg-muted);
+  --kron-diff-add-fg: var(--kron-success);
+  --kron-diff-add-bg: var(--kron-success-subtle);
+  --kron-diff-remove-fg: var(--kron-danger);
+  --kron-diff-remove-bg: var(--kron-danger-subtle);
+  --kron-diff-hunk-fg: var(--kron-info);
+  --kron-diff-hunk-bg: var(--kron-info-subtle);
+}
+
+/* Medidas: no dependen del tema. La densidad cómoda es la de KronFlow. */
+:root,
+[data-density="comfortable"] {
+  --kron-button-height-sm: 32px;
+  --kron-button-height-md: 36px;
+  --kron-button-height-lg: 44px;
+  --kron-input-height: 40px;
+  --kron-badge-height: 22px;
+  --kron-nav-item-height: 36px;
+  --kron-row-padding: var(--kron-space-3);
+  --kron-card-padding: var(--kron-space-5);
+  --kron-page-padding: var(--kron-space-8);
+  --kron-topbar-height: 56px;
+  --kron-sidebar-width: 248px;
+  --kron-page-width: 1440px;
+  --kron-measure: 736px;
+  --kron-icon-size-sm: 14px;
+  --kron-icon-size: 16px;
+  --kron-icon-size-lg: 20px;
+  --kron-icon-stroke: 1.75;
+  --kron-focus-width: 2px;
+  --kron-focus-offset: 2px;
+}
+
+/* Densidad compacta: herramientas de trabajo continuo, como un IDE. */
+[data-density="compact"] {
+  --kron-button-height-sm: 28px;
+  --kron-button-height-md: 32px;
+  --kron-button-height-lg: 40px;
+  --kron-input-height: 36px;
+  --kron-badge-height: 20px;
+  --kron-nav-item-height: 32px;
+  --kron-row-padding: 10px;
+  --kron-card-padding: var(--kron-space-4);
+  --kron-page-padding: var(--kron-space-6);
+  --kron-topbar-height: 48px;
+}
+
+/* Con puntero táctil los objetivos crecen en cualquier densidad. */
+@media (pointer: coarse) {
+  :root,
+  [data-density] {
+    --kron-button-height-sm: 36px;
+    --kron-button-height-md: 44px;
+    --kron-button-height-lg: 48px;
+    --kron-input-height: 44px;
+    --kron-nav-item-height: 44px;
+  }
+}
+
+:root {
+  --kron-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}

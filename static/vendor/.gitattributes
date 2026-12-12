@@ -1,3 +1,5 @@
 # Keep upstream bytes stable so the manifest hashes also match on Windows.
 *.js -text
 LICENSE* -text
+*.svg -text
+*.woff2 binary

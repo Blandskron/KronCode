@@ -1,0 +1,42 @@
+/* Moléculas: bloque de código, salida de herramienta y diferencias. */
+.code-block {
+  overflow: hidden;
+  border: 1px solid var(--kron-border);
+  border-radius: var(--kron-radius-8);
+  background: var(--kron-code-bg);
+}
+
+.code-block__head {
+  display: flex;
+  align-items: center;
+  gap: var(--kron-space-2);
+  min-height: 32px;
+  padding: 0 var(--kron-space-1) 0 var(--kron-space-3);
+  border-bottom: 1px solid var(--kron-border);
+  background: var(--kron-code-header-bg);
+  color: var(--kron-text-secondary);
+  font-family: var(--kron-font-mono);
+  font-size: var(--kron-font-size-12);
+}
+
+.code-block__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-block__note { flex: none; margin-left: auto; padding-right: var(--kron-space-2); }
+.code-block__head-actions { display: flex; margin-left: auto; }
+
+.code-block pre {
+  margin: 0;
+  padding: var(--kron-space-3);
+  overflow: auto;
+  font-size: var(--kron-font-size-13);
+  line-height: var(--kron-line-height-relaxed);
+  tab-size: 4;
+}
+
+.code-block pre:focus-visible { outline-offset: -2px; }
+.code-block pre.output { max-height: 320px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.code-block pre.diff { overflow-wrap: normal; white-space: pre; }
+.diff__add, .diff__del, .diff__hunk, .diff__meta, .diff__ctx { display: block; width: max-content; min-width: 100%; }
+.diff__add { background: var(--kron-diff-add-bg); color: var(--kron-diff-add-fg); }
+.diff__del { background: var(--kron-diff-remove-bg); color: var(--kron-diff-remove-fg); }
+.diff__hunk { background: var(--kron-diff-hunk-bg); color: var(--kron-diff-hunk-fg); }
+.diff__meta { color: var(--kron-text-secondary); font-weight: var(--kron-font-weight-semibold); }

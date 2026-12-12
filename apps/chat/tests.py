@@ -37,10 +37,12 @@ class VendorIntegrityTests(SimpleTestCase):
     def test_local_vendor_assets_match_manifest(self):
         manifest = Path(finders.find('vendor/manifest.json'))
         vendors = json.loads(manifest.read_text(encoding='utf-8'))['libraries']
-        self.assertEqual({entry['name'] for entry in vendors}, {'DOMPurify', 'marked', 'highlight.js'})
+        self.assertEqual({entry['name'] for entry in vendors}, {
+            'DOMPurify', 'marked', 'highlight.js', 'Inter', 'JetBrains Mono', 'Lucide',
+        })
         for entry in vendors:
             files = entry['files']
-            self.assertEqual(len(files), 2)
+            self.assertGreaterEqual(len(files), 2)
             self.assertTrue(any(path.endswith('/LICENSE') for path in files))
             for name, checksum in files.items():
                 with self.subTest(name=name):

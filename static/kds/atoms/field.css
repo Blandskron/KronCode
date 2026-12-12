@@ -1,0 +1,70 @@
+/* Átomos: controles de formulario nativos. No necesitan clase. */
+input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"]),
+select,
+textarea {
+  width: 100%;
+  min-height: var(--kron-input-height);
+  padding: 6px var(--kron-space-3);
+  border: 1px solid var(--kron-input-border);
+  border-radius: var(--kron-input-radius);
+  background-color: var(--kron-input-bg);
+  color: var(--kron-input-fg);
+  font-size: var(--kron-font-size-14);
+  line-height: var(--kron-line-height-normal);
+  transition: border-color var(--kron-duration-150) var(--kron-ease-out);
+}
+
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+/* El chevrón es un trazo neutro que supera 3:1 en ambos temas. */
+select {
+  appearance: none;
+  padding-right: var(--kron-space-8);
+  background-image: var(--kron-select-chevron);
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  text-overflow: ellipsis;
+}
+
+select option {
+  background: var(--kron-surface-raised);
+  color: var(--kron-text);
+}
+
+::placeholder {
+  color: var(--kron-input-placeholder);
+  opacity: 1;
+}
+
+input:hover,
+select:hover,
+textarea:hover { border-color: var(--kron-input-border-hover); }
+
+/* :focus y no :focus-visible: al recorrer las partes de un campo de fecha el foco queda dentro de él. */
+input:not([type="checkbox"], [type="radio"]):is(:focus, :focus-within),
+select:focus,
+textarea:focus {
+  border-color: var(--kron-input-border-focus);
+  outline: 1px solid var(--kron-input-border-focus);
+  outline-offset: 0;
+}
+
+[aria-invalid="true"] { border-color: var(--kron-input-invalid); }
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background-color: var(--kron-bg-muted);
+  color: var(--kron-text-disabled);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--kron-action);
+}

@@ -32,6 +32,42 @@
         "highlightjs/highlight.min.js": "8ab71eb09c51f501e5e25157d9cff100e46cc29bcbfc744d0b746d451fca7f53",
         "highlightjs/LICENSE": "6c081431591d9df696c82dc598fe1423765b8a299b200ed00b281afd0f64c490"
       }
+    },
+    {
+      "name": "Inter",
+      "package": "@fontsource-variable/inter",
+      "version": "5.3.2",
+      "license": "OFL-1.1",
+      "archive_integrity": "sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==",
+      "files": {
+        "inter/inter-latin-ext-wght-normal.woff2": "8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110",
+        "inter/inter-latin-wght-italic.woff2": "94073473b0d3759d87f0e7553950f69e296c6def2164c83967e3bce5ea404ade",
+        "inter/inter-latin-wght-normal.woff2": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90",
+        "inter/LICENSE": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345"
+      }
+    },
+    {
+      "name": "JetBrains Mono",
+      "package": "@fontsource-variable/jetbrains-mono",
+      "version": "5.3.1",
+      "license": "OFL-1.1",
+      "archive_integrity": "sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==",
+      "files": {
+        "jetbrains-mono/jetbrains-mono-latin-ext-wght-normal.woff2": "79bfdab9ba467e26eea4122e6f2567e188dd8a09a8c730d501fc487c4ab99c6e",
+        "jetbrains-mono/jetbrains-mono-latin-wght-normal.woff2": "18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e",
+        "jetbrains-mono/LICENSE": "403581b69dac5cff4079205e01c6b467e56af449ecbd7247693ddb1baafa005b"
+      }
+    },
+    {
+      "name": "Lucide",
+      "package": "lucide-static",
+      "version": "1.91.0",
+      "license": "ISC",
+      "archive_integrity": "sha512-yAqxh8H5ZiXzJunysLy+DlCrzblmbtZEd/B2dGhgE//LKKpv1DO7FmyOdypiDYoNQjlqao1fY781tFzZsiBIzg==",
+      "files": {
+        "lucide/LICENSE": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+        "lucide/sprite.svg": "fa0bd249f4fe05e71c0c929ec42676ff48e81c90f94ea65bf77b9bf1c6580957"
+      }
     }
   ]
 }

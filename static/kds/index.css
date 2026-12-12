@@ -1,0 +1,27 @@
+/*
+ * Kron Design System (KDS) — By BLANDSKRON. Punto de entrada.
+ * CSS puro y agnóstico al framework. El producto añade su branding después.
+ * Las capas evitan guerras de especificidad: lo que esté fuera de ellas, gana.
+ */
+@layer kds.tokens, kds.base, kds.atoms, kds.molecules, kds.organisms, kds.utilities;
+
+@import url("tokens/primitives.css") layer(kds.tokens);
+@import url("tokens/semantic.css") layer(kds.tokens);
+@import url("tokens/components.css") layer(kds.tokens);
+@import url("base/fonts.css");
+@import url("base/base.css") layer(kds.base);
+@import url("atoms/button.css") layer(kds.atoms);
+@import url("atoms/field.css") layer(kds.atoms);
+@import url("atoms/indicator.css") layer(kds.atoms);
+@import url("atoms/text.css") layer(kds.atoms);
+@import url("molecules/form.css") layer(kds.molecules);
+@import url("molecules/surface.css") layer(kds.molecules);
+@import url("molecules/list.css") layer(kds.molecules);
+@import url("molecules/navigation.css") layer(kds.molecules);
+@import url("molecules/feedback.css") layer(kds.molecules);
+@import url("molecules/code.css") layer(kds.molecules);
+@import url("organisms/app-shell.css") layer(kds.organisms);
+@import url("organisms/auth.css") layer(kds.organisms);
+@import url("organisms/dialog.css") layer(kds.organisms);
+@import url("organisms/toast.css") layer(kds.organisms);
+@import url("base/utilities.css") layer(kds.utilities);

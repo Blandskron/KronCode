@@ -1,0 +1,110 @@
+/*
+ * Kron Design System — By BLANDSKRON. Nivel 1: tokens primitivos.
+ * Valores en bruto, idénticos a los de KronFlow. Ningún componente los lee
+ * directamente: usan los semánticos (semantic.css) o los de componente
+ * (components.css). Los colores de cada producto viven en su propio branding.
+ */
+:root {
+  /* Neutros (≈ 85 % de cada pantalla) */
+  --kron-gray-0: #ffffff;
+  --kron-gray-50: #fafafa;
+  --kron-gray-100: #f5f5f5;
+  --kron-gray-150: #efefef;
+  --kron-gray-200: #e5e5e5;
+  --kron-gray-300: #d4d4d4;
+  --kron-gray-400: #a3a3a3;
+  --kron-gray-450: #8a8a8a;
+  --kron-gray-500: #737373;
+  --kron-gray-550: #5c5c5c;
+  --kron-gray-600: #525252;
+  --kron-gray-700: #404040;
+  --kron-gray-725: #3d3d3d;
+  --kron-gray-750: #303030;
+  --kron-gray-800: #262626;
+  --kron-gray-850: #1c1c1c;
+  --kron-gray-900: #171717;
+  --kron-gray-925: #141414;
+  --kron-gray-950: #0d0d0d;
+
+  /* Semánticos (≈ 5 %) */
+  --kron-green-50: #f0fdf4;
+  --kron-green-400: #4ade80;
+  --kron-green-700: #15803d;
+  --kron-green-950: #052e16;
+  --kron-amber-50: #fffbeb;
+  --kron-amber-300: #fcd34d;
+  --kron-amber-800: #92400e;
+  --kron-amber-950: #451a03;
+  --kron-red-50: #fef2f2;
+  --kron-red-400: #f87171;
+  --kron-red-700: #b91c1c;
+  --kron-red-950: #450a0a;
+  --kron-blue-50: #eff6ff;
+  --kron-blue-400: #60a5fa;
+  --kron-blue-700: #1d4ed8;
+  --kron-blue-950: #172554;
+
+  /* Tipografía */
+  --kron-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --kron-font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --kron-font-size-11: 0.6875rem;
+  --kron-font-size-12: 0.75rem;
+  --kron-font-size-13: 0.8125rem;
+  --kron-font-size-14: 0.875rem;
+  --kron-font-size-16: 1rem;
+  --kron-font-size-18: 1.125rem;
+  --kron-font-size-20: 1.25rem;
+  --kron-font-size-24: 1.5rem;
+  --kron-font-size-32: 2rem;
+  --kron-font-size-40: 2.5rem;
+  --kron-font-size-56: 3.5rem;
+  --kron-font-weight-regular: 400;
+  --kron-font-weight-medium: 500;
+  --kron-font-weight-semibold: 600;
+  --kron-font-weight-bold: 700;
+  --kron-line-height-tight: 1.15;
+  --kron-line-height-snug: 1.35;
+  --kron-line-height-normal: 1.5;
+  --kron-line-height-relaxed: 1.65;
+
+  /* Espaciado (rejilla 4/8) */
+  --kron-space-0: 0;
+  --kron-space-1: 4px;
+  --kron-space-2: 8px;
+  --kron-space-3: 12px;
+  --kron-space-4: 16px;
+  --kron-space-5: 20px;
+  --kron-space-6: 24px;
+  --kron-space-8: 32px;
+  --kron-space-10: 40px;
+  --kron-space-12: 48px;
+  --kron-space-16: 64px;
+  --kron-space-20: 80px;
+  --kron-space-24: 96px;
+  --kron-space-32: 128px;
+
+  /* Radios */
+  --kron-radius-2: 2px;
+  --kron-radius-4: 4px;
+  --kron-radius-6: 6px;
+  --kron-radius-8: 8px;
+  --kron-radius-12: 12px;
+  --kron-radius-16: 16px;
+  --kron-radius-full: 999px;
+
+  /* Movimiento */
+  --kron-duration-100: 100ms;
+  --kron-duration-150: 150ms;
+  --kron-duration-200: 200ms;
+  --kron-duration-300: 300ms;
+  --kron-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --kron-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Capas */
+  --kron-z-base: 1;
+  --kron-z-sticky: 20;
+  --kron-z-overlay: 40;
+  --kron-z-skip: 50;
+  --kron-z-modal: 100;
+  --kron-z-toast: 200;
+}

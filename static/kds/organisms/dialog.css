@@ -1,0 +1,41 @@
+/* Organismo: diálogo modal nativo. El foco lo retiene <dialog>. */
+dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--kron-border);
+  border-radius: var(--kron-radius-12);
+  background: var(--kron-surface);
+  color: var(--kron-text);
+  box-shadow: var(--kron-shadow-overlay);
+}
+
+dialog::backdrop { background: var(--kron-overlay); }
+dialog[open] { animation: kron-dialog-in var(--kron-duration-150) var(--kron-ease-out); }
+
+.dialog__head {
+  display: flex;
+  align-items: center;
+  gap: var(--kron-space-3);
+  padding: var(--kron-space-4) var(--kron-space-3) var(--kron-space-2) var(--kron-space-5);
+}
+
+.dialog__head h2 { flex: 1; }
+.dialog__body { padding: 0 var(--kron-space-5) var(--kron-space-5); }
+.dialog__intro { margin-bottom: var(--kron-space-4); color: var(--kron-text-secondary); }
+
+.dialog__foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--kron-space-2);
+  padding: var(--kron-space-3) var(--kron-space-5);
+  border-top: 1px solid var(--kron-border);
+  background: var(--kron-surface);
+}
+
+@keyframes kron-dialog-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
