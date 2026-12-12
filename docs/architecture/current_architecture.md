@@ -79,14 +79,14 @@ flowchart TD
 
 | App Django | Modelos en BD | Rutas Expuestas | Estado Operativo Real |
 |---|---|---|---|
-| `apps.core` | Ninguno | `/api/core/ping/`, `/api/core/health/` | Expone disponibilidad mínima. La sesión autenticada habilita las métricas de CPU y RAM vía `psutil`. |
+| `apps.core` | Ninguno | `/api/core/ping/`, `/api/core/health/` | Expone disponibilidad mínima. La sesión autenticada habilita las métricas de CPU y RAM vía `psutil` y el estado del modelo del chat, sin rutas del equipo. |
 | `apps.accounts` | `User`, `UserPreferences` | `/accounts/login/`, `logout/`, `register/`, `profile/`, `settings/`, `settings/theme/`, `settings/password/` | Autenticación y cambio de contraseña. La preferencia de tema persistida prevalece sobre la del navegador. |
-| `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/settings/`, `<id>/delete/`, `<id>/messages/delete/`, `<id>/stream/` | Edición de título e instrucciones, borrado de hilos y mensajes, y streaming SSE con turnos tipados (`ChatRequest`). |
+| `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/settings/`, `<id>/delete/`, `<id>/messages/delete/`, `<id>/stream/`, `<id>/cancel/<request_id>/`, `models/` | Edición de título e instrucciones, borrado de hilos y mensajes, streaming SSE con cancelación en el servidor, métricas por respuesta y selector de modelo. |
 | `apps.projects` | `Workspace` | `/projects/`, `<pk>/`, `<pk>/delete/` | Registra carpetas locales, navega árbol de directorios y ejecuta búsqueda lineal en Python. No abre contenido de archivos. |
 | `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por POST. Pide aprobación por paso para editar archivos y ejecutar subprocesos. |
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
-| `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores: `LlamaCppBackend` / `MockBackend` en el proceso llamador, `LlamaServerAdapter` en un proceso supervisado y los clientes `httpx` de proveedores (`openai_compatible.py`, `anthropic.py`, `gemini.py`). `InferenceGateway` elige el modelo por tarea, aplica la política del workspace y mantiene un único modelo local cargado. Los agentes ya lo usan; el chat todavía crea su adaptador en cada petición. `stream_events` (eventos tipados) aún no tiene consumidores: el chat usa `chat_stream`. |
-| `apps.models_registry` | `ProviderConfig`, `ModelRoleAssignment`, `LocalModel` | Ninguna | `InferenceGateway` lee los dos primeros; `LocalModel` sigue sin conectar. Aún no hay pantalla para editarlos. |
+| `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores: `LlamaCppBackend` / `MockBackend` en el proceso llamador, `LlamaServerAdapter` en un proceso supervisado y los clientes `httpx` de proveedores (`openai_compatible.py`, `anthropic.py`, `gemini.py`). `InferenceGateway` elige el modelo por tarea, aplica la política del workspace y mantiene un único modelo local cargado. El chat y los agentes lo usan. |
+| `apps.models_registry` | `ProviderConfig`, `ModelRoleAssignment`, `LocalModel` | Ninguna | `InferenceGateway` lee los dos primeros; `LocalModel` sigue sin conectar. El chat permite elegir su modelo (`selection.py`). Aún no hay pantalla para añadir proveedores, guardar claves ni asignar las demás tareas. |
 | `apps.runtime` | `InferenceJob` | Ninguna | `run_local_web` inicia un worker supervisado que procesa `InferenceJob`. Las vistas de chat y agentes aún ejecutan inferencia por sus propios flujos. |
 | `apps.audit` | `AuditEvent` | `/audit/` | Registra login, logout y ejecuciones de herramientas. La vista paginada muestra eventos propios y permite a superusuarios consultar por usuario. |
 
@@ -96,10 +96,11 @@ flowchart TD
 
 ### 3.1 Flujo Real de Chat (`chat_stream`)
 1. El navegador envía `POST /chat/<id>/stream/` con `{"message": "..."}` vía `fetch()`.
-2. `apps.chat.views.chat_stream` guarda `ChatMessage(role='user')`, instancia `LlamaCppBackend()` **nuevo** y llama a `backend.load(settings.LLM_MODEL_PATH)` dentro del hilo de la vista.
-3. Recupera los últimos 10 mensajes (`order_by('-created_at')[:10]`), construye `ChatRequest` y devuelve `StreamingHttpResponse` con `backend.chat_stream(req)`.
-4. Al terminar el bucle, guarda `ChatMessage(role='assistant')`. Si el usuario pulsa "Detener", `AbortController` corta en el cliente, pero el generador no persiste la respuesta parcial ni expone cancelación explícita del cómputo.
-5. Bajo ASGI, un iterador asíncrono entrega los eventos SSE a medida que se generan. Las operaciones síncronas del backend permanecen en un hilo.
+2. `apps.chat.views.chat_stream` guarda `ChatMessage(role='user')` y crea un `request_id`. El primer evento SSE lo entrega al navegador antes de cargar el modelo.
+3. `apps.chat.services.stream_reply` pide la respuesta a `InferenceGateway`. Con el modelo ya disponible, `fit_history` conserva los mensajes más recientes que caben en su ventana. La mitad de la ventana, hasta 4.096 tokens, queda reservada para la respuesta. El conteo usa el tokenizador del motor local y una estimación prudente en los demás casos. Si la ventana es desconocida supone 4.096 tokens en un servidor local y 32.768 en uno remoto.
+4. Los eventos siguientes son `token`, `error` si lo hay, `metrics` y `done`. La respuesta se guarda con el modelo, los tokens, el TTFT, la velocidad, el costo si se conoce el precio y `finish_reason`. Si el motor no informa el uso, los tokens se aproximan y se marcan con `≈`.
+5. "Detener" envía `POST /chat/<id>/cancel/<request_id>/`, que sólo acepta al dueño de la conversación. Cancela el `CancellationToken`, cierra la conexión con el proveedor o interrumpe el motor local y guarda el texto parcial. Cerrar la página tiene el mismo efecto. La carga de un modelo con `llama-cpp-python` no se puede interrumpir: la cancelación se aplica al terminar.
+6. Bajo ASGI, un iterador asíncrono entrega los eventos a medida que se generan. Las operaciones síncronas y la base de datos permanecen en el hilo de la petición.
 
 El historial, los mensajes nuevos y cada actualización SSE pasan por el mismo renderizador de `static/js/chat.js`. Marked convierte el Markdown a HTML y DOMPurify devuelve un fragmento saneado antes de insertarlo en el documento. Se conservan las tablas, las listas, los enlaces de navegación y el resaltado. Se eliminan las imágenes del Markdown para evitar cargas automáticas desde el contenido de un mensaje. Si falta el renderizador o falla el saneamiento, el chat presenta texto plano.
 

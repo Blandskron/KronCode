@@ -1,17 +1,21 @@
+import asyncio
 import json
+from contextlib import closing
+from uuid import uuid4
+
 from asgiref.sync import sync_to_async
 from django.contrib import messages
 from django.core.handlers.asgi import ASGIRequest
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import StreamingHttpResponse, JsonResponse
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 from django.utils import timezone
 from .forms import ThreadSettingsForm
 from .models import ChatThread, ChatMessage
-from django.conf import settings
-from apps.inference.registry import registry
-from apps.inference.contracts import ChatRequest
+from .services import cancel_key, stream_reply
+from apps.inference.cancellation import cancellations
+from apps.models_registry.selection import available_models, current_model, select_model
 
 @login_required
 def chat_list(request):
@@ -81,6 +85,7 @@ def render_room(request, thread, form, status=200):
     threads = request.user.threads.all()
     return render(request, 'chat/room.html', {
         'thread': thread, 'threads': threads, 'thread_settings_form': form,
+        'active_model': current_model(request.user),
     }, status=status)
 
 @login_required
@@ -98,7 +103,6 @@ def chat_stream(request, thread_id):
     if not isinstance(prompt, str) or not prompt.strip():
         return JsonResponse({'error': 'Escribe un mensaje válido.'}, status=400)
 
-    # 1. Guardar mensaje del usuario
     user_message = ChatMessage.objects.create(thread=thread, role='user', content=prompt)
 
     new_title = None
@@ -111,58 +115,62 @@ def chat_stream(request, thread_id):
         if updated:
             new_title = title
 
-    # 2. Preparar el backend
-    BackendClass = registry.get_backend(settings.INFERENCE_BACKEND)
-    backend = BackendClass()
-    
-    # Asegurarnos de que esté cargado
-    if not backend.health().status == 'ok':
-        try:
-            backend.load(settings.LLM_MODEL_PATH)
-        except Exception as e:
-            return JsonResponse({'error': f'No se pudo cargar el modelo: {e}'}, status=500)
-
-    # 3. Construir el historial como turnos con rol (últimos 10 mensajes).
-    # El formateo lo hace el backend con la plantilla de chat del modelo: armar
-    # aquí un transcript de texto plano hacía que el modelo completase el guion
-    # en lugar de responder, inventando turnos de usuario que nadie escribió.
-    history_msgs = thread.messages.order_by('-created_at', '-pk')[:10]
-
-    system_instruction = thread.system_prompt if thread.system_prompt else "Eres un asistente útil. Responde en español."
-    turns = [{'role': 'system', 'content': system_instruction}]
-
-    for msg in reversed(history_msgs):
-        turns.append({'role': msg.role, 'content': msg.content})
-
-    def event_stream():
-        if new_title:
-            yield f"data: {json.dumps({'title': new_title})}\n\n"
-
-        req = ChatRequest(messages=turns, stream=True)
-        full_response = ""
-        message_ids = {'user_message_id': user_message.pk}
-
-        # 3. Stream tokens
-        for token in backend.chat_stream(req):
-            full_response += token
-            # Formato SSE: data: <json>\n\n
-            yield f"data: {json.dumps({'token': token, **message_ids})}\n\n"
-            message_ids = {}
-        
-        # 4. Guardar respuesta final
-        assistant_message = ChatMessage.objects.create(thread=thread, role='assistant', content=full_response)
-        yield f"data: {json.dumps({'done': True, 'assistant_message_id': assistant_message.pk, **message_ids})}\n\n"
-
-    async def async_event_stream():
-        frames = event_stream()
-        next_frame = sync_to_async(next)
-        try:
-            while (frame := await next_frame(frames, None)) is not None:
-                yield frame
-        finally:
-            await sync_to_async(frames.close)()
-
-    stream = async_event_stream() if isinstance(request, ASGIRequest) else event_stream()
+    request_id = uuid4()
+    first = {'user_message_id': user_message.pk}
+    if new_title:
+        first['title'] = new_title
+    frames = sse_frames(stream_reply(thread, request_id, first))
+    stream = async_frames(frames, cancel_key(thread.pk, request_id)) if isinstance(request, ASGIRequest) else frames
     response = StreamingHttpResponse(stream, content_type='text/event-stream')
     response['Cache-Control'] = 'no-cache'
     return response
+
+
+def sse_frames(payloads):
+    with closing(payloads):
+        for payload in payloads:
+            yield f"data: {json.dumps(payload)}\n\n"
+
+
+async def async_frames(frames, key):
+    """Recorrer el generador en el hilo de la petición, sin bloquear el bucle de eventos."""
+    pending = None
+    try:
+        while True:
+            # `shield` permite enterarse al momento de que el navegador cerró la conexión.
+            pending = asyncio.ensure_future(sync_to_async(next)(frames, None))
+            frame = await asyncio.shield(pending)
+            if frame is None:
+                return
+            yield frame
+    finally:
+        # Detiene el modelo si la respuesta seguía en curso. Si ya terminó, no hace nada.
+        cancellations.cancel(key)
+        if pending is not None and not pending.done():
+            await asyncio.wait({pending})
+        await sync_to_async(frames.close)()
+
+
+@login_required
+@require_POST
+def cancel_reply(request, thread_id, request_id):
+    thread = get_object_or_404(ChatThread, id=thread_id, user=request.user)
+    return JsonResponse({'cancelled': cancellations.cancel(cancel_key(thread.pk, request_id))})
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def chat_models(request):
+    """Listar los modelos disponibles o elegir el que responde en el chat."""
+    if request.method == 'GET':
+        return JsonResponse({'current': current_model(request.user), 'models': available_models(request.user)})
+    try:
+        data = json.loads(request.body)
+        if not isinstance(data, dict):
+            raise ValueError('Elección no válida.')
+        select_model(request.user, data.get('source'), data.get('model'))
+    except (json.JSONDecodeError, UnicodeError):
+        return JsonResponse({'error': 'Elección no válida.'}, status=400)
+    except ValueError as error:
+        return JsonResponse({'error': str(error)}, status=400)
+    return JsonResponse({'current': current_model(request.user)})

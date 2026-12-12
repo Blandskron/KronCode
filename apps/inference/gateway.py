@@ -221,8 +221,28 @@ class InferenceGateway:
             route = self.route(role)
         except InferenceError as error:
             return HealthResult(status="error", error_message=error.message)
+        return self._health(route)
+
+    @staticmethod
+    def _health(route):
         if route.client is None:
             return engine.health()
         if route.is_local:
             return route.client.health()
         return HealthResult(status="ok", model_name=route.model)
+
+    def describe(self, role="chat"):
+        """Estado del modelo elegido para mostrarlo. No incluye rutas del equipo."""
+        try:
+            route = self.route(role)
+        except InferenceError as error:
+            return {"status": "error", "model": "", "provider": "", "is_local": True, "memory_mb": None,
+                    "detail": error.message}
+        health = self._health(route)
+        loaded = health.status == "ok"
+        # El motor local puede tener cargado el modelo de otra tarea.
+        model = Path(health.model_name).stem if loaded and route.client is None and health.model_name else route.model_name
+        return {
+            "status": health.status, "model": model, "provider": route.label, "is_local": route.is_local,
+            "memory_mb": round(health.memory_usage_mb) or None, "detail": health.error_message or "",
+        }

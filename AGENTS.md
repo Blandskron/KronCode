@@ -12,12 +12,12 @@ KronCode evoluciona Blandskron AI hacia un entorno de desarrollo agéntico, *loc
 El proyecto es un **Monolito Modular Django**. El código de dominio reside en `apps/` y `desktop/` coordina el ciclo de vida del Desktop Launcher:
 - `apps/core`: Salud del sistema y configuración transversal (evoluciona con `HardwareManager` y `platformdirs`).
 - `apps/accounts`: Autenticación local, usuarios y preferencias (evoluciona con handshake Desktop y bóveda `keyring`).
-- `apps/chat`: Hilos conversacionales y streaming SSE por turnos tipados.
+- `apps/chat`: Hilos conversacionales y streaming SSE sobre `InferenceGateway`, con cancelación, métricas y selector de modelo.
 - `apps/projects`: Registro y exploración de workspaces locales (evoluciona con API para Monaco, `GitManager` y `Context Engine`).
 - `apps/agents`: Sesiones y pasos del agente de IA (evoluciona al `Secure Agentic Core` asíncrono de 7 fases, 4 modos, `CheckpointManager` y multiagente).
 - `apps/tools`: Catálogo de herramientas con esquemas Pydantic (evoluciona con `PermissionEngine` determinista y `shell=False` estricto).
 - `apps/inference`: Contratos Pydantic y adaptadores de inferencia (evoluciona al `Universal Inference Gateway` BYOM/BYOK/BYOE).
-- `apps/models_registry`: `ProviderConfig` y `ModelRoleAssignment` (modelo por tarea) y `LocalModel` (aún sin conectar; evoluciona en Etapa 3/4 al `KronCode Model Manager` y `Provider Registry`).
+- `apps/models_registry`: `ProviderConfig` y `ModelRoleAssignment` (modelo por tarea) y `LocalModel` (aún sin conectar; evoluciona en Etapa 4 al `KronCode Model Manager` y `Provider Registry`).
 - `apps/runtime`: `ProcessSupervisor`, worker local supervisado y cola `InferenceJob`. Los adaptadores de inferencia persistente, terminal y descargas se incorporarán en tareas posteriores.
 - `desktop/` y `kroncode_app.py`: launcher, servidor Uvicorn embebido, ventana `pywebview` y pantalla de recuperación. `packaging/` contiene el bundle `PyInstaller`.
 - `apps/audit`: Censura de secretos (`redact_secrets`) y eventos de auditoría (`AuditEvent`, evoluciona al `Audit Engine & Privacy Inspector`).

@@ -77,10 +77,10 @@ flowchart LR
 
 ## 3. Contratos Unificados de Inferencia (`apps/inference/contracts.py`)
 
-Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py`) están implementados desde `KC-03-T01`. Los adaptadores de la sección 2 están implementados en `backends/` sobre `http.py`. Las estrategias de *tool calling* (`tool_adapter.py`) y el enrutador por tarea (`gateway.py`) están implementados desde `KC-03-T05`. Sin asignación, una tarea usa el modelo local de `.env`. Cubren los **13 requisitos de contrato**:
+Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py`) están implementados desde `KC-03-T01`. Los adaptadores de la sección 2 están implementados en `backends/` sobre `http.py`. Las estrategias de *tool calling* (`tool_adapter.py`) y el enrutador por tarea (`gateway.py`) están implementados desde `KC-03-T05`, y el chat los usa desde `KC-03-T06`. Sin asignación, una tarea usa el modelo local de `.env`. Cubren los **13 requisitos de contrato**:
 
 1. **Chat Completion & Multimodal (`ChatRequest`, `ChatTurn`, `ContentPart`):** Soporta roles `system`, `user`, `assistant`, `tool`; contenido textual o lista multimodal (`TextPart`, `ImagePart` base64/local validada solo si `capabilities.supports_vision == True`).
-2. **Streaming Tipado (`StreamEvent`):** En lugar de emitir `str` plano (que hoy impide enviar métricas o tool-calls en `chat_stream`), el generador emite eventos discriminados:
+2. **Streaming Tipado (`StreamEvent`):** El generador emite eventos discriminados:
    - `TextDelta(delta: str)`
    - `ReasoningDelta(delta: str)` (para bloques `<think>` de modelos tipo DeepSeek-R1/QwQ o thinking nativo)
    - `ToolCallEvent(call: ToolCall)`, con la llamada completa

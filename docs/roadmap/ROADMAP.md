@@ -2,9 +2,9 @@
 
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
-> **Fecha de consolidación:** 2026-12-10
-> **Etapa Actual:** **Etapa 3 — Universal Inference Engine (`En progreso`)**. Las etapas 0, 1 y 2 y `KC-03-T01` a `KC-03-T05` están terminadas y ya no aparecen en el roadmap; su resumen está en [`CHANGELOG.md`](../../CHANGELOG.md) y su detalle en el historial de Git.
-> **Siguiente tarea ejecutable:** **`KC-03-T06`** (*Cancelación real, métricas y persistencia en el chat*, ver [`phases/phase_03_inference.md`](phases/phase_03_inference.md))
+> **Fecha de consolidación:** 2026-12-12
+> **Etapa Actual:** **Etapa 4 — Model & Hardware Manager (`Por hacer`)**. Las etapas 0, 1, 2 y 3 están terminadas y ya no aparecen en el roadmap; su resumen está en [`CHANGELOG.md`](../../CHANGELOG.md) y su detalle en el historial de Git.
+> **Siguiente tarea ejecutable:** **`KC-04-T01`** (*Lector de cabeceras GGUF*, ver [`phases/phase_04_models_hardware.md`](phases/phase_04_models_hardware.md))
 
 ---
 
@@ -29,7 +29,6 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 
 | Etapa | Nombre | Hito de Versión Asociado | Entregable Funcional Verificable al Cerrar la Etapa | Tareas | Story Points | Estado |
 |---|---|---|---|:---:|---:|---|
-| **Etapa 3** | **Universal Inference Engine** | `v0.3.0-alpha.2` | `InferenceGateway` BYOM/BYOK/BYOE: `llama-server` supervisado, `llama-cpp-python`, Ollama, LM Studio, OpenAI, Anthropic, Gemini, Groq, DeepSeek, OpenRouter, Azure, Custom (`httpx`), métricas SSE, tool-calling adaptativo y cancelación real. | 1 | 3 | En progreso |
 | **Etapa 4** | **Model & Hardware Manager** | `v0.4.0-alpha.3` | Inspector binario GGUF (anti-SSTI Jinja + multi-shard), buscador/descargador Hugging Face pausable con SHA-256, `HardwareManager` (CPU/CUDA/ROCm/Vulkan/Metal), auto-tuning anti-OOM con fallback a CPU, hot-swap y micro-benchmark. | 6 | 31 | Por hacer |
 | **Etapa 5** | **Development Workspace (IDE)** | **`v0.5.0-mvp`** | Layout IDE multipanel redimensionable con **Monaco Editor** offline multipestaña, visor Diff, terminal interactiva **xterm.js** (ConPTY/PTY), paleta de comandos, búsqueda global rápida y Panel de Problemas. | 7 | 39 | Por hacer |
 | **Etapa 6** | **Context Intelligence** | `v0.6.0-beta.1` | `Context Engine` incremental: `pathspec` (`.gitignore` + `Privacy Guard`), AST **Tree-sitter** (*Repo-Map* + símbolos + grafo de imports), SQLite `FTS5`, `sqlite-vec` opcional, `watchdog` y empaquetador por presupuesto real de `n_ctx` + *Context Inspector*. | 6 | 31 | Por hacer |
@@ -40,7 +39,7 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 | **Etapa 11** | **Advanced Developer Experience** | `v0.9.8-rc.2` | Puente **LSP** (diagnósticos en vivo, autocompletado semántico, ir a definición), puente inicial **DAP** (`debugpy`), asistencia inline en Monaco y pulido de accesibilidad WCAG AA. | 5 | 26 | Por hacer |
 | **Etapa 12** | **Production Readiness** | **`v1.0.0` (Estable)** | Endurecimiento final y pentest interno, matriz CI/CD completa GitHub Actions (`.exe`, `.AppImage`, `.deb`, `.dmg`), firma/notarización, SBOM CycloneDX, `Update Manager` verificado, pruebas clean-install/upgrade/offline y documentación v1.0. | 7 | 32 | Por hacer |
 | **Etapa 13** | **Ecosystem Evolution** | `v1.1.0+` | Exposición opcional de KronCode como Servidor MCP, puertos/adaptadores desacoplados para `Agnara`, `KronForge`, `KronShield`, `KronDocs`, `KronPlan`, `KronLearn` y backend experimental Intel SYCL. | 4 | 18 | Por hacer |
-| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.3` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **57** | **290** | **1 en progreso · 10 por hacer** |
+| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.3` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **56** | **287** | **10 por hacer** |
 
 ---
 
@@ -76,9 +75,8 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 
 - [`docs/roadmap/release_plan.md`](release_plan.md) — Estrategia y criterios verificables de transición entre versiones (`Prototipo → Alpha → MVP → Beta → RC → v1.0 Estable → v1.1+`).
 - [`docs/roadmap/dependency_graph.md`](dependency_graph.md) — Grafo Mermaid de dependencias técnicas y matriz de paralelización para múltiples agentes.
-- [`docs/roadmap/backlog.md`](backlog.md) — Backlog de las 57 tareas pendientes con Story Points, prioridades y estados.
+- [`docs/roadmap/backlog.md`](backlog.md) — Backlog de las 56 tareas pendientes con Story Points, prioridades y estados.
 - **Especificaciones ejecutables por etapa (con los 18 campos obligatorios por tarea):**
-  - [`phases/phase_03_inference.md`](phases/phase_03_inference.md) — Etapa 3: Universal Inference Engine.
   - [`phases/phase_04_models_hardware.md`](phases/phase_04_models_hardware.md) — Etapa 4: Model & Hardware Manager.
   - [`phases/phase_05_ide_workspace.md`](phases/phase_05_ide_workspace.md) — Etapa 5: Development Workspace (IDE).
   - [`phases/phase_06_context_engine.md`](phases/phase_06_context_engine.md) — Etapa 6: Context Intelligence.

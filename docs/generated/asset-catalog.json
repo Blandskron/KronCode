@@ -263,10 +263,6 @@
         "path": "docs/distribution/packaging_strategy.md"
       },
       {
-        "id": "phase_03",
-        "path": "docs/roadmap/phases/phase_03_inference.md"
-      },
-      {
         "id": "phase_04",
         "path": "docs/roadmap/phases/phase_04_models_hardware.md"
       },
@@ -379,6 +375,7 @@
       "apps/chat/migrations/0001_initial.py",
       "apps/chat/migrations/0002_chatthread_system_prompt.py",
       "apps/chat/migrations/0003_chatthread_auto_title.py",
+      "apps/chat/migrations/0004_message_metrics.py",
       "apps/models_registry/migrations/0001_initial.py",
       "apps/models_registry/migrations/0002_inference_gateway.py",
       "apps/projects/migrations/0001_initial.py",
@@ -672,7 +669,7 @@
         "path": "apps/audit/tests.py"
       },
       {
-        "effective_test_count": 15,
+        "effective_test_count": 29,
         "path": "apps/chat/tests.py"
       },
       {
@@ -822,9 +819,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 3 — Universal Inference Engine (En progreso)",
+  "current_phase": "Etapa 4 — Model & Hardware Manager (Por hacer)",
   "last_updated": "2026-12-11",
-  "next_executable_task": "KC-03-T06",
+  "next_executable_task": "KC-04-T01",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

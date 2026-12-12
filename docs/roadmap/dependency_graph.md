@@ -2,7 +2,7 @@
 
 > **Documento:** Mapa de Precedencias entre Etapas, Ruta Crítica y Pistas de Trabajo Paralelo para Múltiples Agentes
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
-> **Fecha:** 2026-12-10
+> **Fecha:** 2026-12-12
 
 ---
 
@@ -10,9 +10,8 @@
 
 ```mermaid
 flowchart TD
-    E2(["Etapas 0, 1 y 2 terminadas"])
-    E2 --> E3["Etapa 3: Universal Inference Engine\n(Gateway BYOM/BYOK/BYOE, llama-server, httpx Adapters, Cancelación)"]
-    E2 --> E5["Etapa 5: Development Workspace (IDE)\n(Layout IDE, Monaco Offline, xterm.js PTY, Diffs, File API)"]
+    E3(["Etapas 0, 1, 2 y 3 terminadas"])
+    E3 --> E5["Etapa 5: Development Workspace (IDE)\n(Layout IDE, Monaco Offline, xterm.js PTY, Diffs, File API)"]
 
     E3 --> E4["Etapa 4: Model & Hardware Manager\n(GGUF Inspector, HF Downloader SHA-256, GPU/VRAM Auto-Tune)"]
     E5 --> E6["Etapa 6: Context Intelligence\n(pathspec, Privacy Guard, Tree-sitter AST, FTS5, sqlite-vec)"]
@@ -34,7 +33,7 @@ flowchart TD
 
 La secuencia mínima que determina la obtención de un **IDE Agéntico Seguro completo** es:
 
-**`Etapa 3` (Universal Inference Gateway)** + **`Etapa 5` (IDE Monaco + Terminal)** → **`Etapa 6` (Context Engine)** → **`Etapa 7` (Secure Agentic Core & Checkpoints)** → **`Etapa 10` / `Etapa 12` (Estabilización y Empaquetado Firmado `v1.0.0`)**.
+**`Etapa 5` (IDE Monaco + Terminal)** → **`Etapa 6` (Context Engine)** → **`Etapa 7` (Secure Agentic Core & Checkpoints)** → **`Etapa 10` / `Etapa 12` (Estabilización y Empaquetado Firmado `v1.0.0`)**.
 
 ---
 
@@ -43,14 +42,13 @@ La secuencia mínima que determina la obtención de un **IDE Agéntico Seguro co
 Cuando operen dos o más agentes autónomos (o desarrolladores humanos) simultáneamente, deben asignarse a **Pistas Sin Colisión de Archivos (*Zero-Conflict Parallel Tracks*)**:
 
 ### Ventana de Paralelización B — Vigente (2 Etapas en Paralelo)
-Con las etapas 0, 1 y 2 terminadas, **dos flujos mayores no tienen conflicto de archivos entre sí**:
-1. **Track Inferencia (`Etapa 3`):** Trabaja exclusivamente en `apps/inference/` y adaptadores HTTP/subproceso `llama-server`.
+Con las etapas 0 a 3 terminadas, **dos flujos mayores no tienen conflicto de archivos entre sí**:
+1. **Track Modelos y Hardware (`Etapa 4`):** Trabaja en `apps/models_registry/`, `apps/core/hardware.py` y `apps/runtime/downloader.py`.
 2. **Track Superficie IDE (`Etapa 5`):** Trabaja en `templates/ide/`, `static/js/ide/`, `static/vendor/monaco/`, `static/vendor/xterm/`, `apps/projects/editor_api.py` y `apps/runtime/terminal.py`.
 
-### Ventana de Paralelización C — Tras Cerrar Etapas 3 y 5
-1. **Track Modelos y Hardware (`Etapa 4`):** Trabaja en `apps/models_registry/`, `apps/core/hardware.py` y `apps/runtime/downloader.py`.
-2. **Track Inteligencia de Contexto (`Etapa 6`):** Trabaja en `apps/projects/context_engine/`.
-3. **Track Gestión de Git (`Etapa 8`):** Trabaja en `apps/projects/git_manager.py` y `static/js/ide/git-panel.js`.
+### Ventana de Paralelización C — Tras Cerrar Etapa 5
+1. **Track Inteligencia de Contexto (`Etapa 6`):** Trabaja en `apps/projects/context_engine/`.
+2. **Track Gestión de Git (`Etapa 8`):** Trabaja en `apps/projects/git_manager.py` y `static/js/ide/git-panel.js`.
 
 ### Ventana de Paralelización D — Tras Cerrar Etapa 7 (Agentic Core)
 1. **Track Extensibilidad (`Etapa 9` — Skills & MCP):** Trabaja en la nueva app aislada `apps/skills_mcp/`.

@@ -4,6 +4,9 @@ import time
 from contextlib import contextmanager
 from threading import Lock
 from typing import Generator, List, Optional
+
+import psutil
+
 from .base import InferenceBackend, ThinkTagSplitter
 from ..cancellation import CancellationToken
 from ..contracts import (
@@ -110,7 +113,9 @@ class LlamaCppBackend(InferenceBackend):
         if not self.llm:
             return HealthResult(status='error', error_message="Ningún modelo cargado")
 
-        return HealthResult(status='ok', model_name=self.model_path)
+        # El modelo vive en este proceso: se informa la memoria residente de todo KronCode.
+        memory = psutil.Process().memory_info().rss / 2**20
+        return HealthResult(status='ok', model_name=self.model_path, memory_usage_mb=memory)
 
     @staticmethod
     def _stops(requested: List[str], extra: List[str] = ()) -> Optional[List[str]]:

@@ -288,6 +288,14 @@
         }
         set('status', data.status === 'ok' ? 'Operativo' : String(data.status));
         set('service', data.service || '—');
+        if (data.inference) {
+          var engine = data.inference;
+          set('model', engine.model || '—');
+          set('model-status', engine.status !== 'ok'
+            ? engine.detail || 'No disponible'
+            : engine.is_local ? 'Disponible en ' + engine.provider : 'Configurado en ' + engine.provider + ' (remoto)');
+          set('model-memory', engine.memory_mb ? engine.memory_mb + ' MB' : '—');
+        }
         if (data.metrics) {
           var cpu = data.metrics.cpu_percent;
           var ram = data.metrics.ram_percent;

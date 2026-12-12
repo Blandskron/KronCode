@@ -26,6 +26,12 @@
 
   let stream;
   window.fetch = async (url, options) => {
+    if (url === '/cancel/abc/') {
+      frame({ metrics: { summary: 'modelo · Detenida', omitted_messages: 2 } });
+      frame({ done: true, finish_reason: 'cancelled', assistant_message_id: 9 });
+      stream.close();
+      return new Response('{"cancelled": true}');
+    }
     if (url !== '/stream' || options.method !== 'POST') throw new Error('Unexpected request');
     return new Response(new ReadableStream({
       start(controller) {
@@ -84,7 +90,7 @@
     await waitFor(() => answer.querySelector('.caret'), 'Streaming indicator');
     checkClean(answer);
     frame({ token: '\n\n**Listo**' });
-    frame({ done: true });
+    frame({ done: true, finish_reason: 'stop' });
     stream.close();
     await waitFor(() => answer.querySelector('p:last-child strong')?.textContent === 'Listo'
       && !answer.querySelector('.caret'), 'Completed stream');
@@ -93,11 +99,24 @@
     input.value = 'Detener';
     form.requestSubmit();
     const stopped = document.querySelector('#turns .turn:last-child .turn__body');
+    frame({ request_id: 'abc' });
     frame({ token: untrusted });
     await waitFor(() => stopped.querySelector('.caret'), 'Partial streaming indicator');
     form.requestSubmit();
     await waitFor(() => stopped.querySelector('.turn__error'), 'Stopped stream');
     checkClean(stopped);
+    check(stopped.querySelector('.turn__error').textContent.includes('Se guardó'), 'Saved partial notice');
+    check(stopped.parentElement.querySelector('.turn__metrics').textContent.includes('2 mensajes'), 'Metrics');
+
+    input.value = 'Fallo';
+    form.requestSubmit();
+    const failed = document.querySelector('#turns .turn:last-child .turn__body');
+    frame({ token: 'Texto parcial' });
+    frame({ error: '<b>Sin memoria</b>' });
+    frame({ done: true, finish_reason: 'error' });
+    stream.close();
+    await waitFor(() => failed.querySelector('.turn__error'), 'Failed stream');
+    check(failed.textContent.includes('Texto parcial') && failed.textContent.includes('<b>Sin memoria</b>'), 'Error text');
     check(!blocked.length, 'Content requested a blocked resource: ' + blocked.join(', '));
   }
 

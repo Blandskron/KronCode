@@ -3,6 +3,8 @@ from django.views.decorators.http import require_safe
 from django.views.decorators.cache import never_cache
 import psutil
 
+from apps.inference.gateway import InferenceGateway
+
 
 @require_safe
 def ping(request):
@@ -20,5 +22,6 @@ def health_check(request):
         'metrics': {
             'cpu_percent': psutil.cpu_percent(),
             'ram_percent': psutil.virtual_memory().percent,
-        }
+        },
+        'inference': InferenceGateway(request.user).describe(),
     })

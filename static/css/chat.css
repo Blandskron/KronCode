@@ -80,6 +80,27 @@
   .turn__tools { opacity: 1; }
 }
 
+.turn__metrics {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  overflow-wrap: anywhere;
+}
+
+.model-label {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#active-model-remote[hidden] { display: none; }
+.model-option {
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+}
+.model-option span:first-child { overflow-wrap: anywhere; }
+
 /* Contenido renderizado desde Markdown */
 .prose > *:first-child { margin-top: 0; }
 .prose > *:last-child { margin-bottom: 0; }

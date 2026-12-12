@@ -53,7 +53,8 @@ def verify_http(origin, password):
             "username": "smoke-user", "password": password, "csrfmiddlewaretoken": client.cookies["csrftoken"],
         }, headers={"Origin": origin})
         assert login.status_code == 302, login.status_code
-        assert "metrics" in client.get("/api/core/health/").raise_for_status().json()
+        health = client.get("/api/core/health/").raise_for_status().json()
+        assert "metrics" in health and "inference" in health
         page = client.get("/chat/1/").raise_for_status()
         for path in ("/static/css/chat.css", "/static/js/chat.js", "/static/vendor/dompurify/purify.min.js"):
             assert path in page.text, path
@@ -67,7 +68,8 @@ def verify_http(origin, password):
             response.raise_for_status()
             assert response.headers["content-type"] == "text/event-stream"
             events = [json.loads(line[6:]) for line in response.iter_lines() if line.startswith("data: ")]
-        assert "token" in events[0] and events[0]["user_message_id"] > 0, events
+        assert events[0]["request_id"] and events[0]["user_message_id"] > 0 and "token" in events[1], events
+        assert events[-2]["metrics"]["summary"], events
         assert events[-1]["done"] and events[-1]["assistant_message_id"] > 0, events
 
 

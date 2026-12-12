@@ -54,6 +54,12 @@
             Instrucciones propias
         </span>
     {% endif %}
+    <button type="button" class="btn btn--sm" id="model-button" data-dialog-open="model-dialog"
+            aria-label="Cambiar el modelo del chat" title="{{ active_model.error|default:'Cambiar el modelo del chat' }}">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-cpu"></use></svg>
+        <span class="model-label" id="active-model">{{ active_model.model }}</span>
+        <span class="badge badge--accent" id="active-model-remote"{% if active_model.is_local %} hidden{% endif %}>Remoto</span>
+    </button>
     <button type="button" class="btn btn--sm" data-dialog-open="thread-settings-dialog"
             aria-label="Editar conversación" title="Editar conversación">
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-sliders"></use></svg>
@@ -90,6 +96,7 @@
                         </div>
                     {% endif %}
                     <div class="turn__body prose" data-md="{{ msg.content }}"></div>
+                    {% if msg.summary %}<p class="turn__metrics">{{ msg.summary }}</p>{% endif %}
                     <div class="turn__tools">
                         <button type="button" class="icon-btn" data-copy-turn
                                 aria-label="Copiar mensaje" title="Copiar mensaje">
@@ -137,6 +144,20 @@
 <template id="delete-message-template">
     {% include 'chat/_delete_message.html' %}
 </template>
+
+<dialog id="model-dialog">
+    <div class="dialog__head">
+        <h2>Modelo del chat</h2>
+        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+    </div>
+    <div class="dialog__body">
+        <p>Responde en todas tus conversaciones. Aparecen el modelo local, los de Ollama y LM Studio si están
+           en marcha, y los remotos que ya usas en otra tarea.</p>
+        <div class="stack stack-2" id="model-list" aria-live="polite"></div>
+    </div>
+</dialog>
 
 <dialog id="thread-settings-dialog"{% if thread_settings_form.errors %} open data-reopen-dialog{% endif %}>
     <div class="dialog__head">
@@ -196,6 +217,8 @@
     <script src="{% static 'vendor/highlightjs/highlight.min.js' %}" defer></script>
     <script src="{% static 'js/chat.js' %}" defer></script>
     <script id="chat-config" type="application/json">
-        {"streamUrl": "{% url 'chat_stream' thread.id %}"}
+        {"streamUrl": "{% url 'chat_stream' thread.id %}",
+         "cancelUrl": "{% url 'cancel_reply' thread.id '00000000-0000-0000-0000-000000000000' %}",
+         "modelsUrl": "{% url 'chat_models' %}"}
     </script>
 {% endblock %}

@@ -64,7 +64,6 @@
     "docs/roadmap/ROADMAP.md": "roadmap_master",
     "docs/roadmap/backlog.md": "roadmap_backlog",
     "docs/roadmap/dependency_graph.md": "roadmap_dependencies",
-    "docs/roadmap/phases/phase_03_inference.md": "phase_03",
     "docs/roadmap/phases/phase_04_models_hardware.md": "phase_04",
     "docs/roadmap/phases/phase_05_ide_workspace.md": "phase_05",
     "docs/roadmap/phases/phase_06_context_engine.md": "phase_06",

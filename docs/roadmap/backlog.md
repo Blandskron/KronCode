@@ -1,21 +1,12 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 57 tareas pendientes (290 puntos)
-> **Actualizado:** 2026-12-11
+> **Documento:** Inventario de las 56 tareas pendientes (287 puntos)
+> **Actualizado:** 2026-12-12
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
 > - **Tallas Fibonacci:** `XS (1)` · `S (2)` · `M (3)` · `L (5)` · `XL (8)`. *(Cero tareas `XXL (13)` sin descomponer).*
 > - **Estados BLANDSKRON:** `Por hacer` · `En progreso` · `Presentar` · `Terminado`.
 > - **Especificación completa (18 campos por tarea):** Ver el archivo correspondiente en [`docs/roadmap/phases/`](phases/).
-
----
-
-## Etapa 3 — Universal Inference Engine (`3 SP` pendientes)
-*Detalle completo en [`phases/phase_03_inference.md`](phases/phase_03_inference.md)*
-
-| ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
-|---|---|---|:---:|---:|---|---|---|
-| `KC-03-T06` | Conectar cancelación real en backend, métricas SSE (`TTFT`, `tok/s`, costo) y persistencia en `ChatMessage` | P0 | M | 3 | `KC-03-T05` | — | Por hacer |
 
 ---
 
@@ -157,8 +148,8 @@
 
 ## Resumen Cuantitativo del Backlog
 
-- **Etapas con trabajo pendiente:** 11 (`Etapa 3` a `Etapa 13`)
-- **Tareas pendientes:** **57** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **290 SP**
-- **Por estado:** `Por hacer`: 57
-- **Por prioridad:** `P0`: 32 · `P1`: 16 · `P2`: 7 · `P3`: 2
+- **Etapas con trabajo pendiente:** 10 (`Etapa 4` a `Etapa 13`)
+- **Tareas pendientes:** **56** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **287 SP**
+- **Por estado:** `Por hacer`: 56
+- **Por prioridad:** `P0`: 31 · `P1`: 16 · `P2`: 7 · `P3`: 2
