@@ -673,6 +673,10 @@
         "path": "packaging/pyinstaller/kroncode.spec"
       },
       {
+        "id": "plan_load",
+        "path": "apps/inference/optimizer.py"
+      },
+      {
         "id": "redact_secrets",
         "path": "apps/audit/utils.py"
       },
@@ -763,7 +767,7 @@
         "path": "apps/audit/tests.py"
       },
       {
-        "effective_test_count": 29,
+        "effective_test_count": 30,
         "path": "apps/chat/tests.py"
       },
       {
@@ -797,6 +801,10 @@
       {
         "effective_test_count": 17,
         "path": "apps/inference/tests/test_openai_compatible.py"
+      },
+      {
+        "effective_test_count": 21,
+        "path": "apps/inference/tests/test_optimizer_fallback.py"
       },
       {
         "effective_test_count": 22,
@@ -939,7 +947,7 @@
   },
   "current_phase": "Etapa 4 — Model & Hardware Manager (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-04-T04",
+  "next_executable_task": "KC-04-T05",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

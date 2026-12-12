@@ -13,7 +13,16 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--host")
 parser.add_argument("--port", type=int)
 parser.add_argument("--model", type=Path)
+parser.add_argument("--n-gpu-layers", type=int)
+# Gráficas que dice tener este servidor de prueba.
+parser.add_argument("--fake-devices", default="")
+parser.add_argument("--list-devices", action="store_true")
 ARGS, _ = parser.parse_known_args()
+if ARGS.list_devices:
+    print("Available devices:")
+    for name in filter(None, ARGS.fake_devices.split(",")):
+        print(f"  {name}: Tarjeta de prueba (8192 MiB, 7900 MiB free)")
+    sys.exit()
 KEY = os.environ["LLAMA_API_KEY"]
 assert KEY not in sys.argv
 
@@ -94,5 +103,9 @@ class Handler(BaseHTTPRequestHandler):
 
 if "oom" in ARGS.model.name:
     sys.exit("ggml_backend: failed to allocate buffer")
+(ARGS.model.parent / "argumentos.json").write_text(json.dumps(sys.argv[1:]), encoding="utf-8")
+if "gpu-rota" in ARGS.model.name and ARGS.n_gpu_layers:
+    note("gráfica")
+    sys.exit("ggml_vulkan: Device memory allocation failed: out of memory")
 note("cargado")
 ThreadingHTTPServer((ARGS.host, ARGS.port), Handler).serve_forever()

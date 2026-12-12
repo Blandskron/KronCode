@@ -35,6 +35,14 @@ class InferenceBackend(ABC):
     emitir razonamiento, herramientas, métricas y errores, y admite cancelación.
     """
 
+    # Aviso para la persona sobre la última carga, por ejemplo si falló la gráfica.
+    _notice = ""
+
+    def take_notice(self) -> str:
+        """Devolver el aviso de carga una sola vez."""
+        notice, self._notice = self._notice, ""
+        return notice
+
     @abstractmethod
     def load(self, model_path: str, **kwargs) -> None:
         """Carga el modelo en memoria."""

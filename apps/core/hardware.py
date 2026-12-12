@@ -102,14 +102,14 @@ def _system_folders():
     return ("/usr/bin", "/usr/sbin", "/usr/local/bin")
 
 
-def _run(command, *arguments, cwd=None):
+def run_tool(command, *arguments, cwd=None, timeout=None):
     """Salida de una herramienta, con tiempo límite para ella y los procesos que inicie."""
     process = subprocess.Popen(
         [command, *arguments], shell=False, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL, env=clean_subprocess_env(), cwd=cwd or Path(command).parent,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
-        output, _ = process.communicate(timeout=PROBE_TIMEOUT)
+        output, _ = process.communicate(timeout=timeout or PROBE_TIMEOUT)
     except subprocess.TimeoutExpired:
         _kill_tree(process)
         raise
@@ -134,10 +134,10 @@ def _run_vulkaninfo():
     """`vulkaninfo` completo tarda lo mismo que `--summary`, que no informa la memoria."""
     command = _tool("vulkaninfo", *_system_folders())
     if sys.platform != "win32":
-        return _run(command)
+        return run_tool(command)
     # En Windows, si es el único proceso de su consola, espera sin fin a que alguien la cierre. Con
     # `cmd` comparten una consola oculta. Los argumentos son fijos: la carpeta se pasa aparte.
-    return _run(_tool("cmd.exe", *_system_folders()), "/d", "/c", "vulkaninfo.exe", cwd=Path(command).parent)
+    return run_tool(_tool("cmd.exe", *_system_folders()), "/d", "/c", "vulkaninfo.exe", cwd=Path(command).parent)
 
 
 def _pci(domain, bus, device):
@@ -158,7 +158,7 @@ def _mib(value):
 # --------------------------------------------------------------------- Sondas
 
 def _probe_cuda():
-    output = _run(
+    output = run_tool(
         _tool("nvidia-smi", *_system_folders()),
         "--query-gpu=name,memory.total,memory.free,driver_version,pci.bus_id", "--format=csv,noheader,nounits")
     gpus = []
@@ -185,7 +185,7 @@ def _probe_rocm():
         command = _tool("rocm-smi", *folders)
     except _Missing:
         return _probe_amd_smi(_tool("amd-smi", *folders))
-    data = json.loads(_run(
+    data = json.loads(run_tool(
         command, "--showproductname", "--showmeminfo", "vram", "--showdriverversion", "--showbus", "--json"))
     driver = str(_lower(data.get("system", {})).get("driver version", ""))
     gpus = []
@@ -202,8 +202,8 @@ def _probe_rocm():
 
 
 def _probe_amd_smi(command):
-    static = _amd_list(_run(command, "static", "--asic", "--bus", "--driver", "--json"))
-    metric = {item["gpu"]: item for item in _amd_list(_run(command, "metric", "--mem-usage", "--json"))}
+    static = _amd_list(run_tool(command, "static", "--asic", "--bus", "--driver", "--json"))
+    metric = {item["gpu"]: item for item in _amd_list(run_tool(command, "metric", "--mem-usage", "--json"))}
     gpus = []
     for item in static:
         memory = metric[item["gpu"]]["mem_usage"]
@@ -225,7 +225,7 @@ def _lower(values):
 
 
 def _probe_metal():
-    data = json.loads(_run(_tool("system_profiler", "/usr/sbin"), "SPDisplaysDataType", "-json"))
+    data = json.loads(run_tool(_tool("system_profiler", "/usr/sbin"), "SPDisplaysDataType", "-json"))
     gpus = []
     for item in data.get("SPDisplaysDataType", []):
         # macOS 13 y posteriores indican la familia; los anteriores, sólo si hay compatibilidad.
@@ -384,10 +384,10 @@ def _cpu_linux():
 
 def _cpu_macos():
     command = _tool("sysctl", "/usr/sbin")
-    name = _run(command, "-n", "machdep.cpu.brand_string").strip()
+    name = run_tool(command, "-n", "machdep.cpu.brand_string").strip()
     if _architecture() == "arm64":
         return name, set()
-    flags = set(_run(command, "-n", "machdep.cpu.features", "machdep.cpu.leaf7_features").upper().split())
+    flags = set(run_tool(command, "-n", "machdep.cpu.features", "machdep.cpu.leaf7_features").upper().split())
     return name, {
         feature for feature, flag in (("AVX", "AVX1.0"), ("AVX2", "AVX2"), ("AVX512", "AVX512F")) if flag in flags}
 

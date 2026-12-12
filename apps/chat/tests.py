@@ -350,6 +350,15 @@ class ChatReplyTests(TestCase):
         response = await sync_to_async(chat_stream)(request, self.thread.pk)
         return aiter(response.streaming_content)
 
+    def test_load_notice_is_sent_once_before_the_answer(self):
+        backend = scripted(TextDelta(delta='Hola'), TextDelta(delta='!'), StreamEnd(finish_reason='stop'))
+        with patch.object(backend, 'take_notice', return_value='La gráfica falló.'):
+            frames = self.send(backend)
+        keys = [next(iter(frame)) for frame in frames]
+        self.assertEqual(keys[1:4], ['notice', 'token', 'token'])
+        self.assertEqual(frames[1], {'notice': 'La gráfica falló.'})
+        self.assertFalse(any('notice' in frame for frame in self.send(backend)))
+
     def test_metrics_are_sent_saved_and_rendered(self):
         usage = UsageMetrics(prompt_tokens=20, completion_tokens=5, ttft_ms=250, tokens_per_second=12.34)
         with self.settings(LLM_MODEL_PATH='/privado/modelo.gguf'):

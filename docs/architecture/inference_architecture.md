@@ -147,18 +147,26 @@ Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py
 
 Comprobado con una gráfica real sólo en Windows con Vulkan. CUDA, ROCm y Metal se prueban con salidas simuladas.
 
-### 5.2 Algoritmo de Autoconfiguración Anti-OOM y Fallback a CPU
+### 5.2 Ajustes según la memoria (implementados en `KC-04-T04`)
 
-Antes de cargar cualquier GGUF, el `HardwareManager` estima la huella real de memoria:
+`apps/inference/optimizer.py` calcula la memoria de un modelo como pesos, caché KV y 512 MB de trabajo del motor. La caché se obtiene de la cabecera GGUF: `capas × grupos × valores por cabeza`, para claves y para valores. Si falta un dato, se supone el caso que más ocupa.
 
-$$\text{Memoria Requerida} \approx \text{Tamaño}_{\text{GGUF}} + \text{Memoria}_{\text{KV Cache}}(n_{\text{ctx}}, n_{\text{layers}}, d_{\text{head}}) + \text{Overhead}_{\text{Compute Buffer}} (\approx 350\text{–}600\text{ MB})$$
+Se usa como máximo el 88 % de la memoria libre de la gráfica y el 75 % de la RAM disponible. `plan_load` prueba las opciones en este orden y elige la primera que cabe:
 
-1. **`n_threads`:** $\max(1, \text{núcleos\_físicos} - 1)$ para generación interactiva fluida sin congelar la UI del escritorio.
-2. **`n_gpu_layers`:**
-   - Si $\text{Memoria Requerida} \le 0.88 \times \text{VRAM Libre}$: `n_gpu_layers = all` (100 % GPU offload).
-   - Si excede la VRAM pero cabe en $\text{VRAM Libre} + 0.75 \times \text{RAM Disponible}$: calcula proporcionalmente las capas que caben en VRAM (`partial offloading` híbrido GPU+CPU).
-   - Si no hay GPU compatible: `n_gpu_layers = 0` (CPU pura con `mmap=True`).
-3. **`n_ctx` y Caché KV:** Ajusta `n_ctx` entre `4096` y `32768` según el entrenamiento del modelo y la memoria sobrante (permitiendo cuantización de caché KV `q8_0` en `llama-server` cuando el usuario necesita contextos largos en poca VRAM), nunca ocultando el valor real al `Context Engine`.
-4. **Bloqueo preventivo y Fallback automático a CPU:**
-   - Si el modelo supera la suma segura de memoria disponible, muestra advertencia explícita antes de cargar para evitar que el SO congele la máquina (*swap thrashing*).
-   - Si el arranque de `llama-server` con aceleración GPU (`CUDA`/`Vulkan`/`ROCm`) devuelve código de fallo de driver o asignación VRAM, el supervisor registra el evento, notifica con un toast claro en la interfaz y **reintenta automáticamente en modo seguro CPU (`n_gpu_layers=0`, `n_ctx=4096`)** garantizando continuidad operativa.
+| Resultado | Reparto | Contexto máximo |
+|---|---|---|
+| `optimal` | Todas las capas en la gráfica | 32.768 |
+| `hybrid` | Las capas que caben en la gráfica; el resto, en el procesador | 8.192 |
+| `cpu` | Sólo el procesador | 8.192, o 4.096 con 8 GB de RAM o menos |
+| `risk` | No cabe con margen | 4.096 |
+
+- **Contexto:** 32.768, 16.384, 8.192 o 4.096 tokens, sin superar el de entrenamiento. Si ni el menor cabe, las claves de la caché se comprimen a `q8_0`.
+- **Procesador:** un hilo menos que los núcleos físicos. `n_batch` es 512, o 256 con 8 GB de RAM o menos. `mmap` queda activo, que es el valor del motor.
+- **Gráfica:** se usa sólo si el motor la admite. `llama-server` lo informa con `--list-devices`. La integrada con Vulkan se reserva para quien la pida, porque no suele superar al procesador.
+- **Bloqueo:** si el modelo supera la memoria libre, no se carga y el error indica cuánta necesita. Si cabe sin margen, se carga con un aviso.
+- **Vuelta al procesador:** si falla la carga en la gráfica, se calcula de nuevo la memoria y se repite con `n_gpu_layers=0`. El chat muestra un aviso y `llama-server.log` conserva los dos intentos. Cancelar no provoca el segundo intento.
+- **Ajuste manual:** `load()` admite `n_ctx` y `n_gpu_layers`. No anulan el bloqueo. Todavía no hay pantalla para cambiarlos.
+
+Con `llama-cpp-python`, un fallo de la gráfica que cierre el proceso también cierra KronCode y no hay segundo intento. `llama-server` es un proceso aparte y sí lo permite.
+
+Comprobado con un `llama-server` simulado. Falta probar una carga real con cada acelerador.

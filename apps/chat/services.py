@@ -85,7 +85,7 @@ class Reply:
 
     def __init__(self, thread):
         self.thread = thread
-        self.text = ""
+        self.text = self.notice = ""
         self.route = self.usage = self.error = None
         # Vale si el stream se abandona antes de su evento final.
         self.finish_reason = "cancelled"
@@ -93,6 +93,7 @@ class Reply:
         self.started = self.first = self.last = None
 
     def prepare(self, backend, request):
+        self.notice = backend.take_notice()
         request, self.prompt_tokens, self.omitted = fit_history(backend, request)
         self.started = time.monotonic()
         return request
@@ -139,6 +140,9 @@ def stream_reply(thread, request_id, first_frame):
                 pass  # `stream_events` informa el mismo error como evento.
             with closing(gateway.stream_events(request, "chat", token, prepare=reply.prepare)) as events:
                 for event in events:
+                    if reply.notice:
+                        yield {"notice": reply.notice}
+                        reply.notice = ""
                     if event.type == "text_delta":
                         reply.add(event.delta)
                         yield {"token": event.delta}

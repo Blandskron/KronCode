@@ -367,6 +367,7 @@
               if (payload.title) updateTitle(payload.title);
               if (payload.request_id) requestId = payload.request_id;
               if (payload.error) failure = payload.error;
+              if (payload.notice) window.KronCode.toast(payload.notice, 'warning');
               if (payload.metrics) showMetrics(asst, payload.metrics);
               if (payload.user_message_id) enableMessageDeletion(user, payload.user_message_id);
               if (payload.token) {

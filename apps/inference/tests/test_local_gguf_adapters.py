@@ -16,6 +16,7 @@ from apps.inference.backends import llama_server, llamacpp
 from apps.inference.backends.llama_server import LlamaServerAdapter
 from apps.inference.cancellation import CancellationToken
 from apps.inference.contracts import ChatRequest, EmbeddingRequest, StreamEnd, TextDelta
+from apps.models_registry.tests.test_gguf_inspector import base, gguf
 
 
 FAKE = [getattr(sys, "_base_executable", sys.executable), str(Path(__file__).with_name("fake_llama_server.py"))]
@@ -38,7 +39,7 @@ class LlamaServerTests(SimpleTestCase):
 
     def model(self, name="modelo.gguf"):
         path = self.root / name
-        path.write_bytes(b"GGUF")
+        path.write_bytes(gguf(base()))
         return str(path)
 
     def events(self):
@@ -152,12 +153,16 @@ class LlamaCppTests(SimpleTestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.backend = llamacpp.LlamaCppBackend()
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.model = Path(directory.name) / "modelo.gguf"
+        self.model.write_bytes(gguf(base()))
 
     def test_model_is_loaded_once_and_turns_do_not_overlap(self):
         results = []
 
         def turn():
-            self.backend.load(__file__)
+            self.backend.load(str(self.model))
             results.append(list(self.backend.stream_events(ask())))
 
         threads = [threading.Thread(target=turn) for _ in range(4)]
@@ -177,7 +182,7 @@ class LlamaCppTests(SimpleTestCase):
             ggml_abort_callback=lambda function: function,
             llama_set_abort_callback=lambda context, callback, data: installed.append(callback),
         )
-        self.backend.load(__file__)
+        self.backend.load(str(self.model))
         token = CancellationToken()
         with patch.dict(sys.modules, {"llama_cpp": module}):
             stream = self.backend.stream_events(ask(), token)

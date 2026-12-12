@@ -133,6 +133,7 @@
     "instance_lock": "desktop/lock.py",
     "kroncode_app": "kroncode_app.py",
     "kroncode_spec": "packaging/pyinstaller/kroncode.spec",
+    "plan_load": "apps/inference/optimizer.py",
     "redact_secrets": "apps/audit/utils.py",
     "register_worker": "apps/runtime/local_worker.py",
     "serve_local_static": "apps/core/static_asgi.py"

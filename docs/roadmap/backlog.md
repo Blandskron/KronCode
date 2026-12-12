@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 53 tareas pendientes (272 puntos)
+> **Documento:** Inventario de las 52 tareas pendientes (267 puntos)
 > **Actualizado:** 2026-12-12
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,12 +10,11 @@
 
 ---
 
-## Etapa 4 — Model & Hardware Manager (`16 SP`)
+## Etapa 4 — Model & Hardware Manager (`11 SP`)
 *Detalle completo en [`phases/phase_04_models_hardware.md`](phases/phase_04_models_hardware.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-04-T04` | Motor de auto-configuración anti-OOM (`n_ctx`, `n_gpu_layers`, `n_threads`, KV cache), recomendaciones y fallback automático a CPU | P0 | L | 5 | `KC-03-T02`, `KC-04-T01`, `KC-04-T03` | `KC-04-T02` | Por hacer |
 | `KC-04-T05` | Servicios de `ModelManager`: exploración Hugging Face, importación externa, hot-swap sin reinicio, roles y micro-benchmark local | P0 | M | 3 | `KC-04-T02`, `KC-04-T04` | — | Por hacer |
 | `KC-04-T06` | Interfaz gráfica completa de **KronCode Model Manager**, **Provider Settings** y panel de Hardware en vivo | P0 | XL | 8 | `KC-04-T05`, `KC-03-T05` | Etapa 6 | Por hacer |
 
@@ -146,7 +145,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 10 (`Etapa 4` a `Etapa 13`)
-- **Tareas pendientes:** **53** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **272 SP**
-- **Por estado:** `Por hacer`: 53
-- **Por prioridad:** `P0`: 28 · `P1`: 16 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **52** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **267 SP**
+- **Por estado:** `Por hacer`: 52
+- **Por prioridad:** `P0`: 27 · `P1`: 16 · `P2`: 7 · `P3`: 2

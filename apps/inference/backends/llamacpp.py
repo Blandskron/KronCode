@@ -14,12 +14,15 @@ from ..contracts import (
     ModelCapabilities, StreamEnd, UsageMetrics,
 )
 from ..exceptions import InferenceError, ModelNotLoadedError
+from ..optimizer import load_model
 
 try:
     from llama_cpp import Llama
     HAS_LLAMA_CPP = True
 except ImportError:
     HAS_LLAMA_CPP = False
+
+_GGML_Q8_0 = 8  # Valor de `GGML_TYPE_Q8_0`.
 
 # En *completion* cruda llama.cpp solo se detiene con el `eos_token_id` del GGUF.
 # En los modelos instruct de la familia Llama 3 ese id es `<|end_of_text|>`, pero
@@ -38,6 +41,7 @@ class LlamaCppBackend(InferenceBackend):
         self.llm = None
         self.model_path = None
         self._options = {}
+        self.plan = self._shape = None
         self._lock = Lock()
         self.load_count = 0
 
@@ -55,19 +59,30 @@ class LlamaCppBackend(InferenceBackend):
             self._load(model_path, kwargs)
 
     def _load(self, model_path, kwargs):
-        # Configuración por defecto, personalizable via kwargs
-        n_ctx = kwargs.get('n_ctx', 2048)
-        n_gpu_layers = kwargs.get('n_gpu_layers', 0) # 0 para CPU only
+        def start(plan):
+            self.llm = Llama(
+                model_path=model_path, n_ctx=plan.n_ctx, n_gpu_layers=plan.n_gpu_layers,
+                n_threads=plan.n_threads, n_batch=plan.n_batch,
+                type_k=_GGML_Q8_0 if plan.cache_type == "q8_0" else None, verbose=False,
+            )
 
-        self.llm = Llama(
-            model_path=model_path,
-            n_ctx=n_ctx,
-            n_gpu_layers=n_gpu_layers,
-            verbose=False
-        )
+        self.plan, self._shape = load_model(
+            model_path, self._engine_backends(), start,
+            n_ctx=kwargs.get("n_ctx"), n_gpu_layers=kwargs.get("n_gpu_layers"))
+        self._notice = self.plan.notice
         self.model_path = model_path
         self._options = dict(kwargs)
         self.load_count += 1
+
+    @staticmethod
+    def _engine_backends():
+        """None si la librería admite gráficas: no indica de qué tipo."""
+        try:
+            from llama_cpp import llama_supports_gpu_offload
+
+            return None if llama_supports_gpu_offload() else frozenset()
+        except ImportError:
+            return frozenset()
 
     def unload(self) -> None:
         with self._lock:
@@ -187,8 +202,11 @@ class LlamaCppBackend(InferenceBackend):
             yield chunk['choices'][0]
 
     def capabilities(self) -> ModelCapabilities:
-        context = self._options.get('n_ctx', 2048)
-        return ModelCapabilities(context_window=ContextWindowSpec(trained=context, loaded=context))
+        if self.plan is None:
+            return ModelCapabilities()
+        context = self.plan.n_ctx
+        return ModelCapabilities(context_window=ContextWindowSpec(
+            trained=self._shape.context_length or context, loaded=context))
 
     def _events(self, request, token):
         with self._exclusive(token):

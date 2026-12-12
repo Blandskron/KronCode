@@ -90,7 +90,7 @@ class HardwareTests(SimpleTestCase):
             for item in (
                 patch.object(hardware.sys, "platform", platform),
                 patch.object(hardware.platform, "machine", return_value=machine),
-                patch.object(hardware, "_tool", tool), patch.object(hardware, "_run", run),
+                patch.object(hardware, "_tool", tool), patch.object(hardware, "run_tool", run),
                 patch.object(hardware, "_cpu", return_value=hardware.CPUInfo(
                     name="CPU", architecture="x86_64", physical_cores=4, logical_cores=8, features=())),
                 patch.object(hardware.psutil, "virtual_memory", return_value=Memory(*ram)),
@@ -218,7 +218,7 @@ class ProcessTests(SimpleTestCase):
                     f"Path(sys.argv[1]).write_text(str(p.pid)); time.sleep(60)")
             started = time.monotonic()
             with self.assertRaises(subprocess.TimeoutExpired):
-                hardware._run(sys.executable, "-c", code, str(marker))
+                hardware.run_tool(sys.executable, "-c", code, str(marker))
             self.assertLess(time.monotonic() - started, 10)
             pid = int(marker.read_text())
             deadline = time.monotonic() + 5
@@ -235,7 +235,7 @@ class ProcessTests(SimpleTestCase):
 
     def test_failed_tool_raises(self):
         with self.assertRaises(subprocess.CalledProcessError):
-            hardware._run(sys.executable, "-c", "raise SystemExit(9)")
+            hardware.run_tool(sys.executable, "-c", "raise SystemExit(9)")
 
     def test_stuck_probe_does_not_block_the_profile_and_is_not_repeated(self):
         release, calls = Event(), []

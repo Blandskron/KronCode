@@ -125,6 +125,8 @@ class GGUFHeader:
     embedding_length: int | None = None
     head_count: int | None = None
     head_count_kv: int | None = None
+    key_length: int | None = None
+    value_length: int | None = None
     chat_template: str = field(default="", repr=False)
     declares_tools: bool = False
     declares_vision: bool = False
@@ -362,6 +364,8 @@ def _parse(path, reader):
         embedding_length=_positive(values, f"{architecture}.embedding_length"),
         head_count=_positive(values, f"{architecture}.attention.head_count"),
         head_count_kv=_positive(values, f"{architecture}.attention.head_count_kv"),
+        key_length=_positive(values, f"{architecture}.attention.key_length"),
+        value_length=_positive(values, f"{architecture}.attention.value_length"),
         chat_template=values.get(_TEMPLATE_KEY, ""),
         declares_tools=any(re.search(r"\btools\b", text) for text in templates),
         declares_vision=values.get("clip.has_vision_encoder") is True or any(

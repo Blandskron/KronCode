@@ -1,32 +1,12 @@
 # Etapa 4 — Model & Hardware Manager
 
-> **Estado de la Etapa:** `En progreso` (`16 SP` · 3 tareas · Hito objetivo: `v0.4.0-alpha.3`)
+> **Estado de la Etapa:** `En progreso` (`11 SP` · 2 tareas · Hito objetivo: `v0.4.0-alpha.3`)
 > **Objetivo de la Etapa:** Dotar a KronCode de un **Hardware Manager** capaz de perfilar CPU/RAM/GPU/VRAM/aceleradores reales y auto-optimizar parámetros anti-OOM con fallback a CPU, junto con el **KronCode Model Manager** gráfico para buscar y descargar modelos GGUF desde Hugging Face (con pausa/reanudación y verificación SHA-256), importar directorios externos/multi-shard, inspeccionar cabeceras GGUF de forma segura, hacer hot-swap de modelos y gestionar conexiones BYOK.
 
 ---
 
 ## Épica E4.2 — Optimización Automática, Administración de Modelos e Interfaz Gráfica
 ### Historia Técnica H4.2 — Auto-Tuning Anti-OOM, Hot-Swap, Benchmarks y UI del Model Manager
-
-#### `KC-04-T04` — Motor de auto-configuración anti-OOM (`n_ctx`, `n_gpu_layers`, `n_threads`, KV cache), recomendaciones y fallback automático a CPU
-- **Identificador único:** `KC-04-T04`
-- **Título:** Motor de auto-configuración anti-OOM (`n_ctx`, `n_gpu_layers`, `n_threads`, KV cache), recomendaciones y fallback automático a CPU
-- **Descripción:** Implementar `apps/inference/optimizer.py` que cruza los metadatos de `gguf_inspector` con `HardwareProfile` para calcular automáticamente `n_threads` (núcleos físicos óptimos), `n_gpu_layers` (offload total o parcial proporcional a VRAM), `n_ctx`, `n_batch`, `mmap`, cuantización de caché KV y límites de memoria; clasifica cada modelo en catálogo/Hugging Face (*Óptimo*, *Híbrido*, *Riesgo OOM*), bloquea preventivamente cargas que superarían la memoria física e implementa en `LlamaServerAdapter` la estrategia de **fallback automático a CPU** si falla la inicialización del backend GPU.
-- **Objetivo:** Evitar congelamientos por falta de memoria y maximizar los tokens/segundo sin exigir al usuario ser experto en parámetros de `llama.cpp`.
-- **Justificación técnica:** Mitiga directamente el riesgo `RSK-03` y cumple la Sección 9 de la misión.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-03-T02`, `KC-04-T01`, `KC-04-T03`.
-- **Archivos o componentes afectados:** `apps/inference/optimizer.py`, `apps/inference/backends/llama_server.py`, `apps/inference/backends/llamacpp.py`, `apps/inference/tests/test_optimizer_fallback.py`.
-- **Cambios requeridos:** Calculadora exacta de bytes de KV Cache por capa/arquitectura, perfiles automáticos con posibilidad de override experto con advertencia visual, y reintento controlado GPU → CPU.
-- **Riesgos:** Sobreestimar VRAM libre cuando otras aplicaciones gráficas la consumen en paralelo (aplicar margen de reserva de seguridad del 12 % en VRAM y 25 % en RAM del sistema).
-- **Consideraciones de seguridad:** Impedir DoS local sobre el equipo del desarrollador al intentar abrir modelos desproporcionados (ej. un 70B Q8 en una laptop de 16 GB).
-- **Criterios de aceptación:** Calcula `n_gpu_layers` completo para un modelo de 4.7 GB en 8 GB VRAM, offload parcial en 4 GB VRAM, bloquea un modelo de 24 GB en 8 GB RAM sin GPU y, ante fallo simulado de CUDA/Vulkan, reintenta y levanta exitosamente en CPU notificando el evento.
-- **Pruebas requeridas:** Matriz parametrizada de tests sobre los 4 perfiles de hardware de `compatibility_matrix.md` + test de inyección de fallo GPU → fallback CPU.
-- **Evidencias esperadas:** Suite `test_optimizer_fallback.py` pasando al 100 %.
-- **Definition of Done:** Cumple `RF-HW-02` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `LLM Local Specialist`, `AI Engineer`.
 
 #### `KC-04-T05` — Servicios de `ModelManager`: exploración Hugging Face, importación externa, hot-swap sin reinicio, roles y micro-benchmark local
 - **Identificador único:** `KC-04-T05`
@@ -37,7 +17,7 @@
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-04-T02`, `KC-04-T04`.
 - **Archivos o componentes afectados:** `apps/models_registry/models.py`, `apps/models_registry/migrations/0002_*.py`, `apps/models_registry/manager.py`, `apps/models_registry/hf_client.py`, `apps/models_registry/benchmark.py`, `apps/models_registry/tests/test_model_manager.py`.
-- **Cambios requeridos:** Llamar a `require_loadable` (`gguf_inspector.py`) antes de cargar cualquier GGUF, para cerrar `SEC-SUP-01`. Modelos `LocalModel` extendido (hash, shards, capabilities JSON, license, is_external_ref, last_benchmark), `ProviderConnection` y `RoleModelBinding`; servicio de escaneo e importación sin copia para rutas externas; runner de benchmark (`seed=42`).
+- **Cambios requeridos:** Valorar cada modelo con `plan_load` (`apps/inference/optimizer.py`). Guardar los ajustes de carga manuales, que `load()` ya admite. Modelos `LocalModel` extendido (hash, shards, capabilities JSON, license, is_external_ref, last_benchmark), `ProviderConnection` y `RoleModelBinding`; servicio de escaneo e importación sin copia para rutas externas; runner de benchmark (`seed=42`).
 - **Riesgos:** Al eliminar un modelo registrado como referencia externa (`is_external_ref=True`), por defecto solo debe desvincularse del registro salvo que el usuario marque explícitamente *"Borrar también el archivo físico del disco"*.
 - **Consideraciones de seguridad:** Prohibir eliminación física de archivos fuera de carpetas gestionadas sin doble confirmación explícita; asegurar que `.gitignore` mantenga excluidos `*.gguf` y `models/`.
 - **Criterios de aceptación:** Escanea y registra GGUF existentes en disco con sus metadatos reales, importa rutas externas, cambia el modelo cargado en memoria sin reiniciar Django, mide TTFT/tok/s en benchmark y valida conectividad de proveedores remotos.

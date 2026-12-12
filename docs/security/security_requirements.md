@@ -46,6 +46,6 @@ Todo Pull Request o entrega de agente debe satisfacer estos controles antes de s
 | `SEC-FS-01` | Implementado | `KC-01-T01` |
 | `SEC-PROC-01` | Implementado | `KC-01-T01`, `KC-01-T08` |
 | `SEC-SEC-01` | Parcial: la clave de Django y las API keys (`apps/accounts/vault.py`) usan el llavero; falta la pantalla para introducirlas (`KC-04-T06`) | `KC-02-T01`, `KC-03-T04` |
-| `SEC-SUP-01` | Parcial: las descargas verifican el SHA-256 y la plantilla antes de activarse; falta el bloqueo al cargar modelos añadidos a mano | `KC-04-T01`, `KC-04-T02`, `KC-04-T05` |
+| `SEC-SUP-01` | Cumplido: las descargas verifican el SHA-256 antes de activarse y ningún motor local carga un GGUF incompleto o con una plantilla peligrosa | `KC-04-T01`, `KC-04-T02`, `KC-04-T04` |
 | `SEC-SUP-02` | Parcial: el bundle se verifica sin secretos ni datos; faltan checksums publicados y firma | `KC-02-T05`, Etapa 12 |
 
