@@ -15,7 +15,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
-from desktop import APP_VERSION
+from desktop import APP_VERSION, bridge
 from desktop.config import MIN_WINDOW, DesktopState, WindowGeometry
 from desktop.launcher import BootstrapError
 from desktop.lock import InstanceActive, instance_lock
@@ -416,6 +416,25 @@ class ShellLifecycleTests(TemporaryInstallation):
         shell._boot.start()
         shell._boot.join(10)
         self.assertEqual(shell.api.recovery_details()["message"], GENERIC_FAILURE)
+
+
+class EvalFreeBridgeTests(SimpleTestCase):
+    def test_bridge_never_evaluates_strings_so_the_csp_stays_strict(self):
+        from webview import util
+
+        from apps.core.middleware import CSP
+
+        original = util.load_js_files
+        self.addCleanup(setattr, util, "load_js_files", original)
+        window = SimpleNamespace(run_js=lambda script: script, evaluate_js=None)
+        with patch.object(util, "load_js_files", lambda target, platform: ("api();", "finish();")):
+            bridge.install(window)
+            bridge.install(window)
+            code, finish = util.load_js_files(window, "gtkwebkit2")
+        self.assertEqual((code, finish), ("api();" + bridge.CREATE_API, "finish();"))
+        self.assertEqual(window.evaluate_js("1"), "1")
+        self.assertNotRegex(bridge.CREATE_API, r"\beval\b|new Function")
+        self.assertNotIn("unsafe-eval", CSP)
 
 
 class WorkspacePickerTemplateTests(TestCase):

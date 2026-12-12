@@ -667,7 +667,7 @@
         "path": "tests/desktop/test_server_handshake.py"
       },
       {
-        "effective_test_count": 26,
+        "effective_test_count": 27,
         "path": "tests/desktop/test_shell_api.py"
       },
       {

@@ -135,7 +135,9 @@ def desktop_handshake(request):
         return HttpResponseForbidden("Inicia sesión con la contraseña del perfil Desktop.")
     if request.method == "GET":
         response = render(request, "accounts/desktop_handshake.html")
-        response.headers["Referrer-Policy"] = "no-referrer"
+        # Con `no-referrer`, WebKit envía `Origin: null` y el control de origen rechaza el enlace.
+        # El código viaja en el fragmento, que nunca forma parte de Referer.
+        response.headers["Referrer-Policy"] = "same-origin"
         return response
 
     if not session.consume(request.POST.get("nonce")):

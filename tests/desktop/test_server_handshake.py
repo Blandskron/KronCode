@@ -104,6 +104,7 @@ class DesktopNetworkTests(SimpleTestCase):
         page = client.get(HANDSHAKE)
         self.assertEqual(page.status_code, 200)
         self.assertIn("/static/js/desktop-handshake.js", page.text)
+        self.assertEqual(page.headers["Referrer-Policy"], "same-origin")
         if barrier is not None:
             barrier.wait(timeout=10)
         return client.post(

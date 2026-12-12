@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from apps.core.paths import bundle_root, local_config_path, local_paths
 from apps.core.process_env import clean_subprocess_env
+from desktop import bridge
 from desktop.config import MIN_WINDOW, DesktopState, WindowGeometry
 from desktop.launcher import launcher_log
 from desktop.lock import InstanceActive
@@ -397,6 +398,8 @@ class DesktopShell:
             text_select=True, zoomable=True, background_color="#121318",
         )
         self.api.attach(self.window)
+        if bridge.needs_eval_free_bridge():
+            bridge.install(self.window)
         self.tracker.connect(self.window.events)
         self.window.events.closing += self._on_closing
         storage = self._paths.data / "webview"
