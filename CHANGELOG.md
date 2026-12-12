@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Descargas de modelos (KC-04-T02):** `apps/runtime/downloader.py` descarga modelos que se pueden pausar, reanudar y cancelar, también tras reiniciar KronCode. Comprueba el espacio en disco, sigue sólo redirecciones HTTPS y entrega el avance por SSE en `/runtime/downloads/events/`. El archivo se activa cuando coincide su SHA-256 y su plantilla es segura. Todavía no hay pantalla ni buscador para iniciarlas. Probado con un servidor local; falta una descarga real desde Hugging Face.
 - **Lector de cabeceras GGUF (KC-04-T01):** `gguf_inspector.py` obtiene arquitectura, parámetros, cuantización, contexto, capas, licencia y plantilla de chat sin cargar el modelo. Agrupa los modelos divididos, nombra las partes que faltan y rechaza cabeceras truncadas o manipuladas. Marca las plantillas con código para escapar de Jinja (`CVE-2024-34359`). Los motores todavía no lo usan al cargar. Con un modelo real de 151.936 tokens tarda entre 25 y 50 ms según la carga del equipo; el límite acordado es de 100 ms.
 - **Kron Design System:** Base visual común del ecosistema Kron en `static/kds/`, con tokens `--kron-*` en cuatro niveles, componentes por Atomic Design y la identidad terracota de KronCode aparte, en `brand.css`. Inter, JetBrains Mono y Lucide se sirven en local. Incluye documentación en `docs/design-system/`, un catálogo vivo sólo para desarrollo y las skills `kron-design-system`, `kron-branding`, `django-frontend` y `ui-ux-pro-max`.
 - **Interfaz renovada:** Todas las pantallas usan los componentes nuevos, con densidad compacta, acciones principales neutras y una barra superior con la ruta. Añade atajos (`Ctrl+B`, `Ctrl+L`, `Ctrl+/`), enlace para saltar al contenido y envíos ocupados sin duplicados. Los errores permanecen hasta cerrarlos y la auditoría permite filtrar los envíos a modelos.
@@ -36,6 +37,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Backlog:** Los pendientes detectados en los ciclos 12–17 se consolidaron en el roadmap.
 
 ### Fixed
+- **Cancelación en Windows:** Detener una respuesta podía tardar hasta agotar el tiempo de espera si el servidor no enviaba datos. Ahora la conexión se cierra al momento.
 - **Bundle Desktop:** Incluye las etiquetas de plantilla, el middleware y los demás módulos que Django carga por nombre. Sin ellos el ejecutable no arrancaba.
 - **WebKitGTK:** La sesión Desktop y el puente nativo funcionan en Linux sin relajar la CSP.
 - **Pantalla de recuperación:** Espera a que termine de cargar la pantalla inicial. Un fallo de arranque muy rápido podía dejarla sin diagnóstico.

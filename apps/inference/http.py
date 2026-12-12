@@ -4,6 +4,7 @@ import ipaddress
 import json
 import logging
 import math
+import os
 import socket
 import time
 from contextlib import contextmanager
@@ -125,11 +126,25 @@ class _Connection:
             socket.socket.shutdown(connection, socket.SHUT_RDWR)
         except OSError:
             pass
+        if os.name == "nt":
+            # En Windows, `shutdown` no despierta al hilo que espera datos; cerrar el descriptor, sí.
+            # `detach` evita que ese hilo lo cierre otra vez cuando ya pertenezca a otra conexión.
+            try:
+                descriptor = connection.detach()
+                if descriptor != -1:
+                    socket.close(descriptor)
+            except OSError:
+                pass
 
 
 @contextmanager
-def open_response(method, url, *, headers=None, payload=None, token=None, timeout=None, transport=None, secrets=()):
-    """Abrir una respuesta en streaming y normalizar los errores de red y de estado."""
+def open_response(
+    method, url, *, headers=None, payload=None, token=None, timeout=None, transport=None, secrets=(), accept=(200,),
+):
+    """Abrir una respuesta en streaming y normalizar los errores de red y de estado.
+
+    `accept` son los códigos que se entregan a quien llama. Las redirecciones nunca se siguen solas.
+    """
     connection = _Connection(url, token)
     limits = httpx.Timeout(timeout or READ_TIMEOUT, connect=min(timeout or CONNECT_TIMEOUT, CONNECT_TIMEOUT))
     if token is not None:
@@ -142,7 +157,7 @@ def open_response(method, url, *, headers=None, payload=None, token=None, timeou
             method, url, json=payload, headers={"User-Agent": "KronCode", **(headers or {})},
             extensions={"trace": connection.trace},
         ) as response:
-            if response.status_code != 200:
+            if response.status_code not in accept:
                 raise http_error(response, secrets)
             yield response
     except httpx.TimeoutException:

@@ -1,3 +1,6 @@
+import socket
+import threading
+import time
 from unittest.mock import patch
 
 import httpx
@@ -227,3 +230,34 @@ class EndpointTests(SimpleTestCase):
                 with self.assertRaises(e.EndpointNotAllowedError):
                     http._Connection(url, None).trace("connection.connect_tcp.complete", {"return_value": stream})
                 self.assertTrue(stream.closed)
+
+
+class AbortTests(SimpleTestCase):
+    def test_cancelling_wakes_a_request_to_a_silent_server(self):
+        """El servidor acepta la petición y no responde ni cierra: cancelar no puede depender de él."""
+        for head in (b"", b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nabc"):
+            with self.subTest(head), socket.create_server(("127.0.0.1", 0)) as listener:
+                accepted = []
+
+                def serve():
+                    connection, _ = listener.accept()
+                    accepted.append(connection)
+                    connection.recv(4096)
+                    connection.sendall(head)
+
+                threading.Thread(target=serve, daemon=True).start()
+                token, cancelled = CancellationToken(), []
+
+                def cancel():
+                    time.sleep(0.5)
+                    cancelled.append(time.monotonic())
+                    token.cancel()
+
+                threading.Thread(target=cancel, daemon=True).start()
+                url = f"http://127.0.0.1:{listener.getsockname()[1]}/"
+                with self.assertRaises(e.InferenceError):
+                    with http.open_response("GET", url, token=token, timeout=20) as response:
+                        list(response.iter_raw())
+                self.assertTrue(cancelled)
+                self.assertLess(time.monotonic() - cancelled[0], 5)
+                accepted[0].close()
