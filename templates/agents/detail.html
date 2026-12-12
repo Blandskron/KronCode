@@ -1,208 +1,126 @@
 {% extends 'base/base.html' %}
+{% load kron %}
 
 {% block title %}Sesión {{ session.id }} · KronCode{% endblock %}
-
+{% block topbar_parent %}<a href="{% url 'session_list' %}">Agente de código</a>{% icon "chevron-right" "sm" %}{% endblock %}
 {% block topbar_title %}Sesión {{ session.id }}{% endblock %}
-
-{% block topbar_actions %}
-    <a class="btn btn--sm btn--ghost" href="{% url 'session_list' %}">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
-        <span class="hide-mobile">Sesiones</span>
-    </a>
-{% endblock %}
+{% block topbar_actions %}{% include 'agents/_status_badge.html' with session=session only %}{% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <div class="page-head__text">
-        <div class="row row--wrap mb-2">
-            {% include 'agents/_status_badge.html' with session=session only %}
-            <a class="badge badge--mono" href="{% url 'project_detail' session.workspace.id %}">
-                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder"></use></svg>
-                {{ session.workspace.name }}
-            </a>
-        </div>
-        <h2>Objetivo de la sesión</h2>
-        <p style="color: var(--text)">{{ session.task_description }}</p>
-    </div>
-</div>
+<section class="stack stack-2" aria-labelledby="task-title">
+    <h2 class="eyebrow" id="task-title">Objetivo</h2>
+    <p class="task">{{ session.task_description }}</p>
+</section>
 
-<div class="grid grid--stats mb-8">
-    <div class="stat">
-        <div class="stat__label">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-gauge"></use></svg>
-            Presupuesto
-        </div>
-        <div class="stat__value">{{ session.iterations }}<span class="faint" style="font-size: var(--text-lg)">/{{ session.budget }}</span></div>
-        <div class="meter mt-4">
-            <div class="meter__fill{% if session.iterations >= session.budget %} meter__fill--danger{% endif %}"
-                 style="width: {% widthratio session.iterations session.budget 100 %}%"></div>
-        </div>
+<section class="metrics" aria-label="Resumen de la sesión">
+    <a class="metric" href="{% url 'project_detail' session.workspace.id %}">
+        <span class="metric__label">Workspace</span><span class="metric__value metric__value--text truncate">{{ session.workspace.name }}</span>
+    </a>
+    <div class="metric">
+        <span class="metric__label">Iteraciones</span>
+        <span class="metric__value metric__value--text num">{{ session.iterations }} de {{ session.budget }}</span>
+        {% include 'components/budget.html' with session=session only %}
     </div>
-    <div class="stat">
-        <div class="stat__label">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-activity"></use></svg>
-            Pasos
-        </div>
-        <div class="stat__value">{{ steps|length }}</div>
+    <div class="metric">
+        <span class="metric__label">Inicio</span>
+        <span class="metric__value metric__value--text num">{{ session.created_at|date:"d M, H:i" }}</span>
     </div>
-    <div class="stat">
-        <div class="stat__label">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-            Inicio
-        </div>
-        <div class="stat__value" style="font-size: var(--text-lg)">{{ session.created_at|date:"H:i" }}</div>
-        <div class="stat__foot">{{ session.created_at|date:"d M Y" }}</div>
+    <div class="metric">
+        <span class="metric__label">Última actividad</span>
+        {% include 'components/relative_time.html' with value=session.updated_at class="metric__value metric__value--text" only %}
     </div>
-    <div class="stat">
-        <div class="stat__label">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-refresh"></use></svg>
-            Última actividad
-        </div>
-        <div class="stat__value" style="font-size: var(--text-lg)"
-             data-relative="{{ session.updated_at|date:'c' }}">{{ session.updated_at|date:"H:i" }}</div>
-        <div class="stat__foot">{{ session.updated_at|date:"d M Y, H:i" }}</div>
-    </div>
-</div>
+</section>
 
-<h3 class="mb-4">Cadena de pasos</h3>
-
-{% if steps %}
-<div class="timeline">
-    {% for step in steps %}
-        <div class="step">
+<section class="stack stack-4" aria-labelledby="steps-title">
+    <h2 id="steps-title">Pasos</h2>
+    {% if steps %}
+    <ol class="timeline">
+        {% for step in steps %}
+        <li class="step">
             <div class="step__rail">
-                <span class="step__dot{% if not step.is_approved %} step__dot--pending{% endif %}">
-                    {% if not step.is_approved %}
-                        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"></use></svg>
-                    {% elif step.tool_name %}
-                        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-wrench"></use></svg>
-                    {% else %}
-                        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-spark"></use></svg>
-                    {% endif %}
+                <span class="step__mark{% if not step.is_approved %} step__mark--pending{% endif %}">
+                    {% if not step.is_approved %}{% icon "triangle-alert" "sm" %}{% elif step.tool_name %}{% icon "wrench" "sm" %}{% else %}{% icon "sparkles" "sm" %}{% endif %}
                 </span>
-                <span class="step__line"></span>
             </div>
-
             <div class="step__body">
-                <div class="step__label">
-                    <span>Paso {{ forloop.counter }}</span>
-                    {% if step.tool_name %}
-                        <span class="badge badge--mono badge--accent">{{ step.tool_name }}</span>
-                    {% endif %}
-                    {% if not step.is_approved %}
-                        <span class="badge badge--warning">Pendiente de aprobación</span>
-                    {% endif %}
-                    <time class="push nowrap" style="text-transform: none; letter-spacing: 0"
-                          datetime="{{ step.created_at|date:'c' }}">{{ step.created_at|date:"H:i:s" }}</time>
+                <div class="step__head">
+                    <h3>Paso {{ forloop.counter }}</h3>
+                    {% if step.tool_name %}<span class="badge badge--mono">{{ step.tool_name }}</span>{% endif %}
+                    {% if not step.is_approved %}<span class="badge badge--warning">Pendiente de aprobación</span>{% endif %}
+                    <time class="push xs num subtle" datetime="{{ step.created_at|date:'c' }}">{{ step.created_at|date:"H:i:s" }}</time>
                 </div>
-
-                {% if step.thought %}
-                    <p class="step__thought">{{ step.thought }}</p>
-                {% endif %}
-
+                {% if step.thought %}<p class="step__thought">{{ step.thought }}</p>{% endif %}
                 {% if step.tool_args %}
-                    <div class="code-block">
-                        <div class="code-block__head">
-                            <span>argumentos</span>
-                            <div class="code-block__head-actions">
-                                <button type="button" class="icon-btn" data-copy="closest-pre"
-                                        aria-label="Copiar argumentos" title="Copiar">
-                                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"></use></svg>
-                                </button>
-                            </div>
+                <div class="code-block">
+                    <div class="code-block__head">
+                        <span class="code-block__name">Argumentos</span>
+                        <div class="code-block__head-actions">
+                            <button type="button" class="icon-btn icon-btn--sm" data-copy="closest-pre" aria-label="Copiar argumentos" title="Copiar">{% icon "copy" "sm" %}</button>
                         </div>
-                        <pre><code>{{ step.tool_args }}</code></pre>
                     </div>
+                    <pre class="output" tabindex="0" role="region" aria-label="Argumentos del paso {{ forloop.counter }}">{{ step.tool_args|pretty_json }}</pre>
+                </div>
                 {% endif %}
-
                 {% if step.tool_result %}
-                    <div class="code-block">
-                        <div class="code-block__head">
-                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-terminal"></use></svg>
-                            <span>resultado</span>
-                            <div class="code-block__head-actions">
-                                <button type="button" class="icon-btn" data-copy="closest-pre"
-                                        aria-label="Copiar resultado" title="Copiar">
-                                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-copy"></use></svg>
-                                </button>
-                            </div>
+                <div class="code-block">
+                    <div class="code-block__head">
+                        <span class="code-block__name">{% if step.is_approved %}Resultado{% else %}Vista previa, aún sin aplicar{% endif %}</span>
+                        <div class="code-block__head-actions">
+                            <button type="button" class="icon-btn icon-btn--sm" data-copy="closest-pre" aria-label="Copiar resultado" title="Copiar">{% icon "copy" "sm" %}</button>
                         </div>
-                        <pre class="output" style="border: 0; border-radius: 0; max-height: 20rem" data-diff>{{ step.tool_result }}</pre>
                     </div>
+                    <pre class="output" tabindex="0" role="region" aria-label="Resultado del paso {{ forloop.counter }}" data-diff>{{ step.tool_result }}</pre>
+                </div>
                 {% endif %}
 
                 {% if not step.is_approved and session.status == 'waiting_approval' %}
-                    <div class="callout callout--warning">
-                        <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
-                        <div class="callout__body">
-                            <p class="strong mb-2">El agente necesita tu aprobación para continuar</p>
-                            <p class="small mb-4">
-                                Revisa la herramienta, sus argumentos y la vista previa.
-                                La aprobación autoriza este paso. Las pruebas pueden ejecutar
-                                código del workspace.
-                            </p>
-                            <form action="{% url 'session_approve' session.id %}" method="post"
-                                  data-confirm="El agente ejecutará este paso y continuará con la siguiente iteración."
-                                  data-confirm-title="Aprobar paso"
-                                  data-confirm-ok="Aprobar y continuar">
-                                {% csrf_token %}
-                                <input type="hidden" name="step_id" value="{{ step.pk }}">
-                                <button type="submit" class="btn btn--primary">
-                                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"></use></svg>
-                                    Aprobar y continuar
-                                </button>
-                            </form>
-                        </div>
+                <div class="callout callout--warning">
+                    {% icon "shield" %}
+                    <div class="callout__body">
+                        <p class="callout__title">El agente espera tu aprobación</p>
+                        <p>Revisa la herramienta, los argumentos y la vista previa. Apruebas sólo este paso. Las pruebas pueden ejecutar código del workspace.</p>
+                        <form class="callout__actions" action="{% url 'session_approve' session.id %}" method="post"
+                              data-confirm="El agente ejecutará este paso y pasará a la siguiente iteración."
+                              data-confirm-title="Aprobar el paso {{ forloop.counter }}" data-confirm-ok="Aprobar y continuar"
+                              data-confirm-tone="primary" data-busy="Ejecutando el paso…">
+                            {% csrf_token %}
+                            <input type="hidden" name="step_id" value="{{ step.pk }}">
+                            <button type="submit" class="btn btn--primary">{% icon "check" "sm" %}Aprobar y continuar</button>
+                        </form>
                     </div>
+                </div>
                 {% endif %}
             </div>
-        </div>
-    {% endfor %}
-</div>
-{% else %}
-    <div class="card">
-        <div class="empty">
-            <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-bot"></use></svg></span>
-            <h3>Sin pasos registrados</h3>
-            <p>El agente todavía no ha producido ninguna iteración para esta sesión.</p>
-        </div>
-    </div>
-{% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+        {% include 'components/empty.html' with icon="bot" text="El agente todavía no ha registrado pasos en esta sesión." compact=True only %}
+    {% endif %}
+</section>
 
 {% if session.status == 'running' %}
-    <div class="callout callout--info mt-8">
-        <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
-        <div class="callout__body">
-            <p class="strong mb-2">El orquestador avanza una iteración por petición</p>
-            <p class="small mb-4">
-                Esta sesión no corre en segundo plano: cada iteración se ejecuta cuando la
-                solicitas desde aquí.
-            </p>
-            <form action="{% url 'session_approve' session.id %}" method="post">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="advance">
-                <button type="submit" class="btn">
-                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"></use></svg>
-                    Ejecutar siguiente iteración
-                </button>
-            </form>
-        </div>
+<div class="callout callout--info">
+    {% icon "info" %}
+    <div class="callout__body">
+        <p class="callout__title">La sesión avanza cuando tú lo pides</p>
+        <p>No trabaja en segundo plano: cada iteración empieza desde aquí.</p>
+        <form class="callout__actions" action="{% url 'session_approve' session.id %}" method="post" data-busy="Ejecutando…">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="advance">
+            <button type="submit" class="btn btn--primary">{% icon "play" "sm" %}Ejecutar la siguiente iteración</button>
+        </form>
     </div>
+</div>
 {% elif session.status == 'completed' %}
-    <div class="callout callout--success mt-8">
-        <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
-        <div class="callout__body">
-            <p class="strong">Tarea completada</p>
-            <p class="small">El agente cerró la sesión por su cuenta tras alcanzar el objetivo.</p>
-        </div>
-    </div>
+<div class="callout callout--success">
+    {% icon "circle-check" %}
+    <div class="callout__body"><p class="callout__title">Tarea completada</p><p>El agente dio por cumplido el objetivo y cerró la sesión.</p></div>
+</div>
 {% elif session.status == 'failed' %}
-    <div class="callout mt-8" style="background: var(--danger-quiet); border-color: color-mix(in srgb, var(--danger) 35%, transparent)">
-        <svg class="icon" style="color: var(--danger)" aria-hidden="true"><use href="#i-alert"></use></svg>
-        <div class="callout__body">
-            <p class="strong">Sesión detenida</p>
-            <p class="small">Revisa el último paso para ver el motivo registrado por el orquestador.</p>
-        </div>
-    </div>
+<div class="callout callout--danger">
+    {% icon "circle-alert" %}
+    <div class="callout__body"><p class="callout__title">Sesión detenida</p><p>El último paso indica el motivo. Para intentarlo de nuevo, inicia otra tarea.</p></div>
+</div>
 {% endif %}
 {% endblock %}

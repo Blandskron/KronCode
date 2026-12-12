@@ -2,7 +2,7 @@
 
 > **Documento:** Compuertas verificables de calidad, protocolos de medición, objetivos de rendimiento y taxonomía de pruebas automatizadas
 > **Versión:** 1.1 (incorpora la estrategia de pruebas)
-> **Fecha:** 2026-12-11
+> **Fecha:** 2026-12-12
 > **Línea base:** Las mediciones históricas corresponden al commit `c3018d1`. Las evidencias de tareas implementadas se registran en los [archivos de fase](../roadmap/ROADMAP.md#5-índice-de-documentos-detallados-de-fases-del-roadmap).
 
 ---
@@ -101,3 +101,25 @@ flowchart TB
 `python manage.py test` ejecuta la suite Django. La [guía de desarrollo](../../DEVELOPMENT.md#ejecución-de-pruebas) incluye la prueba de arranque ASGI y las comprobaciones en Chrome. Las cantidades se mantienen en el [catálogo](../generated/asset-catalog.json) y los resultados por plataforma de las tareas en curso en los [archivos de fase](../roadmap/phases/).
 
 Añade cobertura a cada componente conforme se incorpore al producto. Consulta las tareas del [backlog](../roadmap/backlog.md) para saber qué suites se añadirán en las siguientes etapas.
+
+---
+
+## 7. Interfaz y Kron Design System
+
+Obligatorio para todo cambio visible. La suite Django ya ejecuta `kds.py check`.
+
+```bash
+python .agents/skills/kron-design-system/scripts/kds.py check
+python tests/smoke/ui_quality.py --modules "<ruta>/node_modules" --lighthouse
+python tests/smoke/desktop_window.py
+```
+
+`ui_quality.py` crea una instalación temporal con datos de ejemplo y recorre 31 pantallas en cuatro tamaños y dos temas. Falla ante cualquier regla de axe (WCAG 2.2 AA y buenas prácticas), desborde horizontal, objetivo menor de 24 px, fuente no cargada, error de consola o petición externa. Después ejecuta los flujos de teclado y formularios. Lighthouse exige 90 o más en rendimiento, accesibilidad y buenas prácticas.
+
+`--shots <carpeta>` guarda capturas, `--report <archivo>` el resultado y `--only <pantalla>` limita la revisión durante el desarrollo.
+
+Playwright, axe y Lighthouse se instalan fuera del repositorio (ADR-0012) y usan el Chrome del equipo:
+
+```bash
+npm install --prefix "<ruta>" --ignore-scripts playwright@1.66.0 @axe-core/playwright@4.14.1 lighthouse@13.8.0
+```

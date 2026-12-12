@@ -1,0 +1,119 @@
+/*
+ * Kron Design System — Nivel 2: tokens semánticos.
+ * Cada decisión de interfaz lee estos nombres. El claro es el predeterminado;
+ * `data-theme="dark"` (o `.dark`) cambia el tema en <html> o en un contenedor.
+ *
+ * El acento llega del branding del producto (`--kron-product-*`, nivel 4). Sin
+ * branding, el sistema queda neutro y sigue siendo utilizable.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Superficies */
+  --kron-bg: var(--kron-gray-0);
+  --kron-bg-subtle: var(--kron-gray-50);
+  --kron-bg-muted: var(--kron-gray-100);
+  --kron-bg-emphasis: var(--kron-gray-150);
+  --kron-surface: var(--kron-gray-0);
+  --kron-surface-raised: var(--kron-gray-0);
+  --kron-overlay: rgba(10, 10, 10, 0.48);
+
+  /* Bordes */
+  --kron-border: var(--kron-gray-200);
+  --kron-border-strong: var(--kron-gray-300);
+  --kron-border-input: var(--kron-gray-450); /* ≥ 3:1 (WCAG 1.4.11) */
+
+  /* Texto. `tertiary` sólo sobre bg, bg-subtle y surface: en bg-muted baja de 4.5:1 */
+  --kron-text: var(--kron-gray-900);
+  --kron-text-secondary: var(--kron-gray-600);
+  --kron-text-tertiary: var(--kron-gray-500);
+  --kron-text-disabled: var(--kron-gray-400);
+  --kron-text-inverse: var(--kron-gray-0);
+
+  /* Acción principal: negro sobre claro */
+  --kron-action: var(--kron-gray-900);
+  --kron-action-hover: var(--kron-gray-700);
+  --kron-action-active: var(--kron-gray-950);
+  --kron-on-action: var(--kron-gray-0);
+
+  /* Identidad del producto (≈ 10 %) */
+  --kron-accent: var(--kron-product-accent, var(--kron-gray-900));
+  --kron-accent-strong: var(--kron-product-accent-strong, var(--kron-gray-900));
+  --kron-accent-solid: var(--kron-product-accent-solid, var(--kron-gray-900));
+  --kron-accent-subtle: var(--kron-product-accent-subtle, var(--kron-gray-100));
+  --kron-accent-border: var(--kron-product-accent-border, var(--kron-gray-300));
+  --kron-focus-ring: var(--kron-product-focus-ring, var(--kron-gray-900));
+  --kron-selection: var(--kron-product-selection, rgba(10, 10, 10, 0.16));
+
+  /* Neutros interactivos */
+  --kron-hover: var(--kron-gray-100);
+  --kron-pressed: var(--kron-gray-150);
+  --kron-selected: var(--kron-gray-100);
+
+  /* Estados (siempre con icono o texto, nunca sólo color) */
+  --kron-success: var(--kron-green-700);
+  --kron-success-subtle: var(--kron-green-50);
+  --kron-warning: var(--kron-amber-800);
+  --kron-warning-subtle: var(--kron-amber-50);
+  --kron-danger: var(--kron-red-700);
+  --kron-danger-subtle: var(--kron-red-50);
+  --kron-info: var(--kron-blue-700);
+  --kron-info-subtle: var(--kron-blue-50);
+
+  /* Elevación: primero bordes; la sombra queda para capas flotantes */
+  --kron-shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --kron-shadow-overlay: 0 16px 48px rgba(0, 0, 0, 0.16);
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --kron-bg: var(--kron-gray-950);
+  --kron-bg-subtle: var(--kron-gray-925);
+  --kron-bg-muted: var(--kron-gray-850);
+  --kron-bg-emphasis: var(--kron-gray-800);
+  --kron-surface: var(--kron-gray-925);
+  --kron-surface-raised: var(--kron-gray-850);
+  --kron-overlay: rgba(0, 0, 0, 0.64);
+
+  --kron-border: var(--kron-gray-750);
+  --kron-border-strong: var(--kron-gray-725);
+  --kron-border-input: var(--kron-gray-500);
+
+  --kron-text: var(--kron-gray-100);
+  --kron-text-secondary: var(--kron-gray-400);
+  --kron-text-tertiary: var(--kron-gray-450);
+  --kron-text-disabled: var(--kron-gray-550);
+  --kron-text-inverse: var(--kron-gray-950);
+
+  --kron-action: var(--kron-gray-100);
+  --kron-action-hover: var(--kron-gray-300);
+  --kron-action-active: var(--kron-gray-0);
+  --kron-on-action: var(--kron-gray-950);
+
+  --kron-accent: var(--kron-product-accent, var(--kron-gray-100));
+  --kron-accent-strong: var(--kron-product-accent-strong, var(--kron-gray-100));
+  --kron-accent-solid: var(--kron-product-accent-solid, var(--kron-gray-100));
+  --kron-accent-subtle: var(--kron-product-accent-subtle, var(--kron-gray-800));
+  --kron-accent-border: var(--kron-product-accent-border, var(--kron-gray-725));
+  --kron-focus-ring: var(--kron-product-focus-ring, var(--kron-gray-100));
+  --kron-selection: var(--kron-product-selection, rgba(255, 255, 255, 0.22));
+
+  --kron-hover: var(--kron-gray-850);
+  --kron-pressed: var(--kron-gray-800);
+  --kron-selected: var(--kron-gray-800);
+
+  --kron-success: var(--kron-green-400);
+  --kron-success-subtle: rgba(74, 222, 128, 0.1);
+  --kron-warning: var(--kron-amber-300);
+  --kron-warning-subtle: rgba(252, 211, 77, 0.1);
+  --kron-danger: var(--kron-red-400);
+  --kron-danger-subtle: rgba(248, 113, 113, 0.12);
+  --kron-info: var(--kron-blue-400);
+  --kron-info-subtle: rgba(96, 165, 250, 0.12);
+
+  --kron-shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--kron-gray-750);
+  --kron-shadow-overlay: 0 16px 48px rgba(0, 0, 0, 0.6);
+}

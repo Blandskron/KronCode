@@ -1,0 +1,123 @@
+/* Moléculas: lista de filas, tabla, lista de descripción y árbol. */
+.list {
+  padding: 0;
+  list-style: none;
+}
+
+.list__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--kron-space-3);
+  min-width: 0;
+  padding: var(--kron-row-padding) var(--kron-card-padding);
+  border-bottom: 1px solid var(--kron-border);
+  color: var(--kron-text);
+  text-decoration: none;
+}
+
+.list__item:last-child { border-bottom: 0; }
+/* Si la fila tiene un enlace principal, toda ella es el objetivo. */
+a.list__item:hover, .list__item:has(.list__title a):hover { background: var(--kron-table-row-hover); }
+.list__item > .icon { color: var(--kron-text-secondary); }
+.list__main { flex: 1; min-width: 0; }
+.list__title a { display: inline-block; max-width: 100%; min-height: 24px; overflow: hidden; color: inherit; line-height: 24px; text-decoration: none; text-overflow: ellipsis; vertical-align: top; }
+.list__title a::after { content: ""; position: absolute; inset: 0; }
+.list__title a:hover { text-decoration: underline; }
+.list__item > form, .list__actions { position: relative; z-index: 1; }
+a.list__item:focus-visible { outline-offset: -2px; }
+
+.list__title {
+  overflow: hidden;
+  font-weight: var(--kron-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list__title--wrap { overflow-wrap: anywhere; white-space: normal; }
+.list__sub, .list__meta { color: var(--kron-text-secondary); font-size: var(--kron-font-size-12); }
+.list__meta { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.list__actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: var(--kron-space-2); }
+
+@media (max-width: 600px) {
+  .list__item--stack { flex-wrap: wrap; }
+  .list__item--stack > .list__main { flex-basis: calc(100% - 40px); }
+}
+
+.table-wrap { overflow-x: auto; }
+.table-wrap:focus-visible { outline-offset: -2px; }
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--kron-font-size-13);
+  text-align: left;
+}
+
+.table th {
+  padding: var(--kron-space-2) var(--kron-card-padding);
+  border-bottom: 1px solid var(--kron-border);
+  background: var(--kron-table-header-bg);
+  color: var(--kron-text-secondary);
+  font-size: var(--kron-font-size-12);
+  font-weight: var(--kron-font-weight-medium);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--kron-space-2) var(--kron-card-padding);
+  border-bottom: 1px solid var(--kron-border);
+  vertical-align: top;
+}
+
+.table tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover { background: var(--kron-table-row-hover); }
+/* En pantallas estrechas cada fila se apila para no esconder el detalle. */
+@media (max-width: 600px) {
+  .table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .table--stack tbody, .table--stack tr, .table--stack td { display: block; }
+  .table--stack tr { padding: var(--kron-row-padding) 0; border-bottom: 1px solid var(--kron-border); }
+  .table--stack tr:last-child { border-bottom: 0; }
+  .table--stack td { padding: 2px var(--kron-card-padding); border: 0; }
+}
+
+.table__fill { width: 100%; min-width: 220px; overflow-wrap: anywhere; }
+
+/* Clave a la izquierda y valor a la derecha. */
+.desc {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--kron-space-2) var(--kron-space-6);
+  font-size: var(--kron-font-size-13);
+}
+
+.desc dt { color: var(--kron-text-secondary); }
+.desc dd { overflow-wrap: anywhere; text-align: right; }
+.desc--start dd { text-align: left; }
+
+.tree {
+  padding: 0;
+  list-style: none;
+}
+
+.tree__row {
+  display: flex;
+  align-items: center;
+  gap: var(--kron-space-2);
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 var(--kron-space-2);
+  border-radius: var(--kron-radius-6);
+  color: var(--kron-text);
+  font-size: var(--kron-font-size-13);
+  text-decoration: none;
+}
+
+.tree__row > .icon { color: var(--kron-text-secondary); }
+a.tree__row:hover { background: var(--kron-hover); }
+.tree__row--file { color: var(--kron-text-secondary); }
+.tree__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (pointer: coarse) {
+  .tree__row { min-height: 44px; }
+}

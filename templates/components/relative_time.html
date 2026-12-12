@@ -1,0 +1,1 @@
+{% comment %}Fecha absoluta que app.js convierte en relativa y conserva en `title`.{% endcomment %}<time{% if class %} class="{{ class }}"{% endif %} datetime="{{ value|date:'c' }}" data-relative>{{ value|date:"d M Y, H:i" }}</time>

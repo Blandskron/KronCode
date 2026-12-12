@@ -1,21 +1,11 @@
-{% comment %}
-Selector de tema de tres estados. El estado activo lo marca theme.js leyendo
-la preferencia guardada, por lo que no hay ninguna opción marcada por defecto
-en el HTML.
+{% load kron %}{% comment %}
+Selector de tema de tres estados. theme.js marca el activo a partir de la
+preferencia guardada, así que el HTML no da ninguno por seleccionado.
 {% endcomment %}
 <div class="segmented" role="group" aria-label="Tema de la interfaz">
-    <button type="button" data-theme-set="light" aria-pressed="false" title="Tema claro">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-sun"></use></svg>
-        <span class="sr-only">Claro</span>
-    </button>
-    <button type="button" data-theme-set="dark" aria-pressed="false" title="Tema oscuro">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-moon"></use></svg>
-        <span class="sr-only">Oscuro</span>
-    </button>
-    <button type="button" data-theme-set="system" aria-pressed="false" title="Seguir al sistema">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-monitor"></use></svg>
-        <span class="sr-only">Sistema</span>
-    </button>
+    <button type="button" data-theme-set="light" aria-pressed="false" title="Claro" aria-label="Claro">{% icon "sun" "sm" %}</button>
+    <button type="button" data-theme-set="dark" aria-pressed="false" title="Oscuro" aria-label="Oscuro">{% icon "moon" "sm" %}</button>
+    <button type="button" data-theme-set="system" aria-pressed="false" title="Sistema" aria-label="Sistema">{% icon "monitor" "sm" %}</button>
 </div>
 {% if user.is_authenticated %}
     <form id="theme-save" action="{% url 'save_theme' %}" method="post" hidden>{% csrf_token %}</form>

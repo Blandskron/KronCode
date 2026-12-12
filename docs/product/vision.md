@@ -35,7 +35,7 @@ El diseño de KronCode prioriza que el usuario controle la ejecución, los model
 | **Privacy-First** | Telemetría desactivada por defecto (`0` conexiones salientes no solicitadas). Exclusión automática de `.env`, llaves privadas y secretos antes de construir el contexto del modelo. Credenciales almacenadas en el llavero del SO (`keyring`). |
 | **Secure-by-Design** | Servidor local atado exclusivamente a `127.0.0.1`, validación estricta de `Host`/`Origin`/CSRF, prohibición total de `shell=True` en herramientas de agente, resolución canónica contra *symlinks*/*junctions* y sanitización XSS obligatoria. |
 | **Agents-First & Human-Friendly** | Repositorio autoexplicativo gobernado por `AGENTS.md`, ADRs numerados, catálogo estructurado (`docs/generated/asset-catalog.json`) y compatibilidad nativa con `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` y `SKILL.md`. |
-| **Sistema de Diseño BLANDSKRON** | Evolución directa de los tokens CSS (`static/css/base.css`), modos `light` / `dark` / `system` sin parpadeo, iconografía SVG local y accesibilidad WCAG AA introducidos en el Ciclo 12. |
+| **Sistema de Diseño BLANDSKRON** | Evolución directa de los tokens CSS (`static/kds/`), modos `light` / `dark` / `system` sin parpadeo, iconografía SVG local y accesibilidad WCAG AA introducidos en el Ciclo 12. |
 
 ---
 

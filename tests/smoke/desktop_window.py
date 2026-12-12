@@ -49,6 +49,15 @@ def _healthy(window, report):
         "(function(){var b=document.querySelector('[data-native-folder]');"
         "return b && !b.hidden && getComputedStyle(b).display !== 'none' ? 'visible' : '';})()"
     ), "El botón «Examinar carpeta…» no apareció.") == "visible"
+    # El motor embebido debe entender las capas CSS, resolver los tokens y cargar Inter.
+    report["design_system"] = _wait(lambda: window.evaluate_js(
+        "(function(){var s=getComputedStyle(document.body);"
+        "var font=Array.from(document.fonts).some(function(f){"
+        "return f.family.indexOf('Inter Variable')>=0&&f.status==='loaded';});"
+        "var side=getComputedStyle(document.getElementById('app')).display==='grid';"
+        "return font&&side&&s.backgroundColor===(document.documentElement.dataset.theme==='dark'"
+        "?'rgb(13, 13, 13)':'rgb(255, 255, 255)')?'ok':'';})()"
+    ), "La interfaz no aplicó el Kron Design System.")
     window.evaluate_js(
         "window.__kronProbe = '';"
         "window.pywebview.api.reveal_path('../etc').then(function (r) { window.__kronProbe = String(r); });"

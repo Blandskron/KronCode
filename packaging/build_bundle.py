@@ -34,7 +34,9 @@ FORBIDDEN_FILES = (
 )
 FORBIDDEN_DIRECTORIES = ("models", ".git", ".venv", "venv", "__pycache__")
 REQUIRED = (
-    "staticfiles/css/base.css",
+    "staticfiles/css/kroncode.css",
+    "staticfiles/kds/index.css",
+    "staticfiles/vendor/lucide/sprite.svg",
     "staticfiles/js/app.js",
     "staticfiles/img/kroncode-icon.svg",
     "staticfiles/vendor",

@@ -1,133 +1,75 @@
 {% extends 'base/base.html' %}
+{% load kron %}
 
 {% block title %}Agente de código · KronCode{% endblock %}
-
 {% block topbar_title %}Agente de código{% endblock %}
 
 {% block topbar_actions %}
-    {% if user.workspaces.all %}
-        <button type="button" class="btn btn--sm btn--primary" data-dialog-open="new-session-dialog">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"></use></svg>
-            Nueva tarea
-        </button>
+    {% if sessions and user.workspaces.all %}
+        <button type="button" class="btn btn--sm btn--primary" data-dialog-open="new-session-dialog">{% icon "plus" "sm" %}Nueva tarea</button>
     {% endif %}
 {% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <div class="page-head__text">
-        <h2>Sesiones autónomas</h2>
-        <p>
-            Cada sesión ejecuta iteraciones acotadas por un presupuesto y registra
-            su cadena de pasos. Las ediciones de archivos requieren tu aprobación.
-        </p>
-    </div>
-</div>
-
-{% if not user.workspaces.all %}
-    <div class="card mb-6">
-        <div class="empty">
-            <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-folder"></use></svg></span>
-            <h3>Primero registra un workspace</h3>
-            <p>El agente necesita una carpeta local sobre la que operar antes de recibir tareas.</p>
-            <a class="btn btn--primary mt-4" href="{% url 'project_list' %}">
-                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
-                Ir a Workspaces
-            </a>
-        </div>
-    </div>
-{% endif %}
+<p class="lead">Cada sesión avanza por iteraciones dentro de un presupuesto. Las ediciones de archivos esperan tu aprobación.</p>
 
 {% if sessions %}
-    <div class="stack stack-4">
+<section class="panel" aria-label="Sesiones">
+    <ul class="list">
         {% for session in sessions %}
-            <article class="card">
-                <div class="row row--wrap mb-4">
-                    {% include 'agents/_status_badge.html' with session=session only %}
-
-                    <span class="badge badge--mono">
-                        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder"></use></svg>
-                        {{ session.workspace.name }}
-                    </span>
-                    <span class="push small faint nowrap" data-relative="{{ session.created_at|date:'c' }}">
-                        {{ session.created_at|date:"d M Y, H:i" }}
-                    </span>
+        <li class="list__item list__item--stack">
+            <div class="list__main">
+                <p class="list__title"><a href="{% url 'session_detail' session.id %}">{{ session.task_description|truncatechars:140 }}</a></p>
+                <p class="list__sub">
+                    {{ session.workspace.name }} · {{ session.steps.count }} paso{{ session.steps.count|pluralize }} ·
+                    {% include 'components/relative_time.html' with value=session.created_at only %}
+                </p>
+            </div>
+            <div class="list__actions">
+                <div class="budget" title="Iteraciones consumidas">
+                    <span class="xs num muted">{{ session.iterations }} de {{ session.budget }}</span>
+                    {% include 'components/budget.html' with session=session only %}
                 </div>
-
-                <p class="mb-4">{{ session.task_description|truncatechars:220 }}</p>
-
-                <div class="stack stack-2 mb-4">
-                    <div class="row row--between xs faint">
-                        <span>Iteraciones consumidas</span>
-                        <span class="mono">{{ session.iterations }} / {{ session.budget }}</span>
-                    </div>
-                    <div class="meter">
-                        <div class="meter__fill{% if session.iterations >= session.budget %} meter__fill--danger{% endif %}"
-                             style="width: {% widthratio session.iterations session.budget 100 %}%"></div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <span class="small faint">
-                        {{ session.steps.count }} paso{{ session.steps.count|pluralize }} registrado{{ session.steps.count|pluralize }}
-                    </span>
-                    <a class="btn btn--sm push" href="{% url 'session_detail' session.id %}">
-                        Ver cadena de pasos
-                        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-                    </a>
-                </div>
-            </article>
+                {% include 'agents/_status_badge.html' with session=session only %}
+            </div>
+        </li>
         {% endfor %}
-    </div>
+    </ul>
+</section>
 {% elif user.workspaces.all %}
-    <div class="card">
-        <div class="empty">
-            <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-bot"></use></svg></span>
-            <h3>Ninguna sesión todavía</h3>
-            <p>Describe una tarea concreta sobre uno de tus workspaces y el agente empezará a iterar.</p>
-            <button type="button" class="btn btn--primary mt-4" data-dialog-open="new-session-dialog">
-                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-play"></use></svg>
-                Nueva tarea
-            </button>
-        </div>
-    </div>
+    {% include 'components/empty.html' with icon="bot" title="Ninguna sesión todavía" text="Describe una tarea concreta sobre uno de tus workspaces." action="Nueva tarea" action_dialog="new-session-dialog" only %}
 {% endif %}
 
+{% if not user.workspaces.all %}
+    {% url 'project_list' as projects %}
+    {% include 'components/empty.html' with icon="folder" title="Primero registra un workspace" text="El agente necesita una carpeta local sobre la que trabajar." action="Ir a Workspaces" action_url=projects only %}
+{% endif %}
+{% endblock %}
+
+{% block dialogs %}
 {% if user.workspaces.all %}
-<dialog id="new-session-dialog">
-    <div class="dialog__head">
-        <h2>Nueva tarea del agente</h2>
-        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
-            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-    </div>
-    <form action="{% url 'session_create' %}" method="post">
+<dialog id="new-session-dialog" aria-labelledby="new-session-dialog-title">
+    {% include 'components/dialog_head.html' with id="new-session-dialog" title="Nueva tarea del agente" only %}
+    <form action="{% url 'session_create' %}" method="post" data-busy="Ejecutando la primera iteración…">
         {% csrf_token %}
         <div class="dialog__body">
             <div class="field">
-                <label for="session-ws">Workspace objetivo</label>
+                <label for="session-ws">Workspace</label>
                 <select id="session-ws" name="workspace_id" required>
-                    {% for ws in user.workspaces.all %}
-                        <option value="{{ ws.id }}">{{ ws.name }} — {{ ws.root_path }}</option>
-                    {% endfor %}
+                    {% for ws in user.workspaces.all %}<option value="{{ ws.id }}">{{ ws.name }} — {{ ws.root_path }}</option>{% endfor %}
                 </select>
             </div>
             <div class="field">
-                <label for="session-task">Instrucciones</label>
-                <textarea id="session-task" name="task_description" rows="5" required data-autofocus
-                          placeholder="Describe el objetivo, no los pasos. El agente decidirá qué herramientas usar."></textarea>
-            </div>
-            <div class="callout callout--info">
-                <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
-                <div class="callout__body small">
-                    Las herramientas de escritura se ejecutan primero en seco: verás el diff
-                    y la sesión quedará en espera hasta que lo apruebes.
-                </div>
+                <label for="session-task">Objetivo</label>
+                <textarea id="session-task" name="task_description" rows="5" required data-autofocus aria-describedby="session-task-hint"></textarea>
+                <p class="field__hint" id="session-task-hint">
+                    Describe el resultado que esperas. Antes de escribir en un archivo, el agente te mostrará el cambio y esperará tu aprobación.
+                </p>
             </div>
         </div>
         <div class="dialog__foot">
             <button type="button" class="btn" data-dialog-close>Cancelar</button>
-            <button type="submit" class="btn btn--primary">Desplegar agente</button>
+            <button type="submit" class="btn btn--primary">Iniciar tarea</button>
         </div>
     </form>
 </dialog>

@@ -14,6 +14,8 @@ LOCAL_PATHS = local_paths()
 
 SECRET_KEY = django_secret_key(local_config_path(), os.getenv('DJANGO_SECRET_KEY'))
 DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() == 'true'
+# Catálogo vivo del Design System: sólo en desarrollo, nunca en el bundle.
+DESIGN_CATALOG = not FROZEN and (DEBUG or os.getenv('KRONCODE_DESIGN_CATALOG') == '1')
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')]
 
 # Inference Settings

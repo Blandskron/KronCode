@@ -1,8 +1,8 @@
-/* ==========================================================================
-   KronCode — Control de tema
-   La cuenta guarda el tema autenticado. El navegador conserva el tema
-   para la pantalla de acceso y las cuentas sin preferencia guardada.
-   ========================================================================== */
+/*
+ * KronCode — control de tema.
+ * La cuenta guarda el tema autenticado; el navegador conserva el de la pantalla
+ * de acceso y el de las cuentas sin preferencia guardada.
+ */
 (function () {
   'use strict';
 

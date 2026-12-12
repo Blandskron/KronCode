@@ -1,124 +1,70 @@
 {% extends 'base/base.html' %}
+{% load kron %}
 
 {% block title %}Workspaces · KronCode{% endblock %}
-
 {% block topbar_title %}Workspaces{% endblock %}
 
 {% block topbar_actions %}
-    <button type="button" class="btn btn--sm btn--primary" data-dialog-open="new-workspace-dialog">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
-        Registrar workspace
-    </button>
+    {% if workspaces %}<button type="button" class="btn btn--sm btn--primary" data-dialog-open="new-workspace-dialog">{% icon "plus" "sm" %}Registrar workspace</button>{% endif %}
 {% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <div class="page-head__text">
-        <h2>Repositorios locales</h2>
-        <p>
-            Un workspace es una carpeta de este equipo que el asistente puede leer.
-            La ruta se valida contra el sistema de archivos antes de guardarse.
-        </p>
-    </div>
-</div>
-
 {% if workspaces %}
-    <div class="grid grid--3">
+<p class="lead">Carpetas de este equipo que KronCode puede leer. Cada una decide si su contenido puede llegar a un modelo remoto.</p>
+<section class="panel" aria-label="Workspaces registrados">
+    <ul class="list">
         {% for ws in workspaces %}
-            <article class="card">
-                <div class="row mb-2">
-                    <svg class="icon icon--lg" style="color: var(--text-faint)" aria-hidden="true">
-                        <use href="#i-folder"></use>
-                    </svg>
-                    <h3 class="truncate">{{ ws.name }}</h3>
-                </div>
-                <p class="path mb-4">{{ ws.root_path }}</p>
-                <div class="row small faint mb-4">
-                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-                    <span data-relative="{{ ws.created_at|date:'c' }}">
-                        Registrado el {{ ws.created_at|date:"d M Y" }}
-                    </span>
-                </div>
-                <form class="row mb-4" action="{% url 'project_privacy' ws.id %}" method="post"
+        <li class="list__item list__item--stack">
+            {% icon "folder" %}
+            <div class="list__main">
+                <p class="list__title"><a href="{% url 'project_detail' ws.id %}">{{ ws.name }}</a></p>
+                <p class="path">{{ ws.root_path }}</p>
+            </div>
+            <div class="list__actions">
+                <span class="badge{% if not ws.local_only %} badge--warning{% endif %}">
+                    {% if ws.local_only %}{% icon "lock" "sm" %}Sólo modelos locales{% else %}{% icon "triangle-alert" "sm" %}Admite modelos remotos{% endif %}
+                </span>
+                <form action="{% url 'project_privacy' ws.id %}" method="post"
                       {% if ws.local_only %}data-confirm="El agente podrá enviar fragmentos de «{{ ws.name }}» al proveedor remoto que elijas."
-                      data-confirm-title="Permitir modelos remotos"
-                      data-confirm-ok="Permitir"{% endif %}>
+                      data-confirm-title="Permitir modelos remotos" data-confirm-ok="Permitir"{% endif %}>
                     {% csrf_token %}
                     <input type="hidden" name="local_only" value="{% if ws.local_only %}false{% else %}true{% endif %}">
-                    <span class="badge{% if not ws.local_only %} badge--warning{% endif %}">
-                        {% if ws.local_only %}Sólo modelos locales{% else %}Admite modelos remotos{% endif %}
-                    </span>
-                    <button type="submit" class="btn btn--sm push">
-                        {% if ws.local_only %}Permitir remotos{% else %}Sólo locales{% endif %}
-                    </button>
+                    <button type="submit" class="btn btn--sm">{% if ws.local_only %}Permitir remotos{% else %}Usar sólo locales{% endif %}<span class="sr-only"> en {{ ws.name }}</span></button>
                 </form>
-                <div class="row" style="gap: var(--s-2)">
-                    <a class="btn btn--sm" href="{% url 'project_detail' ws.id %}">
-                        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder-open"></use></svg>
-                        Explorar
-                    </a>
-                    <form class="push" action="{% url 'project_delete' ws.id %}" method="post"
-                          data-confirm="Se quitará «{{ ws.name }}» de KronCode. Los archivos en disco no se modifican."
-                          data-confirm-title="Quitar workspace"
-                          data-confirm-ok="Quitar">
-                        {% csrf_token %}
-                        <button type="submit" class="icon-btn icon-btn--danger"
-                                aria-label="Quitar {{ ws.name }}">
-                            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"></use></svg>
-                        </button>
-                    </form>
-                </div>
-            </article>
+                <form action="{% url 'project_delete' ws.id %}" method="post"
+                      data-confirm="Se quitarán «{{ ws.name }}» y sus sesiones de agente de KronCode. Los archivos en disco no se modifican."
+                      data-confirm-title="Quitar workspace" data-confirm-ok="Quitar">
+                    {% csrf_token %}
+                    <button type="submit" class="icon-btn icon-btn--sm icon-btn--danger" title="Quitar" aria-label="Quitar {{ ws.name }}">{% icon "trash-2" "sm" %}</button>
+                </form>
+            </div>
+        </li>
         {% endfor %}
-    </div>
+    </ul>
+</section>
 {% else %}
-    <div class="card">
-        <div class="empty">
-            <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-folder"></use></svg></span>
-            <h3>Ningún repositorio vinculado</h3>
-            <p>
-                Registra la ruta absoluta de una carpeta local para que el explorador
-                y el agente de código puedan trabajar sobre ella.
-            </p>
-            <button type="button" class="btn btn--primary mt-4" data-dialog-open="new-workspace-dialog">
-                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
-                Registrar workspace
-            </button>
-        </div>
-    </div>
+    {% include 'components/empty.html' with icon="folder" title="Ningún workspace registrado" text="Registra una carpeta local para explorarla y trabajar sobre ella con el agente." action="Registrar workspace" action_dialog="new-workspace-dialog" only %}
 {% endif %}
+{% endblock %}
 
-<dialog id="new-workspace-dialog"{% if form.errors %} open data-reopen-dialog{% endif %}>
-    <div class="dialog__head">
-        <h2>Registrar workspace</h2>
-        <button type="button" class="icon-btn" data-dialog-close aria-label="Cerrar">
-            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-    </div>
-    <form method="post" action="{% url 'project_list' %}">
+{% block dialogs %}
+<dialog id="new-workspace-dialog" aria-labelledby="new-workspace-dialog-title"{% if form.errors %} open data-reopen-dialog{% endif %}>
+    {% include 'components/dialog_head.html' with id="new-workspace-dialog" title="Registrar workspace" only %}
+    <form method="post" action="{% url 'project_list' %}" data-busy="Registrando…">
         {% csrf_token %}
         <div class="dialog__body">
-            {{ form.non_field_errors }}
-            {% for field in form %}
-                <div class="field{% if field.errors %} has-error{% endif %}">
-                    {{ field.label_tag }}
-                    {% if field.name == 'root_path' %}
-                        <div class="field__picker">
-                            {{ field }}
-                            <button type="button" class="btn" hidden
-                                    data-native-folder="{{ field.id_for_label }}"
-                                    data-native-folder-name="{{ form.name.id_for_label }}">
-                                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder-open"></use></svg>
-                                Examinar carpeta…
-                            </button>
-                        </div>
-                    {% else %}
-                        {{ field }}
-                    {% endif %}
-                    {% if field.help_text %}<div class="field__hint">{{ field.help_text }}</div>{% endif %}
-                    {% for error in field.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+            {% include 'components/form_errors.html' with form=form only %}
+            {% include 'components/field.html' with field=form.name only %}
+            <div class="field">
+                <label for="{{ form.root_path.id_for_label }}">{{ form.root_path.label }}</label>
+                <div class="field__picker">
+                    {{ form.root_path }}
+                    <button type="button" class="btn" hidden
+                            data-native-folder="{{ form.root_path.id_for_label }}"
+                            data-native-folder-name="{{ form.name.id_for_label }}">{% icon "folder-open" %}Examinar carpeta…</button>
                 </div>
-            {% endfor %}
+                {% include 'components/field_notes.html' with field=form.root_path only %}
+            </div>
         </div>
         <div class="dialog__foot">
             <button type="button" class="btn" data-dialog-close>Cancelar</button>

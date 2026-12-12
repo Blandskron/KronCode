@@ -1,0 +1,1 @@
+{% comment %}Iteraciones consumidas de una sesión de agente.{% endcomment %}<progress class="meter{% if session.iterations >= session.budget %} meter--danger{% endif %}" max="{{ session.budget }}" value="{{ session.iterations }}" aria-label="Iteraciones consumidas"></progress>

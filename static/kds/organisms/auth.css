@@ -1,0 +1,17 @@
+/* Organismo: página centrada para acceso, registro y errores. */
+.auth {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--kron-space-16) var(--kron-space-6) var(--kron-space-8);
+}
+
+.auth__panel { width: 100%; max-width: 360px; }
+.auth__brand { display: flex; align-items: center; gap: 10px; font-size: var(--kron-font-size-16); font-weight: var(--kron-font-weight-semibold); }
+.auth__brand .brand__mark { width: 32px; height: 32px; }
+.auth__title { margin-top: var(--kron-space-8); font-size: var(--kron-font-size-24); letter-spacing: -0.02em; }
+.auth__sub { margin: var(--kron-space-2) 0 var(--kron-space-6); color: var(--kron-text-secondary); }
+.auth__alt { margin-top: var(--kron-space-6); color: var(--kron-text-secondary); }
+.auth__theme { position: fixed; top: var(--kron-space-4); right: var(--kron-space-4); }
+.auth form > .btn { margin-top: var(--kron-space-5); }

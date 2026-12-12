@@ -1,0 +1,40 @@
+/*
+ * KronCode — Nivel 4: identidad del producto.
+ * Es lo único que distingue a KronCode del resto del ecosistema: un naranja
+ * terracota sobre la base neutra común. Otro producto Kron copia este archivo y
+ * cambia los valores; nada en static/kds/ depende de él.
+ *
+ * #C66B40 es el color de identidad. Sobre blanco alcanza 3.76:1: sirve para
+ * indicadores y gráficos (≥ 3:1), no para texto. El texto usa las variantes.
+ */
+:root {
+  --kron-terracotta-50: #fbf3ee;
+  --kron-terracotta-200: #efcfbd;
+  --kron-terracotta-300: #e08f68;
+  --kron-terracotta-400: #d98259;
+  --kron-terracotta-500: #c66b40;
+  --kron-terracotta-600: #a9532c;
+  --kron-terracotta-700: #8a4120;
+}
+
+:root,
+[data-theme="light"] {
+  --kron-product-accent: var(--kron-terracotta-600);
+  --kron-product-accent-strong: var(--kron-terracotta-700);
+  --kron-product-accent-solid: var(--kron-terracotta-500);
+  --kron-product-accent-subtle: var(--kron-terracotta-50);
+  --kron-product-accent-border: var(--kron-terracotta-200);
+  --kron-product-focus-ring: var(--kron-terracotta-600);
+  --kron-product-selection: rgba(198, 107, 64, 0.24);
+}
+
+.dark,
+[data-theme="dark"] {
+  --kron-product-accent: var(--kron-terracotta-300);
+  --kron-product-accent-strong: var(--kron-terracotta-200);
+  --kron-product-accent-solid: var(--kron-terracotta-500);
+  --kron-product-accent-subtle: rgba(198, 107, 64, 0.16);
+  --kron-product-accent-border: rgba(198, 107, 64, 0.4);
+  --kron-product-focus-ring: var(--kron-terracotta-400);
+  --kron-product-selection: rgba(198, 107, 64, 0.36);
+}

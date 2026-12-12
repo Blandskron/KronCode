@@ -1,0 +1,5 @@
+{% load kron %}<div class="toast toast--{{ tone }}" role="{% if tone == 'error' %}alert{% else %}status{% endif %}" data-toast="{{ tone }}">
+    {% with name=tone|tone_icon %}{% icon name %}{% endwith %}
+    <div class="toast__text">{{ text }}</div>
+    <button type="button" class="icon-btn icon-btn--sm" data-toast-close aria-label="Descartar aviso">{% icon "x" "sm" %}</button>
+</div>

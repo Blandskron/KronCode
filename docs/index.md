@@ -3,7 +3,7 @@
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Evolución desde:** Blandskron AI v1.0.0 → **KronCode**
 > **Etapa actual y siguiente tarea ejecutable:** ver la cabecera del [roadmap](roadmap/ROADMAP.md)
-> **Última actualización:** 2026-12-11
+> **Última actualización:** 2026-12-12
 
 ---
 
@@ -45,6 +45,15 @@
 - **Fases detalladas (`roadmap/phases/`):**
   - [`phase_04_models_hardware.md`](roadmap/phases/phase_04_models_hardware.md) · [`phase_05_ide_workspace.md`](roadmap/phases/phase_05_ide_workspace.md) · [`phase_06_context_engine.md`](roadmap/phases/phase_06_context_engine.md) · [`phase_07_agentic_core.md`](roadmap/phases/phase_07_agentic_core.md) · [`phase_08_git_changes.md`](roadmap/phases/phase_08_git_changes.md) · [`phase_09_skills_mcp.md`](roadmap/phases/phase_09_skills_mcp.md) · [`phase_10_multiagent.md`](roadmap/phases/phase_10_multiagent.md) · [`phase_11_advanced_dx.md`](roadmap/phases/phase_11_advanced_dx.md) · [`phase_12_production.md`](roadmap/phases/phase_12_production.md) · [`phase_13_ecosystem.md`](roadmap/phases/phase_13_ecosystem.md)
 
+### Kron Design System (`docs/design-system/`)
+- [`design-system/DESIGN_SYSTEM.md`](design-system/DESIGN_SYSTEM.md) — Principios, capas, uso y extensión.
+- [`design-system/DESIGN_TOKENS.md`](design-system/DESIGN_TOKENS.md) — Tokens por nivel, tema y densidad.
+- [`design-system/ATOMIC_DESIGN.md`](design-system/ATOMIC_DESIGN.md) — Ubicación de cada componente.
+- [`design-system/COMPONENT_CATALOG.md`](design-system/COMPONENT_CATALOG.md) — Componentes, variantes y patrones reservados.
+- [`design-system/BRANDING_GUIDELINES.md`](design-system/BRANDING_GUIDELINES.md) — Identidad de KronCode y alta de productos.
+- [`design-system/UX_UI_GUIDELINES.md`](design-system/UX_UI_GUIDELINES.md) — Estados, teclado, accesibilidad y textos.
+- [`design-system/FRONTEND_AUDIT_ROADMAP.md`](design-system/FRONTEND_AUDIT_ROADMAP.md) — Auditoría, ciclos y evidencias.
+
 ### Calidad y Distribución (`docs/quality/` y `docs/distribution/`)
 - [`quality/quality_gates.md`](quality/quality_gates.md) — Los 6 Quality Gates bloqueantes, métricas objetivo, protocolo `KronEval` y las 17 categorías de pruebas automatizadas.
 - [`quality/acceptance_criteria.md`](quality/acceptance_criteria.md) — Flujo BLANDSKRON (`Por hacer → En progreso → Presentar → Terminado`) y Definition of Done Global.
@@ -63,3 +72,4 @@
 - [`ADR-0009`](decisions/ADR-0009-context-engine-treesitter-sqlite-vec.md): Context Engine Incremental con `Tree-sitter`, SQLite `FTS5` y `sqlite-vec`.
 - [`ADR-0010`](decisions/ADR-0010-permission-engine-and-safe-checkpoints.md): `Permission Engine` Determinista, Cero `shell=True`, Sandboxing Honesto y Checkpoints Seguros.
 - [`ADR-0011`](decisions/ADR-0011-skills-mcp-and-kron-ecosystem.md): Integración Desacoplada con Skills Estándar, MCP y Ecosistema Kron (`KronForge` / `Agnara`).
+- [`ADR-0012`](decisions/ADR-0012-kron-design-system.md): Kron Design System, Recursos Visuales Locales y Validación de Interfaz.

@@ -16,8 +16,8 @@ from PyInstaller.utils.hooks import collect_data_files
 
 ROOT = Path(SPECPATH).resolve().parents[1]
 STATIC = Path(os.environ["KRONCODE_BUNDLE_STATIC"]).resolve()
-if not (STATIC / "css" / "base.css").is_file():
-    raise SystemExit("Ejecuta collectstatic antes de compilar: falta css/base.css en KRONCODE_BUNDLE_STATIC.")
+if not (STATIC / "css" / "kroncode.css").is_file():
+    raise SystemExit("Ejecuta collectstatic antes de compilar: falta css/kroncode.css en KRONCODE_BUNDLE_STATIC.")
 sys.path.insert(0, str(ROOT))
 
 

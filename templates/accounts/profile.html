@@ -1,195 +1,93 @@
 {% extends 'base/base.html' %}
+{% load kron %}
 
 {% block title %}Panel · KronCode{% endblock %}
-
 {% block topbar_title %}Panel{% endblock %}
 
-{% block topbar_actions %}
-    <a class="btn btn--sm" href="{% url 'health_check' %}" target="_blank" rel="noopener">
-        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-external"></use></svg>
-        <span class="hide-mobile">API de salud</span>
-    </a>
-    <form action="{% url 'create_thread' %}" method="post">
-        {% csrf_token %}
-        <button type="submit" class="btn btn--sm btn--primary">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>
-            Nueva conversación
-        </button>
-    </form>
-{% endblock %}
-
 {% block content %}
-<div class="page-head">
-    <div class="page-head__text">
-        <h2>Hola, {{ user.username }}</h2>
-        <p>Todo lo que ves aquí se calcula sobre la base de datos y el proceso locales.</p>
-    </div>
-</div>
+<section class="metrics" aria-label="Resumen">
+    <a class="metric" href="{% url 'chat_list' %}">
+        <span class="metric__label">Conversaciones</span><span class="metric__value">{{ user.threads.count }}</span>
+    </a>
+    <a class="metric" href="{% url 'project_list' %}">
+        <span class="metric__label">Workspaces</span><span class="metric__value">{{ user.workspaces.count }}</span>
+    </a>
+    <a class="metric" href="{% url 'session_list' %}">
+        <span class="metric__label">Sesiones de agente</span><span class="metric__value">{{ user.agentsession_set.count }}</span>
+    </a>
+    <a class="metric" href="#tools">
+        <span class="metric__label">Herramientas</span><span class="metric__value">{{ tools|length }}</span>
+    </a>
+</section>
 
-<div class="grid grid--stats mb-6">
-    <a class="stat" href="{% url 'chat_list' %}">
-        <div class="stat__label">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-messages"></use></svg>
-            Conversaciones
-        </div>
-        <div class="stat__value">{{ user.threads.count }}</div>
-    </a>
-    <a class="stat" href="{% url 'project_list' %}">
-        <div class="stat__label">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-folder"></use></svg>
-            Workspaces
-        </div>
-        <div class="stat__value">{{ user.workspaces.count }}</div>
-    </a>
-    <a class="stat" href="{% url 'session_list' %}">
-        <div class="stat__label">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-bot"></use></svg>
-            Sesiones de agente
-        </div>
-        <div class="stat__value">{{ user.agentsession_set.count }}</div>
-    </a>
-    <div class="stat">
-        <div class="stat__label">
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-wrench"></use></svg>
-            Herramientas
-        </div>
-        <div class="stat__value">{{ tools|length }}</div>
-        <div class="stat__foot">registradas en el catálogo</div>
-    </div>
-</div>
-
-<div class="grid grid--2 mb-6">
-    <section class="card card--flush">
-        <div class="card__head">
-            <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
-            <h3>Actividad reciente</h3>
-            <div class="card__head-actions">
-                <a class="btn btn--sm btn--ghost" href="{% url 'chat_list' %}">
-                    Ver todas
-                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-                </a>
-            </div>
+<div class="grid grid--2">
+    <section class="panel" aria-labelledby="recent-title">
+        <div class="panel__head">
+            <h2 id="recent-title">Actividad reciente</h2>
+            {% if threads %}<div class="panel__actions"><a class="btn btn--sm btn--ghost" href="{% url 'chat_list' %}">Ver todas</a></div>{% endif %}
         </div>
         {% if threads %}
-            <div class="list">
+            <ul class="list">
                 {% for thread in threads %}
-                    <a class="list__item" href="{% url 'chat_room' thread.id %}">
-                        <svg class="icon" aria-hidden="true"><use href="#i-message"></use></svg>
-                        <div class="list__main">
-                            <div class="list__title">{{ thread.title }}</div>
-                            <div class="list__sub">
-                                {{ thread.messages.count }} mensaje{{ thread.messages.count|pluralize }}
-                            </div>
-                        </div>
-                        <time class="list__meta" datetime="{{ thread.updated_at|date:'c' }}"
-                              data-relative="{{ thread.updated_at|date:'c' }}">{{ thread.updated_at|date:"d M, H:i" }}</time>
-                    </a>
+                <li><a class="list__item" href="{% url 'chat_room' thread.id %}">
+                    {% icon "message-square" %}
+                    <span class="list__main truncate strong">{{ thread.title }}</span>
+                    {% include 'components/relative_time.html' with value=thread.updated_at class="list__meta" only %}
+                </a></li>
                 {% endfor %}
-            </div>
+            </ul>
         {% else %}
-            <div class="empty">
-                <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-messages"></use></svg></span>
-                <h3>Sin actividad todavía</h3>
-                <p>Inicia una conversación y aparecerá en este panel.</p>
-            </div>
+            {% include 'components/empty.html' with icon="messages-square" text="Tus conversaciones recientes aparecerán aquí." compact=True only %}
         {% endif %}
     </section>
 
-    <section class="card card--flush" data-health-url="{% url 'health_check' %}">
-        <div class="card__head">
-            <svg class="icon" aria-hidden="true"><use href="#i-activity"></use></svg>
-            <h3>Estado del sistema</h3>
-            <div class="card__head-actions">
-                <span class="badge">
-                    <span class="dot dot--pulse" data-health-dot style="color: var(--text-faint)"></span>
-                    <span data-health="status">Consultando…</span>
-                </span>
+    <section class="panel" aria-labelledby="health-title" data-health-url="{% url 'health_check' %}">
+        <div class="panel__head">
+            <h2 id="health-title">Estado del sistema</h2>
+            <div class="panel__actions">
+                <span class="badge" data-health-badge><span class="dot" aria-hidden="true"></span><span data-health="status" role="status">Consultando…</span></span>
             </div>
         </div>
-        <div class="card__body stack stack-5">
+        <div class="panel__body stack stack-4">
             <div class="stack stack-2">
-                <div class="row row--between small">
-                    <span class="row" style="gap: var(--s-2)">
-                        <svg class="icon icon--sm faint" aria-hidden="true"><use href="#i-cpu"></use></svg>
-                        Procesador
-                    </span>
-                    <span class="mono strong" data-health="cpu">—</span>
-                </div>
-                <div class="meter"><div class="meter__fill" data-health-meter="cpu" style="width: 0"></div></div>
+                <div class="row row--between small"><span id="cpu-label">Procesador</span><span class="num strong" data-health="cpu">—</span></div>
+                <progress class="meter" max="100" value="0" aria-labelledby="cpu-label" data-health-meter="cpu"></progress>
             </div>
-
             <div class="stack stack-2">
-                <div class="row row--between small">
-                    <span class="row" style="gap: var(--s-2)">
-                        <svg class="icon icon--sm faint" aria-hidden="true"><use href="#i-hard-drive"></use></svg>
-                        Memoria
-                    </span>
-                    <span class="mono strong" data-health="ram">—</span>
-                </div>
-                <div class="meter"><div class="meter__fill" data-health-meter="ram" style="width: 0"></div></div>
+                <div class="row row--between small"><span id="ram-label">Memoria</span><span class="num strong" data-health="ram">—</span></div>
+                <progress class="meter" max="100" value="0" aria-labelledby="ram-label" data-health-meter="ram"></progress>
             </div>
-
-            <div class="row row--between small">
-                <span class="faint">Modelo del chat</span>
-                <span class="mono" data-health="model">—</span>
-            </div>
-            <div class="row row--between small">
-                <span class="faint">Estado del modelo</span>
-                <span data-health="model-status">—</span>
-            </div>
-            <div class="row row--between small">
-                <span class="faint">Memoria del motor</span>
-                <span class="mono" data-health="model-memory">—</span>
-            </div>
-            <div class="row row--between small">
-                <span class="faint">Servicio</span>
-                <span class="mono" data-health="service">—</span>
-            </div>
+            <dl class="desc">
+                <dt>Modelo del chat</dt><dd class="mono" data-health="model">—</dd>
+                <dt>Estado del modelo</dt><dd data-health="model-status">—</dd>
+                <dt>Memoria del motor</dt><dd class="num" data-health="model-memory">—</dd>
+            </dl>
         </div>
-        <div class="card__foot faint">
-            Lectura en vivo desde <code>/api/core/health/</code>, actualizada cada 15 segundos.
-        </div>
+        <div class="panel__foot">Se actualiza cada 15 segundos.</div>
     </section>
 </div>
 
-<section class="card card--flush">
-    <div class="card__head">
-        <svg class="icon" aria-hidden="true"><use href="#i-wrench"></use></svg>
-        <h3>Catálogo de herramientas</h3>
-        <div class="card__head-actions">
-            <span class="badge badge--mono">{{ tools|length }}</span>
-        </div>
-    </div>
-    <div class="card__body">
-        <p class="muted small mb-4">
-            Capacidades que el agente puede invocar. Se leen directamente del registro
-            de herramientas en ejecución, no de una lista fija.
-        </p>
-        {% if tools %}
-            <div class="grid grid--3">
-                {% for tool in tools %}
-                    <article class="card card--quiet" style="padding: var(--s-4)">
-                        <div class="row mb-2">
-                            <span class="badge badge--mono badge--accent">{{ tool.function.name }}</span>
-                        </div>
-                        <p class="small muted">{{ tool.function.description }}</p>
-                        {% if tool.function.parameters.properties %}
-                            <div class="row row--wrap mt-4" style="gap: var(--s-1)">
-                                {% for arg_name, arg in tool.function.parameters.properties.items %}
-                                    <span class="badge badge--mono" title="{{ arg.description|default:'' }}">{{ arg_name }}</span>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                    </article>
-                {% endfor %}
-            </div>
-        {% else %}
-            <div class="empty">
-                <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-wrench"></use></svg></span>
-                <h3>Registro vacío</h3>
-                <p>No hay herramientas registradas en este arranque del proceso.</p>
-            </div>
-        {% endif %}
-    </div>
+<section class="panel" id="tools" aria-labelledby="tools-title">
+    <div class="panel__head"><h2 id="tools-title">Herramientas del agente</h2></div>
+    {% if tools %}
+        <ul class="list">
+            {% for tool in tools %}
+            <li class="list__item list__item--stack">
+                {% icon "wrench" %}
+                <div class="list__main">
+                    <p class="mono strong small">{{ tool.function.name }}</p>
+                    <p class="small muted">{{ tool.function.description }}</p>
+                </div>
+                {% if tool.function.parameters.properties %}
+                <div class="list__actions hide-mobile">
+                    {% for arg_name, arg in tool.function.parameters.properties.items %}<span class="badge badge--mono" title="{{ arg.description|default:'' }}">{{ arg_name }}</span>{% endfor %}
+                </div>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {% include 'components/empty.html' with icon="wrench" text="No hay herramientas registradas." compact=True only %}
+    {% endif %}
 </section>
 {% endblock %}

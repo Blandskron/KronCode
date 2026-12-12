@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 from pathlib import Path
 from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
@@ -37,6 +38,10 @@ class ToolApprovalTests(TestCase):
     def test_sessions_use_recent_first_order_and_model_labels(self):
         recent = AgentSession.objects.create(
             user=self.user, workspace=self.workspace, task_description="Tarea reciente", status="completed",
+        )
+        # El reloj de Windows avanza a saltos: dos altas seguidas pueden compartir marca de tiempo.
+        AgentSession.objects.filter(pk=self.session.pk).update(
+            created_at=recent.created_at - timedelta(minutes=1)
         )
         self.assertEqual(list(AgentSession.objects.all()), [recent, self.session])
         self.assertEqual(recent.get_status_display(), "Completada")

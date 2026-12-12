@@ -95,8 +95,8 @@ class BundleVerificationTests(SimpleTestCase):
                     path.unlink()
 
     def test_missing_static_assets_are_rejected(self):
-        (self.bundle / "_internal" / "staticfiles" / "css" / "base.css").unlink()
-        with self.assertRaisesRegex(builder.BundleError, "css/base.css"):
+        (self.bundle / "_internal" / "staticfiles" / "css" / "kroncode.css").unlink()
+        with self.assertRaisesRegex(builder.BundleError, "css/kroncode.css"):
             builder.verify(self.bundle)
 
     def test_build_environment_ignores_developer_variables(self):
