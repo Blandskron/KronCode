@@ -83,6 +83,8 @@ def build_payload(request, model, max_tokens_field="max_tokens"):
     }
     if request.stop_sequences:
         payload["stop"] = request.stop_sequences
+    if request.seed is not None:
+        payload["seed"] = request.seed
     if request.tools:
         payload["tools"] = [{"type": "function", "function": tool.model_dump()} for tool in request.tools]
         choice = request.tool_choice
@@ -103,7 +105,7 @@ def degrade(payload, message):
         if field in payload and field in message:
             payload[other] = payload.pop(field)
             return True
-    for field in ("stream_options", "temperature"):
+    for field in ("stream_options", "temperature", "seed"):
         if field in payload and field in message:
             del payload[field]
             return True

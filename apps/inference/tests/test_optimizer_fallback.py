@@ -258,7 +258,7 @@ class LlamaCppFallbackTests(LoadCase):
 
         backend = llamacpp.LlamaCppBackend()
         with patch.object(llamacpp, "HAS_LLAMA_CPP", True), patch.object(llamacpp, "Llama", llama, create=True), \
-                patch.object(backend, "_engine_backends", return_value=None):
+                patch.object(backend, "engine_backends", return_value=None):
             try:
                 backend.load(self.model(), **options)
             finally:

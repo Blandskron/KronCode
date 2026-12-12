@@ -140,6 +140,7 @@ class ChatRequest(Contract):
     temperature: float = Field(default=0.7, description="Temperatura para la generación.")
     stop_sequences: List[str] = Field(default_factory=list, description="Secuencias de parada adicionales a las del modelo.")
     stream: bool = Field(default=False, description="Si es True, retornará un generador de tokens.")
+    seed: Optional[int] = Field(default=None, ge=0, description="Semilla, si el motor la admite.")
     tools: List[ToolDefinition] = Field(default_factory=list, description="Herramientas disponibles.")
     tool_choice: Union[Literal['auto', 'none', 'required'], NamedToolChoice] = 'auto'
     response_schema: Optional[ResponseSchema] = Field(default=None, description="Esquema de una respuesta estructurada.")

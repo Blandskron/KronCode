@@ -11,7 +11,7 @@
 
 - **[Guía Universal para Agentes (`AGENTS.md`)](../AGENTS.md)**: Protocolo obligatorio *agents-first*, mapa real de dominios, flujo de modificación y Definition of Done.
 - **[Roadmap Maestro — Fuente Única de Verdad (`roadmap/ROADMAP.md`)](roadmap/ROADMAP.md)**: Mapa de las 14 etapas incrementales, protocolo de continuación entre agentes, matriz de riesgos y estimaciones Fibonacci.
-- **[Backlog Priorizado Completo (`roadmap/backlog.md`)](roadmap/backlog.md)**: Las 52 tareas pendientes (267 Story Points) priorizadas y trazadas.
+- **[Backlog Priorizado Completo (`roadmap/backlog.md`)](roadmap/backlog.md)**: Las 51 tareas pendientes (264 Story Points) priorizadas y trazadas.
 - **[Catálogo Estructurado de Activos (`generated/asset-catalog.json`)](generated/asset-catalog.json)**: Inventario legible por máquina del estado real del código y de la documentación.
 
 ---
@@ -40,7 +40,7 @@
 ### Roadmap, Versiones y Fases Ejecutables (`docs/roadmap/`)
 - [`roadmap/ROADMAP.md`](roadmap/ROADMAP.md) — Etapas pendientes del plan maestro y matriz de riesgos.
 - [`roadmap/dependency_graph.md`](roadmap/dependency_graph.md) — Grafo de dependencias técnicas, ruta crítica y ventanas de paralelización multiagente sin conflictos.
-- [`roadmap/backlog.md`](roadmap/backlog.md) — Backlog de tareas pendientes (52 tareas · 267 SP).
+- [`roadmap/backlog.md`](roadmap/backlog.md) — Backlog de tareas pendientes (51 tareas · 264 SP).
 - [`roadmap/release_plan.md`](roadmap/release_plan.md) — Estrategia de versiones (`Prototipo → Alpha → MVP → Beta → RC → v1.0.0 Estable → v1.1+`).
 - **Fases detalladas (`roadmap/phases/`):**
   - [`phase_04_models_hardware.md`](roadmap/phases/phase_04_models_hardware.md) · [`phase_05_ide_workspace.md`](roadmap/phases/phase_05_ide_workspace.md) · [`phase_06_context_engine.md`](roadmap/phases/phase_06_context_engine.md) · [`phase_07_agentic_core.md`](roadmap/phases/phase_07_agentic_core.md) · [`phase_08_git_changes.md`](roadmap/phases/phase_08_git_changes.md) · [`phase_09_skills_mcp.md`](roadmap/phases/phase_09_skills_mcp.md) · [`phase_10_multiagent.md`](roadmap/phases/phase_10_multiagent.md) · [`phase_11_advanced_dx.md`](roadmap/phases/phase_11_advanced_dx.md) · [`phase_12_production.md`](roadmap/phases/phase_12_production.md) · [`phase_13_ecosystem.md`](roadmap/phases/phase_13_ecosystem.md)

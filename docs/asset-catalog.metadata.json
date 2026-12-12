@@ -26,7 +26,7 @@
     },
     "apps.models_registry": {
       "roadmap_action": "IMPROVE",
-      "status": "model_stub_disconnected"
+      "status": "implemented_model_manager_services_without_ui"
     },
     "apps.projects": {
       "roadmap_action": "IMPROVE",
@@ -108,6 +108,7 @@
     "GeometryTracker": "desktop/shell.py",
     "GroupProcess": "apps/runtime/posix_group.py",
     "HardwareManager": "apps/core/hardware.py",
+    "HubClient": "apps/models_registry/hf_client.py",
     "InferenceError": "apps/inference/exceptions.py",
     "InferenceGateway": "apps/inference/gateway.py",
     "JobProcess": "apps/runtime/win32_job.py",
@@ -116,6 +117,7 @@
     "LlamaServerAdapter": "apps/inference/backends/llama_server.py",
     "LocalPaths": "apps/core/paths.py",
     "MockBackend": "apps/inference/backends/mock.py",
+    "ModelManager": "apps/models_registry/manager.py",
     "OpenAICompatibleAdapter": "apps/inference/backends/openai_compatible.py",
     "ProcessSupervisor": "apps/runtime/supervisor.py",
     "RecoveryActions": "desktop/recovery.py",

@@ -400,7 +400,7 @@ class GGUFModel:
         return self.files[0]
 
 
-def _shard_name(path):
+def shard_name(path):
     match = _SHARD.fullmatch(path.name)
     if match is None:
         return None
@@ -413,7 +413,7 @@ def _shard_name(path):
 def inspect_model(path):
     """Inspeccionar el modelo al que pertenece `path`, con todas sus partes."""
     path = Path(path)
-    shard = _shard_name(path)
+    shard = shard_name(path)
     if shard is None:
         header = inspect_header(path)
         if header.shard_total > 1:
@@ -430,7 +430,7 @@ def inspect_model(path):
     present = {}
     for sibling in _gguf_files(path.parent):
         try:
-            found = _shard_name(sibling)
+            found = shard_name(sibling)
         except GGUFError:
             continue
         if found and (found[0], found[2]) == (base, total):

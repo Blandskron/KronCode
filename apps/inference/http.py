@@ -169,14 +169,14 @@ def open_response(
             connection.release()
 
 
-def request_json(method, url, **options):
+def request_json(method, url, *, expect=dict, **options):
     with open_response(method, url, **options) as response:
         body = _read(response, MAX_JSON_BYTES + 1)
     try:
         if len(body) > MAX_JSON_BYTES:
             raise ValueError
         data = json.loads(body)
-        if not isinstance(data, dict):
+        if not isinstance(data, expect):
             raise ValueError
     except ValueError:
         raise InferenceError("El proveedor devolvió una respuesta que no se puede leer.") from None

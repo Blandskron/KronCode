@@ -41,7 +41,7 @@
         "id": "apps.models_registry",
         "path": "apps/models_registry",
         "roadmap_action": "IMPROVE",
-        "status": "model_stub_disconnected"
+        "status": "implemented_model_manager_services_without_ui"
       },
       {
         "id": "apps.projects",
@@ -423,6 +423,7 @@
       "apps/chat/migrations/0004_message_metrics.py",
       "apps/models_registry/migrations/0001_initial.py",
       "apps/models_registry/migrations/0002_inference_gateway.py",
+      "apps/models_registry/migrations/0003_model_catalog.py",
       "apps/projects/migrations/0001_initial.py",
       "apps/projects/migrations/0002_inference_gateway.py",
       "apps/runtime/migrations/0001_initial.py",
@@ -573,6 +574,10 @@
         "path": "apps/core/hardware.py"
       },
       {
+        "id": "HubClient",
+        "path": "apps/models_registry/hf_client.py"
+      },
+      {
         "id": "InferenceError",
         "path": "apps/inference/exceptions.py"
       },
@@ -603,6 +608,10 @@
       {
         "id": "MockBackend",
         "path": "apps/inference/backends/mock.py"
+      },
+      {
+        "id": "ModelManager",
+        "path": "apps/models_registry/manager.py"
       },
       {
         "id": "OpenAICompatibleAdapter",
@@ -811,6 +820,10 @@
         "path": "apps/models_registry/tests/test_gguf_inspector.py"
       },
       {
+        "effective_test_count": 35,
+        "path": "apps/models_registry/tests/test_model_manager.py"
+      },
+      {
         "effective_test_count": 8,
         "path": "apps/projects/tests.py"
       },
@@ -947,7 +960,7 @@
   },
   "current_phase": "Etapa 4 — Model & Hardware Manager (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-04-T05",
+  "next_executable_task": "KC-04-T06",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

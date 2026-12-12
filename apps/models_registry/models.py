@@ -5,13 +5,44 @@ from django.db import models
 
 
 class LocalModel(models.Model):
-    name = models.CharField(max_length=100)
-    file_path = models.CharField(max_length=500, unique=True, help_text="Ruta absoluta al archivo GGUF")
-    file_size_mb = models.FloatField(default=0.0)
-    parameters = models.CharField(max_length=50, blank=True, help_text="Ej. 7B, 13B")
+    """Modelo GGUF de este equipo. Los datos salen de su cabecera; el archivo es la referencia."""
+
+    class Status(models.TextChoices):
+        OK = "ok", "Disponible"
+        INCOMPLETE = "incomplete", "Faltan partes"
+        UNSAFE = "unsafe_template", "Plantilla no segura"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name="linked_models",
+        help_text="Quién enlazó un archivo externo. Vacío si está en la carpeta de KronCode")
+    name = models.CharField(max_length=200)
+    file_path = models.CharField(max_length=1000, help_text="Ruta absoluta del archivo GGUF, o de su primera parte")
+    file_size = models.PositiveBigIntegerField(default=0)
+    file_count = models.PositiveIntegerField(default=1)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OK)
+    architecture = models.CharField(max_length=200, blank=True)
+    parameters = models.CharField(max_length=200, blank=True, help_text="Ej. 7B, 13B")
     quantization = models.CharField(max_length=20, blank=True, help_text="Ej. Q4_K_M")
-    is_active = models.BooleanField(default=True)
+    license = models.CharField(max_length=200, blank=True)
+    context_length = models.PositiveBigIntegerField(null=True, blank=True)
+    capabilities = models.JSONField(default=dict, blank=True)
+    shape = models.JSONField(default=dict, blank=True, help_text="Datos para calcular la memoria que necesita")
+    source = models.CharField(max_length=200, blank=True, help_text="Repositorio de Hugging Face")
+    file_hashes = models.JSONField(default=dict, blank=True, help_text="SHA-256 comprobados al descargar")
+    load_options = models.JSONField(default=dict, blank=True, help_text="Ajustes manuales: n_ctx y n_gpu_layers")
+    last_benchmark = models.JSONField(default=dict, blank=True)
     added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["file_path"], condition=models.Q(user=None), name="unique_managed_model"),
+            models.UniqueConstraint(fields=["user", "file_path"], name="unique_linked_model"),
+        ]
+
+    @property
+    def is_external(self):
+        return self.user_id is not None
 
     def __str__(self):
         return f"{self.name} ({self.quantization})"
@@ -79,7 +110,7 @@ class ModelRoleAssignment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="model_roles")
     role = models.CharField(max_length=20, choices=Role.choices)
     provider = models.ForeignKey(ProviderConfig, on_delete=models.CASCADE, related_name="roles")
-    model = models.CharField(max_length=500, help_text="Identificador del modelo o ruta absoluta del GGUF")
+    model = models.CharField(max_length=1000, help_text="Identificador del modelo o ruta absoluta del GGUF")
     input_price = models.FloatField(
         null=True, blank=True, validators=[MinValueValidator(0)], help_text="USD por millón de tokens")
     output_price = models.FloatField(

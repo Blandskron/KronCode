@@ -8,10 +8,12 @@ from django.conf import settings
 from apps.inference.exceptions import InferenceError
 from apps.inference.gateway import InferenceGateway, build_client
 
-from .models import ModelRoleAssignment, ProviderConfig
+from . import manager
+from .models import LocalModel, ModelRoleAssignment, ProviderConfig
 
 
 DEFAULT = "default"
+CATALOG = "catalog"
 LOCAL_SERVERS = (ProviderConfig.Kind.OLLAMA, ProviderConfig.Kind.LMSTUDIO)
 
 
@@ -41,13 +43,20 @@ def _served_models(provider):
 
 
 def available_models(user):
-    """El modelo local, los de Ollama y LM Studio en marcha y los remotos que ya se usan en alguna tarea.
+    """El modelo local, los del catálogo, los de Ollama y LM Studio y los remotos que ya se usan en alguna tarea.
 
     No consulta proveedores remotos.
     """
     entries = [{
         "source": DEFAULT, "model": "", "label": Path(settings.LLM_MODEL_PATH).stem, "provider": "Local", "is_local": True,
     }]
+    catalog = manager.visible_models(user).filter(status=LocalModel.Status.OK)
+    listed = {settings.LLM_MODEL_PATH}
+    for model in catalog:
+        if model.file_path not in listed and Path(model.file_path).is_file():
+            listed.add(model.file_path)
+            entries.append({"source": CATALOG, "model": str(model.pk), "label": Path(model.file_path).stem,
+                            "provider": "Local", "is_local": True})
     servers = list(ProviderConfig.objects.filter(user=user, kind__in=LOCAL_SERVERS, is_enabled=True))
     configured = set(ProviderConfig.objects.filter(
         user=user, kind__in=LOCAL_SERVERS, base_url="").values_list("kind", flat=True))
@@ -62,6 +71,8 @@ def available_models(user):
         if role.role == ModelRoleAssignment.Role.EMBEDDINGS:
             continue
         if role.provider.kind in ProviderConfig.IN_PROCESS:
+            if role.model in listed:
+                continue
             entry = {"source": str(role.provider_id), "model": role.model, "label": Path(role.model).stem,
                      "provider": role.provider.name, "is_local": True}
         else:
@@ -74,8 +85,12 @@ def available_models(user):
     return entries
 
 
+def _is_id(value):
+    return value.isascii() and value.isdecimal() and len(value) <= 18
+
+
 def _provider(user, source):
-    if source.isascii() and source.isdecimal() and len(source) <= 18:
+    if _is_id(source):
         return ProviderConfig.objects.filter(user=user, pk=int(source), is_enabled=True).first()
     if source not in LOCAL_SERVERS:
         return None
@@ -99,6 +114,15 @@ def select_model(user, source, model):
     model = model.strip()
     if not model or len(model) > 500 or not model.isprintable():
         raise ValueError("El nombre del modelo no es válido.")
+    if source == CATALOG:
+        local = manager.visible_models(user).filter(pk=int(model)).first() if _is_id(model) else None
+        if local is None:
+            raise ValueError("Ese modelo no está en el catálogo.")
+        try:
+            manager.assign(user, "chat", local)
+        except manager.ModelManagerError as error:
+            raise ValueError(str(error)) from None
+        return
     provider = _provider(user, source)
     if provider is None:
         raise ValueError("Ese proveedor no está disponible.")

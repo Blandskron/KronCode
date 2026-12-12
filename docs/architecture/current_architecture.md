@@ -39,7 +39,7 @@ flowchart TD
     end
 
     subgraph DeadSurface["Superficie Declarada pero Desconectada"]
-        ModReg["apps.models_registry\n(proveedores y modelo por tarea, sin vistas)"]
+        ModReg["apps.models_registry\n(modelos locales, proveedores y modelo por tarea, sin vistas)"]
     end
 
     subgraph Storage["Sistema de Archivos Local"]
@@ -86,7 +86,7 @@ flowchart TD
 | `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por POST. Pide aprobación por paso para editar archivos y ejecutar subprocesos. |
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
 | `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores: `LlamaCppBackend` / `MockBackend` en el proceso llamador, `LlamaServerAdapter` en un proceso supervisado y los clientes `httpx` de proveedores (`openai_compatible.py`, `anthropic.py`, `gemini.py`). `optimizer.py` valida el GGUF, ajusta la carga a la memoria libre y repite en el procesador si falla la gráfica. `InferenceGateway` elige el modelo por tarea, aplica la política del workspace y mantiene un único modelo local cargado. El chat y los agentes lo usan. |
-| `apps.models_registry` | `ProviderConfig`, `ModelRoleAssignment`, `LocalModel` | Ninguna | `InferenceGateway` lee los dos primeros; `LocalModel` sigue sin conectar. `gguf_inspector.py` lee cabeceras GGUF, agrupa modelos divididos y marca plantillas peligrosas; los motores locales lo usan antes de cargar un modelo. El chat permite elegir su modelo (`selection.py`). Aún no hay pantalla para añadir proveedores, guardar claves ni asignar las demás tareas. |
+| `apps.models_registry` | `ProviderConfig`, `ModelRoleAssignment`, `LocalModel` | Ninguna | `manager.py` mantiene el catálogo de modelos GGUF: los de la carpeta de KronCode, visibles para todas las cuentas, y los enlazados desde otra carpeta, visibles sólo para quien los enlazó. Busca y descarga de Hugging Face (`hf_client.py`), carga, libera, asigna por tarea, mide la velocidad (`benchmark.py`), elimina y comprueba proveedores. `gguf_inspector.py` lee cabeceras GGUF, agrupa modelos divididos y marca plantillas peligrosas; los motores locales lo usan antes de cargar un modelo. El chat permite elegir su modelo, también entre los registrados en el catálogo (`selection.py`). Aún no hay pantalla para registrar modelos, buscar, descargar, enlazar, medir, añadir proveedores, guardar claves o asignar las demás tareas (`KC-04-T06`). |
 | `apps.runtime` | `InferenceJob`, `DownloadTask` | `/runtime/downloads/` (JSON y SSE) | `downloader.py` descarga modelos en hilos del servidor, con pausa, reanudación y verificación SHA-256; aún no hay pantalla ni buscador que inicie descargas. `run_local_web` inicia un worker supervisado que procesa `InferenceJob`. Las vistas de chat y agentes aún ejecutan inferencia por sus propios flujos. |
 | `apps.audit` | `AuditEvent` | `/audit/` | Registra login, logout y ejecuciones de herramientas. La vista paginada muestra eventos propios y permite a superusuarios consultar por usuario. |
 

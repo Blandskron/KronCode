@@ -20,7 +20,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 from django.conf import settings
-from django.db import IntegrityError, OperationalError, connections, transaction
+from django.db import DatabaseError, IntegrityError, OperationalError, connections, transaction
 from django.utils import timezone
 
 from apps.accounts.vault import VaultError, vault
@@ -260,6 +260,18 @@ def _activate(task, part, target, digest):
     os.replace(part, target)
 
 
+def _register(task, target):
+    """Añadir el modelo al catálogo. Un fallo no invalida la descarga: `scan` lo encuentra después."""
+    from apps.models_registry.manager import register_download
+
+    parts = urlsplit(task.url)
+    source = "/".join(parts.path.split("/")[1:3]) if parts.hostname == TOKEN_HOST else ""
+    try:
+        _patiently(lambda: register_download(target, source=source[:200], sha256=task.sha256))
+    except (GGUFError, DatabaseError):
+        logger.warning("No se pudo registrar un modelo descargado.")
+
+
 def _patiently(operation):
     """Repetir una operación si otra conexión tiene bloqueada la base de datos."""
     for attempt in range(DATABASE_ATTEMPTS):
@@ -443,6 +455,7 @@ class DownloadManager:
             _save(task, status=_Status.VERIFYING, downloaded_bytes=job.downloaded)
             job.token.raise_if_cancelled()
             _activate(task, part, target, digest)
+            _register(task, target)
             _save(task, status=_Status.COMPLETED, completed_at=timezone.now(), error_message="")
         except Exception as error:
             # Al interrumpir se cierra el socket, y eso también llega aquí como error de red.

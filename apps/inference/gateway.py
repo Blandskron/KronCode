@@ -11,10 +11,11 @@ from threading import Lock
 from typing import Any
 
 from django.conf import settings
+from django.db.models import Q
 
 from apps.accounts.vault import VaultError, vault
 from apps.audit.models import AuditEvent
-from apps.models_registry.models import ModelRoleAssignment, ProviderConfig
+from apps.models_registry.models import LocalModel, ModelRoleAssignment, ProviderConfig
 
 from .backends.anthropic import AnthropicMessagesAdapter
 from .backends.base import collect, guarded_events
@@ -41,6 +42,7 @@ class Route:
     label: str
     is_local: bool
     client: Any = field(default=None, repr=False)
+    options: dict = field(default_factory=dict)
 
     @property
     def model_name(self):
@@ -60,26 +62,26 @@ class LocalEngine:
         self._kind = None
 
     @contextmanager
-    def lease(self, kind, model, token=None):
+    def lease(self, kind, model, token=None, options=None):
         while not self._lock.acquire(timeout=0.1):
             if token is not None:
                 token.raise_if_cancelled()
         try:
-            yield self._ready(kind, model, token)
+            yield self._ready(kind, model, token, options or {})
         finally:
             self._lock.release()
 
-    def _ready(self, kind, model, token):
+    def _ready(self, kind, model, token, options):
         try:
             backend_class = registry.get_backend(kind)
             if type(self._backend) is not backend_class:
                 self._unload()
                 self._backend, self._kind = backend_class(), kind
             if kind == "llama_server":
-                self._backend.load(model, token=token)
+                self._backend.load(model, token=token, **options)
             elif kind == "llamacpp" or self._backend.health().status != "ok":
                 # `load` no repite la carga de un modelo que ya está en memoria.
-                self._backend.load(model)
+                self._backend.load(model, **options)
         except InferenceError:
             raise
         except Exception as error:
@@ -91,9 +93,22 @@ class LocalEngine:
         if backend is not None:
             backend.unload()
 
-    def unload(self):
-        with self._lock:
+    def unload(self, timeout=-1):
+        """Liberar la memoria. Devuelve False si una petición sigue usando el modelo."""
+        if not self._lock.acquire(timeout=timeout):
+            return False
+        try:
             self._unload()
+        finally:
+            self._lock.release()
+        return True
+
+    @property
+    def loaded_path(self):
+        """Ruta del modelo cargado, o None."""
+        backend = self._backend
+        path = getattr(backend, "model_path", None)
+        return str(path) if path and backend.health().status == "ok" else None
 
     def stop_process(self):
         """Cerrar llama-server al salir, sin esperar a una generación en curso."""
@@ -112,6 +127,13 @@ atexit.register(engine.stop_process)
 
 _clients = {}
 _clients_lock = Lock()
+
+
+def load_options(user, path):
+    """Ajustes manuales guardados para un modelo del catálogo. Los propios prevalecen."""
+    models = LocalModel.objects.filter(Q(user=user) | Q(user=None), file_path=path)
+    model = max(models, key=lambda item: item.is_external, default=None)
+    return dict(model.load_options) if model else {}
 
 
 def build_client(provider, model, pricing=None):
@@ -159,14 +181,20 @@ class InferenceGateway:
         role = ModelRoleAssignment.Role(role).value
         assignment = ModelRoleAssignment.objects.select_related("provider").filter(user=self.user, role=role).first()
         if assignment is None:
-            return Route(role, settings.INFERENCE_BACKEND, settings.LLM_MODEL_PATH, "Local", True)
+            return self._local(role, settings.INFERENCE_BACKEND, settings.LLM_MODEL_PATH, "Local")
         provider = assignment.provider
         if not provider.is_enabled:
             raise ModelNotLoadedError(f"El proveedor «{provider.name}» está desactivado.")
         if provider.kind in ProviderConfig.IN_PROCESS:
-            return Route(role, provider.kind, assignment.model, provider.name, True)
+            return self._local(role, provider.kind, assignment.model, provider.name)
         client = _client(assignment)
         return Route(role, provider.kind, assignment.model, provider.name, client.is_local, client)
+
+    def _local(self, role, kind, model, label):
+        options = load_options(self.user, model)
+        if role == "embeddings" and kind == "llama_server":
+            options["embeddings"] = True  # El servidor sólo los calcula si se inicia con esta opción.
+        return Route(role, kind, model, label, True, options=options)
 
     def authorize(self, route):
         """Aplicar la política del workspace y dejar constancia de todo envío fuera del equipo."""
@@ -189,7 +217,7 @@ class InferenceGateway:
         if route.client is not None:
             yield route.client
         else:
-            with engine.lease(route.kind, route.model, token) as backend:
+            with engine.lease(route.kind, route.model, token, route.options) as backend:
                 yield backend
 
     def stream_events(self, request, role="chat", token=None, *, prepare=None):

@@ -67,7 +67,7 @@ class LlamaCppBackend(InferenceBackend):
             )
 
         self.plan, self._shape = load_model(
-            model_path, self._engine_backends(), start,
+            model_path, self.engine_backends(), start,
             n_ctx=kwargs.get("n_ctx"), n_gpu_layers=kwargs.get("n_gpu_layers"))
         self._notice = self.plan.notice
         self.model_path = model_path
@@ -75,7 +75,7 @@ class LlamaCppBackend(InferenceBackend):
         self.load_count += 1
 
     @staticmethod
-    def _engine_backends():
+    def engine_backends():
         """None si la librería admite gráficas: no indica de qué tipo."""
         try:
             from llama_cpp import llama_supports_gpu_offload
@@ -197,6 +197,7 @@ class LlamaCppBackend(InferenceBackend):
             max_tokens=request.max_tokens,
             temperature=request.temperature,
             stop=self._stops(request.stop_sequences),
+            seed=request.seed,
             stream=True,
         ):
             yield chunk['choices'][0]
