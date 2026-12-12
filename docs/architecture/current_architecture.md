@@ -1,7 +1,7 @@
 # Arquitectura actual de KronCode
 
 > **Documento:** Arquitectura operativa de KronCode
-> **Última actualización:** 2026-12-11 (`KC-02-T05`)
+> **Última actualización:** 2026-12-11 (`KC-02-T07`)
 > **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**. El diseño futuro está en la [arquitectura objetivo](target_architecture.md).
 
 ---
@@ -130,7 +130,7 @@ El punto de entrada ASGI valida host, puerto y origen antes de servir archivos e
 
 `python kroncode_app.py` abre la ventana `pywebview`. Un hilo de arranque ejecuta `desktop_server()`. Esa función toma el bloqueo de instancia única, resuelve la clave de Django en el llavero del sistema o en un archivo privado y respalda SQLite antes de migrar. Después inicia Uvicorn sobre un puerto loopback reservado y autentica la ventana con un código de un solo uso. El puente `js_api` sólo ofrece diálogos de carpeta y de modelo GGUF y abre carpetas de KronCode por nombre. Si el arranque falla, la ventana muestra la pantalla de recuperación con el registro redactado y los respaldos de la base. Al cerrar, se detienen Uvicorn y el `ProcessSupervisor`, que en Windows usa Job Objects y en POSIX grupos de procesos con guardián. El [diseño de escritorio](desktop_architecture.md) detalla cada paso.
 
-`packaging/build_bundle.py` compila el bundle `PyInstaller --onedir`. En el bundle, las plantillas y los estáticos precompilados se leen de `sys._MEIPASS` y los datos siguen en los directorios del usuario.
+`packaging/build_bundle.py` compila el bundle `PyInstaller --onedir`. En el bundle, las plantillas y los estáticos precompilados se leen de `sys._MEIPASS` y los datos siguen en los directorios del usuario. El workflow `Desktop smoke` compila y arranca el bundle en Windows y Ubuntu.
 
 ---
 

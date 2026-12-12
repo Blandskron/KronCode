@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 65 tareas pendientes (330 puntos)
+> **Documento:** Inventario de las 63 tareas pendientes (324 puntos)
 > **Actualizado:** 2026-12-11
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,14 +10,12 @@
 
 ---
 
-## Etapa 2 — Desktop Foundation (`9 SP` pendientes)
+## Etapa 2 — Desktop Foundation (`3 SP` pendientes)
 *Detalle completo en [`phases/phase_02_desktop.md`](phases/phase_02_desktop.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-02-T05` | Especificación `PyInstaller --onedir` reproducible (`kroncode.spec`) y `collectstatic` integrado | P0 | L | 5 | `KC-02-T04`, `KC-01-T07` | — | Presentar |
 | `KC-02-T06` | Constructores iniciales de instaladores Tier 1 (Inno Setup Windows y AppImage/DEB Linux) | P1 | M | 3 | `KC-02-T05` | — | Por hacer |
-| `KC-02-T07` | Arnés automatizado de smoke-test de arranque congelado sin Python en PATH | P0 | XS | 1 | `KC-02-T05` | `KC-02-T06` | En progreso |
 
 ---
 
@@ -174,7 +172,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 12 (`Etapa 2` a `Etapa 13`)
-- **Tareas pendientes:** **65** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **330 SP**
-- **Por estado:** `Por hacer`: 63 · `En progreso`: 1 · `Presentar`: 1
-- **Por prioridad:** `P0`: 38 · `P1`: 18 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **63** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **324 SP**
+- **Por estado:** `Por hacer`: 63
+- **Por prioridad:** `P0`: 36 · `P1`: 18 · `P2`: 7 · `P3`: 2

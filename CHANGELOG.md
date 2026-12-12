@@ -7,7 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
-- **Prueba del ejecutable (KC-02-T07, en progreso):** `tests/packaging/test_frozen_smoke.py` y el workflow `ci-desktop-smoke.yml` compilan y arrancan el bundle en Windows y Linux sin Python en el `PATH`.
+- **Prueba del ejecutable (KC-02-T07):** El workflow `ci-desktop-smoke.yml` compila el bundle y lo arranca en Windows y Ubuntu 22.04 sin Python en el `PATH`. En Windows también abre la ventana, comprueba la sesión y la cierra. El autodiagnóstico tardó 2,4 s en Windows y 1,1 s en Ubuntu en la [primera ejecución aprobada](https://github.com/Blandskron/KronCode/actions/runs/48912868985).
 - **Bundle Desktop (KC-02-T05):** `packaging/build_bundle.py` y `packaging/pyinstaller/kroncode.spec` compilan KronCode con `PyInstaller --onedir`, estáticos precompilados y una verificación que rechaza datos del usuario, secretos y modelos. El bundle resuelve plantillas y estáticos desde su carpeta interna.
 - **Ventana nativa (KC-02-T04):** `python kroncode_app.py` abre KronCode en pywebview con la sesión Desktop, recuerda tamaño, posición y maximizado, y ofrece *Examinar carpeta…* al registrar un workspace. Si el arranque falla, muestra el diagnóstico, el registro y la restauración del respaldo SQLite. `--headless-check` verifica el ciclo sin interfaz gráfica.
 - **Supervisor de procesos (KC-02-T03):** Job Objects en Windows, grupos con guardián en POSIX, reinicio acotado, heartbeats opcionales y cierre coordinado. El arranque web supervisa el worker de inferencia.
@@ -25,6 +25,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Backlog:** Los pendientes detectados en los ciclos 12–17 se consolidaron en el roadmap.
 
 ### Fixed
+- **Bundle Desktop:** Incluye las etiquetas de plantilla, el middleware y los demás módulos que Django carga por nombre. Sin ellos el ejecutable no arrancaba.
+- **Pantalla de recuperación:** Espera a que termine de cargar la pantalla inicial. Un fallo de arranque muy rápido podía dejarla sin diagnóstico.
 - **Worker local:** `run_ai_worker` lee correctamente la opción `--model-path` de Django.
 - **Credenciales iniciales:** Los instaladores dejan la creación del administrador al usuario. Si la instalación carece de una clave Django configurada, genera una y la guarda en su directorio de configuración.
 - **Chat en ASGI:** Uvicorn entrega los eventos SSE a medida que el backend genera la respuesta.
