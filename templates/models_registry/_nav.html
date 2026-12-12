@@ -1,0 +1,8 @@
+{% with name=request.resolver_match.url_name %}
+<nav class="subnav" aria-label="Secciones de modelos">
+    <a href="{% url 'model_list' %}"{% if name == 'model_list' or name == 'model_link' or name == 'model_detail' %} aria-current="page"{% endif %}>Mis modelos</a>
+    <a href="{% url 'model_explore' %}"{% if name == 'model_explore' %} aria-current="page"{% endif %}>Explorar</a>
+    <a href="{% url 'model_roles' %}"{% if name == 'model_roles' %} aria-current="page"{% endif %}>Tareas</a>
+    <a href="{% url 'model_providers' %}"{% if 'model_provider' in name or name == 'model_hub_key' %} aria-current="page"{% endif %}>Proveedores</a>
+</nav>
+{% endwith %}

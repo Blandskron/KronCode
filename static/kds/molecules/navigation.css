@@ -68,6 +68,33 @@
   .nav-row__action { opacity: 1; }
 }
 
+/* Secciones de una página. Son enlaces: cada una tiene su dirección. */
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-1) var(--kron-space-5);
+  border-bottom: 1px solid var(--kron-border);
+}
+
+.subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--kron-text-secondary);
+  font-size: var(--kron-font-size-13);
+  font-weight: var(--kron-font-weight-medium);
+  text-decoration: none;
+}
+
+.subnav a:hover { color: var(--kron-text); }
+.subnav a[aria-current="page"] { border-bottom-color: var(--kron-nav-indicator); color: var(--kron-text); }
+
+@media (pointer: coarse) {
+  .subnav a { min-height: 44px; }
+}
+
 .crumbs {
   display: flex;
   flex-wrap: wrap;

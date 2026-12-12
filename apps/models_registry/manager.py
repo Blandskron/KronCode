@@ -7,13 +7,15 @@ se enlazan sin copiarlos y sólo los ve quien los enlazó.
 import os
 import shutil
 import time
+from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
+from django.db.utils import DatabaseError
 
-from apps.accounts.vault import VaultError, vault
+from apps.accounts.vault import VaultError, mask, vault
 from apps.audit.models import AuditEvent
 from apps.core.hardware import hardware
 from apps.inference import gateway
@@ -35,6 +37,8 @@ MAX_DEPTH = 5
 MAX_FOLDERS = 2000
 BUSY_TIMEOUT = 2
 MIN_CONTEXT, MAX_CONTEXT = 256, 2**20
+# Los dispositivos del motor no cambian a menudo y preguntarlos inicia un proceso.
+DEVICES_TTL = 60
 # Arquitectura de los proyectores de visión: acompañan a un modelo, no son uno.
 _PROJECTOR = "clip"
 
@@ -235,7 +239,12 @@ def _backends():
     if local_kind() == ProviderConfig.Kind.LLAMACPP:
         return LlamaCppBackend.engine_backends()
     executable = find_llama_server()
-    return engine_backends([str(executable)]) if executable else frozenset()
+    return _devices(str(executable), int(time.monotonic() // DEVICES_TTL)) if executable else frozenset()
+
+
+@lru_cache(maxsize=1)
+def _devices(executable, _period):
+    return engine_backends([executable])
 
 
 def _require_ready(model):
@@ -285,9 +294,10 @@ def _plan(plan):
     }
 
 
-def catalog(user):
-    """Modelos visibles, con su estado y cómo funcionarían ahora en este equipo."""
-    models = list(visible_models(user))
+def catalog(user, pk=None):
+    """Modelos visibles, o sólo el indicado, con su estado y cómo funcionarían ahora en este equipo."""
+    models = visible_models(user)
+    models = list(models if pk is None else models.filter(pk=pk))
     if not models:
         return []
     profile, backends, loaded = hardware.profile(), _backends(), gateway.engine.loaded_path
@@ -327,6 +337,26 @@ def assign(user, role, model):
         "provider": provider, "model": model.file_path, "input_price": None, "output_price": None})[0]
 
 
+def unassign(user, role):
+    """Volver al modelo predeterminado en una tarea."""
+    ModelRoleAssignment.objects.filter(user=user, role=role).delete()
+
+
+def assign_served(user, role, provider, model, *, input_price=None, output_price=None):
+    """Usar para una tarea un modelo que ofrece un proveedor."""
+    if provider.user_id != user.pk or provider.kind in ProviderConfig.IN_PROCESS:
+        raise ModelManagerError("El proveedor no existe.")
+    if not provider.is_enabled:
+        raise ModelManagerError("El proveedor está desactivado.")
+    model = model.strip()
+    if not model or len(model) > 500 or not model.isprintable():
+        raise ModelManagerError("Escribe el identificador del modelo.")
+    if role == ModelRoleAssignment.Role.EMBEDDINGS and provider.kind == ProviderConfig.Kind.ANTHROPIC:
+        raise ModelManagerError("Anthropic no ofrece modelos de embeddings.")
+    return ModelRoleAssignment.objects.update_or_create(user=user, role=ModelRoleAssignment.Role(role).value, defaults={
+        "provider": provider, "model": model, "input_price": input_price, "output_price": output_price})[0]
+
+
 def measure(user, model, token=None):
     """Cargar el modelo, medir su velocidad y guardar el resultado en su ficha."""
     _check_visible(user, model)
@@ -358,6 +388,12 @@ def set_hub_token(user, token):
             vault.delete(_hub_ref(user))
     except (VaultError, ValueError) as error:
         raise ModelManagerError(str(error)) from None
+
+
+def hub_key_hint(user):
+    """Versión enmascarada de la clave guardada, o vacío."""
+    token = _hub_token(user)
+    return mask(token) if token else ""
 
 
 def _hub_token(user):
@@ -436,6 +472,72 @@ def download(user, repository, variant_name, *, transport=None):
 
 
 # -------------------------------------------------------------- Proveedores
+
+def served_providers(user):
+    """Proveedores configurados por la persona, sin los motores que carga el propio KronCode."""
+    return ProviderConfig.objects.filter(user=user).exclude(kind__in=ProviderConfig.IN_PROCESS)
+
+
+def is_local_provider(provider):
+    """Si responde en este equipo. Ante la duda, se trata como remoto."""
+    try:
+        return gateway.build_client(provider, "").is_local
+    except InferenceError:
+        return False
+
+
+def _discard_key(ref):
+    try:
+        vault.delete(ref)
+    except VaultError:
+        pass  # Sin referencia en la base, KronCode ya no puede usarla.
+
+
+def save_provider(provider, key=""):
+    """Guardar un proveedor. Una clave nueva sustituye a la anterior en el llavero."""
+    key, old_ref = key.strip(), provider.keyring_ref
+    if key:
+        try:
+            # Con otra referencia, un fallo al guardar conserva la clave anterior.
+            provider.keyring_ref = vault.store(key)
+        except (VaultError, ValueError) as error:
+            raise ModelManagerError(str(error)) from None
+        provider.key_hint = mask(key)
+    try:
+        with transaction.atomic():
+            provider.save()
+            AuditEvent.objects.create(
+                user=provider.user, action="system",
+                description=f"Proveedor guardado: {provider.name} ({provider.get_kind_display()})"
+                            f"{', con clave nueva' if key else ''}")
+    except DatabaseError:
+        if key:
+            _discard_key(provider.keyring_ref)
+        raise
+    if key:
+        _discard_key(old_ref)
+    return provider
+
+
+def forget_provider_key(provider):
+    """Borrar la clave del llavero."""
+    try:
+        vault.delete(provider.keyring_ref)
+    except VaultError as error:
+        raise ModelManagerError(str(error)) from None
+    provider.keyring_ref = provider.key_hint = ""
+    provider.save(update_fields=["keyring_ref", "key_hint"])
+    AuditEvent.objects.create(user=provider.user, action="system", description=f"Clave borrada: {provider.name}")
+
+
+def remove_provider(provider):
+    """Quitar un proveedor y su clave. Las tareas que lo usaban vuelven al modelo predeterminado."""
+    if provider.keyring_ref:
+        forget_provider_key(provider)
+    user, name = provider.user, provider.name
+    provider.delete()
+    AuditEvent.objects.create(user=user, action="system", description=f"Proveedor quitado: {name}")
+
 
 def check_provider(provider):
     """Comprobar la conexión y la clave de un proveedor, sin enviarle contenido."""

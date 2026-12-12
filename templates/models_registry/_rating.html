@@ -1,0 +1,1 @@
+{% load kron %}<span class="badge badge--{{ plan.tone }}" title="Necesita unos {{ plan.memory_required|filesizeformat }} y hay {{ plan.memory_available|filesizeformat }} libres">{% with name=plan.tone|tone_icon %}{% icon name "sm" %}{% endwith %}{{ plan.label }}</span>

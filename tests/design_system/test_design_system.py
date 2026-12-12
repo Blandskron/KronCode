@@ -93,7 +93,7 @@ class CatalogTests(TestCase):
     @override_settings(DESIGN_CATALOG=True)
     def test_catalog_marks_reserved_patterns_as_planned(self):
         response = self.client.get(reverse("design_catalog"))
-        self.assertContains(response, "Planificado · Etapa", count=3)
+        self.assertContains(response, "Planificado · Etapa", count=2)
         self.client.logout()
         self.assertEqual(self.client.get(reverse("design_catalog")).status_code, 302)
 

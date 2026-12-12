@@ -1,0 +1,38 @@
+{% extends 'base/base.html' %}
+{% load static kron %}
+
+{% block title %}Modelos por tarea · KronCode{% endblock %}
+{% block topbar_parent %}<a href="{% url 'model_list' %}">Modelos</a>{% icon "chevron-right" "sm" %}{% endblock %}
+{% block topbar_title %}Tareas{% endblock %}
+
+{% block content %}
+{% include 'models_registry/_nav.html' %}
+<p class="lead">Elige qué modelo responde en cada tarea. El predeterminado es <code>{{ default_model }}</code>, en este equipo. Un proveedor remoto recibe el contenido que se le envía.</p>
+<div data-roles data-check-url="{% url 'model_provider_check' 0 %}">
+    {% for task in tasks %}
+    <section class="setting" aria-labelledby="role-{{ task.role }}-title">
+        <div>
+            <h2 id="role-{{ task.role }}-title">{{ task.label }}</h2>
+            <p>{{ task.help }}</p>
+            <p>{% if task.form.is_remote %}<span class="badge badge--warning">{% icon "triangle-alert" "sm" %}Remoto</span>{% else %}<span class="badge">{% icon "lock" "sm" %}Local</span>{% endif %}</p>
+        </div>
+        <form method="post" action="{% url 'model_roles' %}" data-busy="Guardando…" data-role-form>
+            {% csrf_token %}<input type="hidden" name="role" value="{{ task.role }}">
+            {% include 'components/form_errors.html' with form=task.form only %}
+            {% include 'components/field.html' with field=task.form.source only %}
+            {% if has_providers %}
+            <div class="stack stack-4 mt-4" data-provider-fields>
+                {% include 'components/field.html' with field=task.form.model only %}
+                <datalist id="{{ task.role }}-models"></datalist>
+                <div><button type="button" class="btn btn--sm" hidden data-provider-models>Consultar modelos disponibles</button></div>
+                {% include 'components/field.html' with field=task.form.input_price only %}
+                {% include 'components/field.html' with field=task.form.output_price only %}
+            </div>
+            {% endif %}
+            <div class="form-actions"><button type="submit" class="btn">Guardar<span class="sr-only"> {{ task.label }}</span></button></div>
+        </form>
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/ide/model-manager.js' %}" defer></script>{% endblock %}

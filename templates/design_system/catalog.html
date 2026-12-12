@@ -54,6 +54,7 @@
             {% endfor %}
         </div>
     </div>
+    <nav class="subnav" aria-label="Secciones de ejemplo"><a href="#ds-atoms">Átomos</a><a href="#ds-molecules" aria-current="page">Moléculas</a><a href="#ds-planned">Patrones</a></nav>
     <div class="panel">{% include 'components/empty.html' with icon="folder" title="Estado vacío" text="Dice qué falta y ofrece una única acción." action="Acción" action_url="#ds-molecules" only %}</div>
 </section>
 
@@ -89,20 +90,12 @@
         </div>
     </div>
 
-    <div class="grid grid--2">
-        <div class="stack stack-2">
-            <div class="row row--between"><h3>Gestión de modelos</h3><span class="badge badge--warning">Planificado · Etapa 4</span></div>
-            <div class="panel"><ul class="list">
-                <li class="list__item">{% icon "hard-drive" %}<div class="list__main"><p class="list__title">modelo-de-ejemplo.gguf</p><p class="list__sub">Descargando, 1,2 de 4,1 GB</p><progress class="meter mt-2" max="100" value="29" aria-label="Descarga"></progress></div><button type="button" class="btn btn--sm">Cancelar</button></li>
-            </ul></div>
-        </div>
-        <div class="stack stack-2">
-            <div class="row row--between"><h3>Permisos</h3><span class="badge badge--warning">Planificado · Etapa 7</span></div>
-            <div class="callout callout--warning">{% icon "shield" %}<div class="callout__body">
-                <p class="callout__title">¿Permitir «pytest» en kron-demo?</p><p>Ejecuta código del workspace.</p>
-                <div class="callout__actions"><button type="button" class="btn btn--primary">Permitir una vez</button><button type="button" class="btn">Rechazar</button></div>
-            </div></div>
-        </div>
+    <div class="stack stack-2">
+        <div class="row row--between"><h3>Permisos</h3><span class="badge badge--warning">Planificado · Etapa 7</span></div>
+        <div class="callout callout--warning">{% icon "shield" %}<div class="callout__body">
+            <p class="callout__title">¿Permitir «pytest» en kron-demo?</p><p>Ejecuta código del workspace.</p>
+            <div class="callout__actions"><button type="button" class="btn btn--primary">Permitir una vez</button><button type="button" class="btn">Rechazar</button></div>
+        </div></div>
     </div>
 </section>
 {% endblock %}

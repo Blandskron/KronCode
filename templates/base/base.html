@@ -39,6 +39,9 @@
                 <a class="nav-item" href="{% url 'session_list' %}"{% if name == 'session_list' or name == 'session_detail' %} aria-current="page"{% endif %}>
                     {% icon "bot" %}<span class="nav-item__text">Agente de código</span>
                 </a>
+                <a class="nav-item" href="{% url 'model_list' %}"{% if name and 'model_' in name %} aria-current="page"{% endif %}>
+                    {% icon "cpu" %}<span class="nav-item__text">Modelos</span>
+                </a>
                 <a class="nav-item" href="{% url 'audit_list' %}"{% if name == 'audit_list' %} aria-current="page"{% endif %}>
                     {% icon "shield" %}<span class="nav-item__text">Auditoría</span>
                 </a>

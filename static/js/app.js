@@ -492,8 +492,8 @@
     return parts[parts.length - 1] || '';
   }
 
-  function wireNativeFolderPicker() {
-    var buttons = document.querySelectorAll('[data-native-folder]');
+  function wireNativePickers() {
+    var buttons = document.querySelectorAll('[data-native-folder], [data-native-file]');
     if (!buttons.length) return;
     var wired = false;
 
@@ -504,10 +504,11 @@
       buttons.forEach(function (button) {
         button.hidden = false;
         button.addEventListener('click', function () {
-          var target = document.getElementById(button.dataset.nativeFolder);
+          var isFile = Boolean(button.dataset.nativeFile);
+          var target = document.getElementById(button.dataset.nativeFile || button.dataset.nativeFolder);
           var nameField = document.getElementById(button.dataset.nativeFolderName);
           button.disabled = true;
-          api.select_workspace_folder().then(function (path) {
+          (isFile ? api.select_gguf_file() : api.select_workspace_folder()).then(function (path) {
             if (!path || !target) return;
             target.value = path;
             if (nameField && !nameField.value.trim()) {
@@ -516,7 +517,7 @@
             }
             target.focus();
           }).catch(function () {
-            toast('No se pudo abrir el selector de carpetas.', 'error');
+            toast('No se pudo abrir el selector del sistema.', 'error');
           }).then(function () {
             button.disabled = false;
           });
@@ -538,7 +539,7 @@
     wireFilters();
     wireRelativeTimes();
     wireHealthPanels();
-    wireNativeFolderPicker();
+    wireNativePickers();
     paintDiffs();
   });
 

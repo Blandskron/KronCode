@@ -39,6 +39,17 @@ const screens = [
   { name: 'agente-en-curso', path: `/agents/${ids.running}/` },
   { name: 'agente-detenido', path: `/agents/${ids.failed}/` },
   { name: 'agente-completado', path: `/agents/${ids.completed}/` },
+  { name: 'modelos', path: '/models/' },
+  { name: 'modelos-vacio', path: '/models/', user: 'cuenta-nueva' },
+  { name: 'modelos-dialogo', path: '/models/', open: 'link-model-dialog' },
+  { name: 'modelos-ficha', path: `/models/${ids.model}/` },
+  { name: 'modelos-borrar', path: `/models/${ids.model}/`, open: 'delete-files-dialog' },
+  { name: 'modelos-explorar', path: '/models/explore/' },
+  { name: 'modelos-tareas', path: '/models/tasks/' },
+  { name: 'modelos-proveedores', path: '/models/providers/' },
+  { name: 'modelos-proveedores-vacio', path: '/models/providers/', user: 'cuenta-nueva' },
+  { name: 'modelos-proveedor', path: `/models/providers/${ids.provider}/` },
+  { name: 'modelos-proveedor-nuevo', path: '/models/providers/new/' },
   { name: 'auditoria', path: '/audit/' },
   { name: 'auditoria-vacia', path: '/audit/?start=2001-01-01&end=2001-01-02' },
   { name: 'auditoria-error', path: '/audit/?start=2002-01-01&end=2001-01-02' },
@@ -145,7 +156,7 @@ const flows = {
     check((await focused(page)).id === 'content', 'El enlace no lleva el foco al contenido');
   },
   async 'cada control enfocado por teclado muestra un indicador'(page) {
-    for (const path of ['/accounts/profile/', '/chat/', '/audit/', `/agents/${ids.waiting}/`, '/accounts/settings/']) {
+    for (const path of ['/accounts/profile/', '/chat/', '/audit/', `/agents/${ids.waiting}/`, '/models/', '/models/tasks/', '/accounts/settings/']) {
       await page.goto(origin + path, { waitUntil: 'networkidle' });
       await page.evaluate(() => { document.activeElement.blur(); });
       for (let step = 0; step < 45; step++) {
@@ -239,6 +250,41 @@ const flows = {
       await page.reload();
       check(await page.evaluate(() => document.documentElement.dataset.themePref) === theme, `No se guardó ${theme}`);
     }
+  },
+  async 'los campos de un proveedor aparecen sólo al elegirlo'(page) {
+    await page.goto(origin + '/models/tasks/');
+    const source = page.locator('#id_chat-source');
+    const model = page.locator('#id_chat-model');
+    check(!(await model.isVisible()), 'El identificador se ve sin elegir un proveedor');
+    await source.selectOption(`remote:${ids.provider}`);
+    check(await model.isVisible(), 'El identificador no aparece al elegir un proveedor');
+    check(await page.locator('#id_fast-model').inputValue() === 'gpt-ejemplo', 'No se muestra el modelo ya asignado');
+    await source.selectOption('default');
+    check(!(await model.isVisible()), 'El identificador sigue visible');
+  },
+  async 'comprobar un proveedor responde en su fila sin recargar'(page) {
+    await page.route('**/models/providers/*/check/', (route) => route.fulfill({ json: { ok: true, message: 'Conexión correcta.', models: ['a', 'b'] } }));
+    await page.goto(origin + '/models/providers/');
+    const row = page.locator('.list__item', { hasText: 'OpenAI del equipo' });
+    await row.getByRole('button', { name: /Comprobar conexión/ }).click();
+    await row.getByText('Conexión correcta. Modelos disponibles: 2.').waitFor();
+    check(await row.locator('button[aria-busy]').count() === 0, 'El botón sigue ocupado');
+  },
+  async 'el avance de una descarga se actualiza en la página'(page) {
+    const item = { id: 0, status: 'downloading', status_label: 'Descargando', error: '', total_bytes: 4294967296, downloaded_bytes: 1073741824, bytes_per_second: 10485760, seconds_remaining: 307 };
+    await page.route('**/runtime/downloads/events/', async (route) => {
+      const id = Number(await page.locator('[data-download]').first().getAttribute('data-download'));
+      const name = 'modelo.gguf';
+      const frames = [{ ...item, id }, { ...item, id, status: 'completed', status_label: 'Completada', downloaded_bytes: item.total_bytes }]
+        .map((value) => `event: downloads\ndata: ${JSON.stringify({ downloads: [{ ...value, file_name: name }] })}\n\n`);
+      await route.fulfill({ contentType: 'text/event-stream', body: frames.join('') + 'event: done\ndata: {}\n\n' });
+    });
+    await page.goto(origin + '/models/explore/');
+    const row = page.locator('[data-download]').first();
+    await row.getByText('Completada').waitFor();
+    check((await row.innerText()).includes('4,0 GB de 4,0 GB'), 'El tamaño no se actualiza');
+    check(await row.getByRole('button').count() === 0, 'Una descarga terminada conserva sus acciones');
+    await page.getByText('Descarga completada: modelo.gguf').waitFor();
   },
   async 'una conversación completa se envía y se puede copiar'(page) {
     await page.goto(origin + `/chat/${ids.emptyThread}/`, { waitUntil: 'networkidle' });

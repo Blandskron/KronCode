@@ -15,7 +15,7 @@
 - **Objetivo:** Proveer la estructura ergonómica de un IDE profesional sin abandonar Django Templates ni introducir frameworks SPA pesados.
 - **Justificación técnica:** Cumple los requisitos de layout redimensionable, temas claro/oscuro/sistema y accesibilidad de la Sección 10.
 - **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-01-T07` (paralelizable con Etapa 3).
+- **Dependencias:** `KC-01-T07`.
 - **Archivos o componentes afectados:** `templates/ide/workspace.html`, `static/css/ide.css`, `static/js/ide/layout.js`, `static/js/ide/shortcuts.js`, `static/vendor/lucide/sprite.svg` (nuevos iconos con `kds.py icons`), `apps/projects/views.py`, `apps/projects/urls.py`.
 - **Cambios requeridos:** Divisores (*splitters*) accesibles con soporte puntero y teclado (`ArrowLeft`/`ArrowRight`), persistencia de tamaños por workspace y barra de estado reactiva.
 - **Riesgos:** Pérdida de rendimiento al arrastrar divisores sobre Monaco/xterm (usar `requestAnimationFrame` y notificar `layout()`/`fit()` sin reflujos síncronos forzados).

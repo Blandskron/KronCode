@@ -1,0 +1,112 @@
+{% extends 'base/base.html' %}
+{% load kron %}
+
+{% block title %}{{ model.name }} · KronCode{% endblock %}
+{% block topbar_parent %}<a href="{% url 'model_list' %}">Modelos</a>{% icon "chevron-right" "sm" %}{% endblock %}
+{% block topbar_title %}{{ model.name }}{% endblock %}
+
+{% block content %}
+{% include 'models_registry/_nav.html' %}
+{% if not model.is_ready %}
+<div class="callout callout--danger">{% icon "circle-alert" %}<div class="callout__body">
+    <p class="callout__title">{{ model.status_label }}</p><p>Este modelo no se puede cargar ni asignar a una tarea.</p>
+</div></div>
+{% endif %}
+<div class="grid grid--2">
+    <section class="panel" aria-labelledby="sheet-title">
+        <div class="panel__head"><h2 id="sheet-title">Ficha</h2></div>
+        <div class="panel__body">
+            <dl class="desc">
+                <dt>Archivo</dt><dd class="mono">{{ model.file_name }}{% if model.file_count > 1 %} y {{ model.file_count|add:"-1" }} más{% endif %}</dd>
+                <dt>Tamaño</dt><dd>{{ model.file_size|filesizeformat }}</dd>
+                <dt>Arquitectura</dt><dd>{{ model.architecture|default:"Sin datos" }}</dd>
+                <dt>Parámetros</dt><dd>{{ model.parameters|default:"Sin datos" }}</dd>
+                <dt>Cuantización</dt><dd>{{ model.quantization|default:"Sin datos" }}</dd>
+                <dt>Contexto máximo</dt><dd>{{ model.context_length|default:"Sin datos" }}</dd>
+                <dt>Licencia</dt><dd>{{ model.license|default:"Sin datos" }}</dd>
+                <dt>Usa herramientas</dt><dd>{{ model.capabilities.tools|yesno:"Sí,No,Sin datos" }}</dd>
+                <dt>Origen</dt><dd>{% if model.source %}{{ model.source }}{% elif model.is_external %}Enlazado desde otra carpeta{% else %}Carpeta de KronCode{% endif %}</dd>
+                {% if model.role_labels %}<dt>Tareas</dt><dd>{{ model.role_labels|join:", " }}</dd>{% endif %}
+            </dl>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="options-title">
+        <div class="panel__head"><h2 id="options-title">Ajustes de carga</h2></div>
+        <div class="panel__body stack stack-4">
+            <div class="callout callout--{{ model.plan.tone }}">{% with name=model.plan.tone|tone_icon %}{% icon name %}{% endwith %}<div class="callout__body">
+                <p class="callout__title">{{ model.plan.label }}</p>
+                <p>Con un contexto de {{ model.plan.n_ctx }} tokens necesita unos {{ model.plan.memory_required|filesizeformat }} y hay {{ model.plan.memory_available|filesizeformat }} libres. Capas en la gráfica: {{ model.plan.n_gpu_layers }}.{% if model.plan.blocked %} KronCode no lo cargará, para no congelar el equipo.{% endif %}</p>
+            </div></div>
+            <form method="post" action="{% url 'model_detail' model.id %}" data-busy="Guardando…">
+                {% csrf_token %}
+                {% include 'components/form_errors.html' with form=form only %}
+                {% for field in form %}{% include 'components/field.html' with field=field only %}{% endfor %}
+                {% if total_layers %}<p class="field__hint mt-2">Este modelo tiene {{ total_layers }} capas.</p>{% endif %}
+                <div class="form-actions"><button type="submit" class="btn btn--primary">Guardar ajustes</button></div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="speed-title">
+        <div class="panel__head"><h2 id="speed-title">Velocidad en este equipo</h2></div>
+        <div class="panel__body stack stack-4">
+            {% if model.benchmark %}
+            <dl class="desc">
+                <dt>Velocidad</dt><dd>{% if model.benchmark.tokens_per_second %}{{ model.benchmark.tokens_per_second|floatformat:1 }} tokens por segundo{% else %}Sin datos{% endif %}</dd>
+                <dt>Primer token</dt><dd>{{ model.benchmark.ttft_ms|floatformat:0 }} ms</dd>
+                {% if model.benchmark.n_ctx %}<dt>Contexto usado</dt><dd>{{ model.benchmark.n_ctx }}</dd>{% endif %}
+                {% if model.measured_at %}<dt>Medido</dt><dd>{% include 'components/relative_time.html' with value=model.measured_at only %}</dd>{% endif %}
+            </dl>
+            {% else %}
+            <p class="muted">Carga el modelo y genera hasta 128 tokens con una petición fija. El resultado permite comparar modelos.</p>
+            {% endif %}
+            <form action="{% url 'model_measure' model.id %}" method="post" data-busy="Midiendo…">{% csrf_token %}<button type="submit" class="btn"{% if not model.is_ready or not engine.ok %} disabled{% endif %}>{% if model.benchmark %}Medir de nuevo{% else %}Medir velocidad{% endif %}</button></form>
+            {% if not engine.ok %}<p class="small muted">Para medirlo hace falta el motor local, que no está instalado.</p>{% endif %}
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="remove-title">
+        <div class="panel__head"><h2 id="remove-title">Quitar</h2></div>
+        <div class="panel__body stack stack-4">
+            {% if model.is_external %}
+            <p class="muted">Está fuera de la carpeta de KronCode. Quitarlo de la lista no borra sus archivos.</p>
+            <div class="row row--wrap">
+                <form action="{% url 'model_remove' model.id %}" method="post" data-confirm="«{{ model.name }}» saldrá de la lista. Sus archivos no se modifican." data-confirm-title="Quitar de la lista" data-confirm-ok="Quitar">
+                    {% csrf_token %}<button type="submit" class="btn">Quitar de la lista</button>
+                </form>
+                <button type="button" class="btn btn--danger" data-dialog-open="delete-files-dialog">{% icon "trash-2" "sm" %}Borrar archivos…</button>
+            </div>
+            {% else %}
+            <p class="muted">Borra sus archivos del disco y libera {{ model.file_size|filesizeformat }}. No se puede deshacer.</p>
+            <form action="{% url 'model_remove' model.id %}" method="post" data-confirm="Se borrarán del disco los archivos de «{{ model.name }}». No se puede deshacer." data-confirm-title="Borrar modelo" data-confirm-ok="Borrar">
+                {% csrf_token %}<input type="hidden" name="delete_files" value="true">
+                <button type="submit" class="btn btn--danger">{% icon "trash-2" "sm" %}Borrar modelo</button>
+            </form>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block dialogs %}
+{% if model.is_external %}
+<dialog id="delete-files-dialog" aria-labelledby="delete-files-dialog-title">
+    {% include 'components/dialog_head.html' with id="delete-files-dialog" title="Borrar archivos del disco" only %}
+    <form action="{% url 'model_remove' model.id %}" method="post" data-busy="Borrando…">
+        {% csrf_token %}<input type="hidden" name="delete_files" value="true">
+        <div class="dialog__body">
+            <p class="dialog__intro">Otros programas pueden estar usando estos archivos. No se puede deshacer.</p>
+            <div class="field">
+                <label for="id_confirmation">Escribe <code>{{ model.file_name }}</code> para confirmar</label>
+                <input type="text" name="confirmation" id="id_confirmation" required autocomplete="off" spellcheck="false" data-autofocus>
+            </div>
+        </div>
+        <div class="dialog__foot">
+            <button type="button" class="btn" data-dialog-close>Cancelar</button>
+            <button type="submit" class="btn btn--danger">Borrar archivos</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
+{% endblock %}

@@ -30,6 +30,7 @@
 | Tabla | `table-wrap` > `table` + `--stack` | `--stack` apila las filas en móvil |
 | Árbol | `tree` > `tree__row` | |
 | Navegación | `nav-group`, `nav-item`, `nav-row` | `aria-current="page"` |
+| Secciones de una página | `subnav` | Enlaces con `aria-current="page"` |
 | Migas, paginación | `crumbs`, `pager` | |
 | Aviso en línea | `callout` + `--info`, `--success`, `--warning`, `--danger` | |
 | Estado vacío | `components/empty.html` (`icon`, `title`, `text`, `action`, `action_url` o `action_dialog`, `compact`) | |
@@ -57,7 +58,6 @@ Maquetas en `kds/patterns/workbench.css`. **Ninguna corresponde a una función d
 
 | Patrón | Etapa del roadmap |
 |---|---|
-| Gestión de modelos y descargas | 4 |
 | Editor, explorador, terminal, pestañas, barra de estado | 5 |
 | Permisos | 7 |
 | Cambios Git (`change--added`, `--modified`, `--deleted`) | 8 |

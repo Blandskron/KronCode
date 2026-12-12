@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 51 tareas pendientes (264 puntos)
+> **Documento:** Inventario de las 50 tareas pendientes (256 puntos)
 > **Actualizado:** 2026-12-12
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,21 +10,12 @@
 
 ---
 
-## Etapa 4 — Model & Hardware Manager (`8 SP`)
-*Detalle completo en [`phases/phase_04_models_hardware.md`](phases/phase_04_models_hardware.md)*
-
-| ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
-|---|---|---|:---:|---:|---|---|---|
-| `KC-04-T06` | Interfaz gráfica completa de **KronCode Model Manager**, **Provider Settings** y panel de Hardware en vivo | P0 | XL | 8 | `KC-04-T05`, `KC-03-T05` | Etapa 6 | Por hacer |
-
----
-
 ## Etapa 5 — Development Workspace / IDE (`39 SP`)
 *Detalle completo en [`phases/phase_05_ide_workspace.md`](phases/phase_05_ide_workspace.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-05-T01` | Diseñar e implementar el Shell IDE multipanel redimensionable con Activity Bar, atajos y persistencia de layout | P0 | XL | 8 | `KC-01-T07` | Etapa 3 | Por hacer |
+| `KC-05-T01` | Diseñar e implementar el Shell IDE multipanel redimensionable con Activity Bar, atajos y persistencia de layout | P0 | XL | 8 | `KC-01-T07` | `KC-05-T02` | Por hacer |
 | `KC-05-T02` | API backend segura de sistema de archivos para el IDE (lectura/escritura atómica, detección de binarios, `etag` anti-colisión, CRUD) | P0 | L | 5 | `KC-01-T01` | `KC-05-T01` | Por hacer |
 | `KC-05-T03` | Vendorizar e integrar **Monaco Editor** 100 % offline con pestañas múltiples, estado dirty, búsqueda/reemplazo y temas BLANDSKRON | P0 | XL | 8 | `KC-05-T01`, `KC-05-T02` | `KC-05-T05` | Por hacer |
 | `KC-05-T04` | Integrar **Monaco Diff Editor** (lado a lado e inline) y paleta rápida de navegación de archivos (`Ctrl+P`) | P0 | L | 5 | `KC-05-T03` | `KC-05-T05` | Por hacer |
@@ -39,7 +30,7 @@
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-06-T01` | Analizador de workspace: detección de lenguajes/frameworks/convenciones, `pathspec` (`.gitignore`/`.kronignore`) y `Privacy Guard` | P0 | L | 5 | `KC-05-T02` | Etapa 4, Etapa 8 | Por hacer |
+| `KC-06-T01` | Analizador de workspace: detección de lenguajes/frameworks/convenciones, `pathspec` (`.gitignore`/`.kronignore`) y `Privacy Guard` | P0 | L | 5 | `KC-05-T02` | Etapa 8 | Por hacer |
 | `KC-06-T02` | Base de índice SQLite dedicada en `user_cache_dir` con motor incremental `SHA-256`/`mtime`, `watchdog` y búsqueda léxica `FTS5` | P0 | L | 5 | `KC-06-T01` | `KC-06-T03` | Por hacer |
 | `KC-06-T03` | Indexador sintáctico AST con **Tree-sitter** (`tree-sitter-language-pack`), extracción de símbolos, endpoints y grafo de dependencias | P0 | XL | 8 | `KC-06-T01` | `KC-06-T02` | Por hacer |
 | `KC-06-T04` | Generador de *Repo-Map* estructural compacto y resúmenes incrementales para modelos con contexto limitado | P1 | M | 3 | `KC-06-T02`, `KC-06-T03` | `KC-06-T05` | Por hacer |
@@ -119,7 +110,7 @@
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-12-T01` | Auditoría integral de seguridad pre-producción, pruebas de intrusión automatizadas y validación del benchmark `KronBench-Lite` | P0 | L | 5 | Etapas 4, 7, 8, 9, 10, 11 | `KC-12-T02` | Por hacer |
+| `KC-12-T01` | Auditoría integral de seguridad pre-producción, pruebas de intrusión automatizadas y validación del benchmark `KronBench-Lite` | P0 | L | 5 | Etapas 7, 8, 9, 10, 11 | `KC-12-T02` | Por hacer |
 | `KC-12-T02` | Matriz completa de GitHub Actions CI/CD multiplataforma (Windows `x64`/`ARM64`, Linux `x64`/`arm64`, macOS `arm64`/`x86_64`) | P0 | XL | 8 | `KC-02-T06` | `KC-12-T01` | Por hacer |
 | `KC-12-T03` | Suite automatizada de instalación limpia sin Python, desinstalación limpia, migración entre versiones y cero procesos huérfanos en 3 SO | P0 | L | 5 | `KC-12-T02` | `KC-12-T04`, `KC-12-T05` | Por hacer |
 | `KC-12-T04` | Firma criptográfica de binarios/instaladores, notarización Apple macOS, generación de SBOM CycloneDX, checksums y `THIRD_PARTY_LICENSES` | P0 | L | 5 | `KC-12-T02` | `KC-12-T03`, `KC-12-T05` | Por hacer |
@@ -143,8 +134,8 @@
 
 ## Resumen Cuantitativo del Backlog
 
-- **Etapas con trabajo pendiente:** 10 (`Etapa 4` a `Etapa 13`)
-- **Tareas pendientes:** **51** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **264 SP**
-- **Por estado:** `Por hacer`: 51
-- **Por prioridad:** `P0`: 26 · `P1`: 16 · `P2`: 7 · `P3`: 2
+- **Etapas con trabajo pendiente:** 9 (`Etapa 5` a `Etapa 13`)
+- **Tareas pendientes:** **50** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **256 SP**
+- **Por estado:** `Por hacer`: 50
+- **Por prioridad:** `P0`: 25 · `P1`: 16 · `P2`: 7 · `P3`: 2

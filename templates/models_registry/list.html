@@ -1,0 +1,61 @@
+{% extends 'base/base.html' %}
+{% load static kron %}
+
+{% block title %}Modelos · KronCode{% endblock %}
+{% block topbar_title %}Modelos{% endblock %}
+{% block topbar_actions %}
+    {% if models %}<button type="button" class="btn btn--sm btn--primary" data-dialog-open="link-model-dialog">{% icon "plus" "sm" %}Añadir modelos</button>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% include 'models_registry/_nav.html' %}
+{% if not engine.ok %}
+<div class="callout callout--warning">{% icon "triangle-alert" %}<div class="callout__body">
+    <p class="callout__title">Falta el motor local {{ engine_name }}</p>
+    <p>Puedes organizar y descargar modelos, pero no cargarlos. Mientras tanto, usa Ollama, LM Studio o un servicio remoto desde <a href="{% url 'model_providers' %}">Proveedores</a>.</p>
+</div></div>
+{% endif %}
+{% include 'models_registry/_downloads.html' %}
+
+{% if models %}
+<section class="panel" aria-labelledby="models-title">
+    <div class="panel__head">
+        <h2 id="models-title">Mis modelos</h2>
+        <div class="panel__actions">
+            <form action="{% url 'model_scan' %}" method="post" data-busy="Buscando…">{% csrf_token %}<button type="submit" class="btn btn--sm btn--ghost">Actualizar lista</button></form>
+        </div>
+    </div>
+    <ul class="list">
+        {% for model in models %}
+        <li class="list__item list__item--stack">
+            {% icon "cpu" %}
+            <div class="list__main">
+                <p class="list__title"><a href="{% url 'model_detail' model.id %}">{{ model.name }}</a></p>
+                <p class="list__sub">{{ model.file_size|filesizeformat }}{% if model.quantization %} · {{ model.quantization }}{% endif %}{% if model.parameters %} · {{ model.parameters }}{% endif %}{% if model.context_length %} · contexto {{ model.context_length }}{% endif %}{% if model.license %} · {{ model.license }}{% endif %}</p>
+            </div>
+            <div class="list__actions">
+                {% for label in model.role_labels %}<span class="badge">{{ label }}</span>{% endfor %}
+                {% if not model.is_ready %}
+                <span class="badge badge--danger">{% icon "circle-alert" "sm" %}{{ model.status_label }}</span>
+                {% elif model.is_loaded %}
+                <span class="badge badge--success">{% icon "circle-check" "sm" %}En memoria</span>
+                <form action="{% url 'model_release' %}" method="post" data-busy="Liberando…">{% csrf_token %}<button type="submit" class="btn btn--sm">Liberar<span class="sr-only"> {{ model.name }}</span></button></form>
+                {% else %}
+                {% include 'models_registry/_rating.html' with plan=model.plan only %}
+                <form action="{% url 'model_load' model.id %}" method="post" data-busy="Cargando…">{% csrf_token %}<button type="submit" class="btn btn--sm"{% if not engine.ok %} disabled{% endif %}>Cargar<span class="sr-only"> {{ model.name }}</span></button></form>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% else %}
+<div class="panel">
+    {% include 'components/empty.html' with icon="cpu" title="Todavía no hay modelos" text="Añade un archivo GGUF que ya tengas o búscalo en Explorar." action="Añadir modelos" action_dialog="link-model-dialog" only %}
+</div>
+{% endif %}
+{% include 'models_registry/_hardware.html' %}
+{% endblock %}
+
+{% block dialogs %}{% include 'models_registry/_link_dialog.html' with form=link_form %}{% endblock %}
+{% block scripts %}<script src="{% static 'js/ide/model-manager.js' %}" defer></script>{% endblock %}

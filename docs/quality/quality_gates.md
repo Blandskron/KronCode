@@ -114,7 +114,7 @@ python tests/smoke/ui_quality.py --modules "<ruta>/node_modules" --lighthouse
 python tests/smoke/desktop_window.py
 ```
 
-`ui_quality.py` crea una instalación temporal con datos de ejemplo y recorre 31 pantallas en cuatro tamaños y dos temas. Falla ante cualquier regla de axe (WCAG 2.2 AA y buenas prácticas), desborde horizontal, objetivo menor de 24 px, fuente no cargada, error de consola o petición externa. Después ejecuta los flujos de teclado y formularios. Lighthouse exige 90 o más en rendimiento, accesibilidad y buenas prácticas.
+`ui_quality.py` crea una instalación temporal con datos de ejemplo y recorre 42 pantallas en cuatro tamaños y dos temas. Falla ante cualquier regla de axe (WCAG 2.2 AA y buenas prácticas), desborde horizontal, objetivo menor de 24 px, fuente no cargada, error de consola o petición externa. Después ejecuta los flujos de teclado y formularios. Lighthouse exige 90 o más en rendimiento, accesibilidad y buenas prácticas.
 
 `--shots <carpeta>` guarda capturas, `--report <archivo>` el resultado y `--only <pantalla>` limita la revisión durante el desarrollo.
 

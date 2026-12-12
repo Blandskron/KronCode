@@ -113,7 +113,7 @@ Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py
   - **Inspección de seguridad pre-carga:** Escanea `tokenizer.chat_template` en busca de patrones sospechosos de SSTI Jinja (`__subclasses__`, `__builtins__`, `popen`, `import`), también escritos con escapes o en trozos. Es un filtro estático: no sustituye al entorno aislado de Jinja del motor.
 
 ### 4.2 Exploración, Descarga e Integridad
-- **Buscador Hugging Face (`hf_client.py`, `KC-04-T05`; sin pantalla hasta `KC-04-T06`):** Consulta la API REST de Hugging Face (`https://huggingface.co/api/models?filter=gguf&search=...`), soporta token opcional de usuario (guardado en `keyring`) para modelos *gated* o privados (ej. repositorios con aceptación de licencia Llama/Gemma), agrupa los archivos `.gguf` por cuantización (`Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`, `IQ4_XS`), tamaño exacto, licencia y **semáforo de compatibilidad con el hardware real del equipo** (*"Óptimo en tu GPU"*, *"Híbrido GPU+RAM"*, *"Excede tu memoria disponible"*). Antes de descargar, esa valoración es aproximada: sólo se conocen el tamaño y el contexto. La descarga queda fijada a una revisión del repositorio y omite las partes que ya se verificaron.
+- **Buscador Hugging Face (`hf_client.py`, `KC-04-T05`):** Consulta la API REST de Hugging Face (`https://huggingface.co/api/models?filter=gguf&search=...`), soporta token opcional de usuario (guardado en `keyring`) para modelos *gated* o privados (ej. repositorios con aceptación de licencia Llama/Gemma), agrupa los archivos `.gguf` por cuantización (`Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`, `IQ4_XS`), tamaño exacto, licencia y **semáforo de compatibilidad con el hardware real del equipo** (*Cabe en la gráfica*, *Gráfica y procesador*, *Sólo procesador*, *Memoria justa*, *Supera la memoria libre*). Antes de descargar, esa valoración es aproximada: sólo se conocen el tamaño y el contexto. La descarga queda fijada a una revisión del repositorio y omite las partes que ya se verificaron.
 - **Gestor de descargas resiliente (`Download Manager`):** implementado en `apps/runtime/downloader.py` (`KC-04-T02`). El SHA-256 se obtiene de Hugging Face; un archivo sin hash publicado no se ofrece. La clave del repositorio se lee del llavero y no se envía al servidor al que redirige.
   - Verifica espacio libre en disco (`shutil.disk_usage`) antes de iniciar (exigiendo margen de seguridad de +500 MB).
   - Descarga a archivo temporal `.gguf.part` con peticiones HTTP `Range: bytes=<offset>-`, permitiendo **pausar, reanudar** (incluso tras cerrar y volver a abrir KronCode) y **cancelar** limpiando el temporal.
@@ -124,6 +124,18 @@ Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py
   - Asignación independiente por tarea: **Modelo Principal (Chat/Plan)**, **Modelo Agente de Código**, **Modelo Rápido (Resúmenes/Edición corta)** y **Modelo de Embeddings**.
   - **Micro-Benchmark Local integrado:** `benchmark.py` envía siempre la misma petición (`seed=42`, temperatura 0, hasta 128 tokens), después de una respuesta previa que no se cuenta. Guarda en la ficha el tiempo hasta el primer token, los tokens por segundo y la configuración usada. No mide el tiempo de carga ni el pico de memoria.
 - **Comprobación de proveedores:** `check_provider` pide la lista de modelos, sin enviar contenido. En OpenRouter consulta además la clave, porque su lista es pública. Azure no ofrece una comprobación sin costo y se informa como no comprobado.
+
+### 4.3 Pantallas (`/models/`, `KC-04-T06`)
+| Página | Contenido |
+|---|---|
+| **Mis modelos** (`/models/`) | Modelos de la carpeta y enlazados, con semáforo, carga y liberación. Memoria del equipo y de cada gráfica, en vivo |
+| **Ficha** (`/models/<id>/`) | Datos del GGUF, contexto y capas manuales, medición y borrado |
+| **Explorar** (`/models/explore/`) | Buscador, versiones por cuantización y descargas en vivo. No se conecta hasta que la persona busca. Sin conexión ofrece añadir archivos locales |
+| **Tareas** (`/models/tasks/`) | Modelo del catálogo o de un proveedor para cada tarea, con precios opcionales |
+| **Proveedores** (`/models/providers/`) | Alta, edición, comprobación y borrado. Distingue Local y Remoto |
+
+- Todas las acciones son formularios POST con CSRF y funcionan sin JavaScript. Cada cuenta sólo ve lo suyo y los modelos de la carpeta común; si el motor tiene cargado un modelo de otra cuenta, no se muestra su nombre.
+- Una clave guardada nunca vuelve a la página: sólo se muestra enmascarada. Si cambian el proveedor o su dirección, hay que escribirla de nuevo, para que no llegue a otro servidor.
 
 ---
 

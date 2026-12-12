@@ -1,0 +1,79 @@
+{% extends 'base/base.html' %}
+{% load static kron %}
+
+{% block title %}Explorar modelos · KronCode{% endblock %}
+{% block topbar_parent %}<a href="{% url 'model_list' %}">Modelos</a>{% icon "chevron-right" "sm" %}{% endblock %}
+{% block topbar_title %}Explorar{% endblock %}
+
+{% block content %}
+{% include 'models_registry/_nav.html' %}
+<form class="toolbar" method="get" role="search">
+    <div class="field field--wide">
+        <label for="q">Buscar modelos GGUF en Hugging Face</label>
+        <div class="search">{% icon "search" "sm" %}<input type="search" id="q" name="q" value="{{ query }}" maxlength="200" spellcheck="false" data-page-focus></div>
+    </div>
+    <button type="submit" class="btn btn--primary">Buscar</button>
+</form>
+{% include 'models_registry/_downloads.html' %}
+
+{% if offline %}
+<div class="panel">{% include 'components/empty.html' with icon="hard-drive" title="Sin conexión con Hugging Face" text=offline action="Añadir modelos de este equipo" action_dialog="link-model-dialog" only %}</div>
+{% elif error %}
+<div class="callout callout--danger" role="alert">{% icon "circle-alert" %}<div class="callout__body"><p>{{ error }}</p></div></div>
+{% elif found %}
+<section class="stack stack-4" aria-labelledby="repo-title">
+    <div class="stack stack-1">
+        <h2 id="repo-title">{{ found.repository.id }}</h2>
+        <p class="small muted">{{ found.architecture|default:"Arquitectura sin datos" }}{% if found.context_length %} · contexto {{ found.context_length }}{% endif %} · licencia {{ found.repository.license|default:"sin indicar" }}</p>
+        {% if query %}<p class="small"><a href="{{ back }}">Volver a los resultados</a></p>{% endif %}
+    </div>
+    {% if needs_key %}
+    <div class="callout callout--warning">{% icon "lock" %}<div class="callout__body"><p class="callout__title">Hay que aceptar su licencia</p><p>Acéptala en la web de Hugging Face y guarda tu clave en <a href="{% url 'model_providers' %}">Proveedores</a>.</p></div></div>
+    {% endif %}
+    {% if variants %}
+    <div class="panel"><ul class="list" aria-label="Versiones disponibles">
+        {% for variant, plan in variants %}
+        <li class="list__item list__item--stack">
+            {% icon "file" %}
+            <div class="list__main">
+                <p class="list__title">{{ variant.quantization|default:variant.name }}</p>
+                <p class="list__sub">{{ variant.size|filesizeformat }}{% if variant.files|length > 1 %} en {{ variant.files|length }} archivos{% endif %} · {{ variant.name }}</p>
+            </div>
+            <div class="list__actions">
+                {% if variant.complete %}
+                {% include 'models_registry/_rating.html' with plan=plan only %}
+                <form action="{% url 'model_download' %}" method="post" data-busy="Iniciando…"{% if plan.blocked %} data-confirm="Con la memoria libre de ahora, este equipo no podría cargarlo. Puedes descargarlo igualmente." data-confirm-title="Descargar de todos modos" data-confirm-ok="Descargar" data-confirm-tone="primary"{% endif %}>
+                    {% csrf_token %}<input type="hidden" name="repo" value="{{ found.repository.id }}"><input type="hidden" name="variant" value="{{ variant.name }}">
+                    <button type="submit" class="btn btn--sm">Descargar<span class="sr-only"> {{ variant.name }}</span></button>
+                </form>
+                {% else %}<span class="badge badge--danger">{% icon "circle-alert" "sm" %}Faltan partes</span>{% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul></div>
+    {% else %}
+    <div class="panel">{% include 'components/empty.html' with icon="file" title="Sin versiones descargables" text="Este repositorio no publica archivos GGUF con una huella que se pueda comprobar." compact=True only %}</div>
+    {% endif %}
+</section>
+{% elif results %}
+<section class="panel" aria-label="Resultados"><ul class="list">
+    {% for item in results %}
+    <li class="list__item list__item--stack">
+        {% icon "cpu" %}
+        <div class="list__main">
+            <p class="list__title"><a href="?q={{ query|urlencode:'' }}&amp;repo={{ item.id|urlencode:'' }}">{{ item.id }}</a></p>
+            <p class="list__sub">{{ item.downloads }} descargas · {{ item.likes }} me gusta · licencia {{ item.license|default:"sin indicar" }}</p>
+        </div>
+        {% if item.gated %}<div class="list__actions"><span class="badge badge--warning">{% icon "lock" "sm" %}Requiere aceptar licencia</span></div>{% endif %}
+    </li>
+    {% endfor %}
+</ul></section>
+{% elif query %}
+<div class="panel">{% include 'components/empty.html' with icon="search" title="Sin resultados" text="Prueba con otro nombre o con menos palabras." compact=True only %}</div>
+{% else %}
+<div class="panel">{% include 'components/empty.html' with icon="search" title="Busca un modelo" text="KronCode sólo se conecta a Hugging Face cuando buscas o descargas. Verás qué versiones caben en este equipo." only %}</div>
+{% endif %}
+{% endblock %}
+
+{% block dialogs %}{% include 'models_registry/_link_dialog.html' with form=link_form %}{% endblock %}
+{% block scripts %}<script src="{% static 'js/ide/model-manager.js' %}" defer></script>{% endblock %}

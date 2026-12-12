@@ -1,21 +1,21 @@
 # Arquitectura actual de KronCode
 
 > **Documento:** Arquitectura operativa de KronCode
-> **Última actualización:** 2026-12-11 (`KC-03-T05`)
+> **Última actualización:** 2026-12-12 (`KC-04-T06`)
 > **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**. El diseño futuro está en la [arquitectura objetivo](target_architecture.md).
 
 ---
 
 ## 1. Vista General del Estado Real
 
-El sistema usa **Django 5.2 LTS**, Uvicorn en loopback y SQLite en el directorio de datos del usuario que resuelve `platformdirs`. `KRONCODE_DATA_DIR` permite elegir otra ubicación. La interfaz usa el [Kron Design System](../design-system/DESIGN_SYSTEM.md) (`static/kds/`), la identidad de `static/css/brand.css` y temas claro, oscuro y del sistema. Sus secciones son **Panel** (`/accounts/profile/`), **Conversaciones** (`/chat/`), **Workspaces** (`/projects/`), **Agente de código** (`/agents/`) y **Auditoría** (`/audit/`).
+El sistema usa **Django 5.2 LTS**, Uvicorn en loopback y SQLite en el directorio de datos del usuario que resuelve `platformdirs`. `KRONCODE_DATA_DIR` permite elegir otra ubicación. La interfaz usa el [Kron Design System](../design-system/DESIGN_SYSTEM.md) (`static/kds/`), la identidad de `static/css/brand.css` y temas claro, oscuro y del sistema. Sus secciones son **Panel** (`/accounts/profile/`), **Conversaciones** (`/chat/`), **Workspaces** (`/projects/`), **Agente de código** (`/agents/`), **Modelos** (`/models/`) y **Auditoría** (`/audit/`).
 
 Las pantallas de aplicación, autenticación y error comparten el isotipo, el favicon y el manifiesto locales. La página 500 se renderiza sin contexto de petición y toma el tema del navegador. En las vistas con sesión, el tema de la cuenta prevalece sobre `kroncode.theme`. El navegador conserva la lectura de `blandskron.theme` y `blandskron.sidebar` como respaldo.
 
 ```mermaid
 flowchart TD
     subgraph Browser["Navegador web o ventana pywebview"]
-        UI["Django Templates + Vanilla JS\n(theme.js, app.js, chat.js)"]
+        UI["Django Templates + Vanilla JS\n(theme.js, app.js, chat.js, model-manager.js)"]
     end
 
     subgraph Desktop["Paquete desktop/ (kroncode_app.py)"]
@@ -24,11 +24,12 @@ flowchart TD
     end
 
     subgraph DjangoProc["Proceso Django ASGI (Uvicorn en loopback)"]
-        URLs["config.urls\n(core, accounts, chat, projects, agents, audit)"]
+        URLs["config.urls\n(core, accounts, chat, projects, agents, models, runtime, audit)"]
         ViewsChat["apps.chat.views\n(StreamingHttpResponse SSE)"]
         ViewsProj["apps.projects.views\n(WorkspaceService)"]
         ViewsAgent["apps.agents.views\n(AgentOrchestrator síncrono)"]
-        InfReg["apps.inference\n(LlamaCppBackend / MockBackend in-process)"]
+        ViewsModels["apps.models_registry.views\n(ModelManager, proveedores y tareas)"]
+        InfReg["apps.inference\n(InferenceGateway y adaptadores)"]
         ToolReg["apps.tools\n(ToolRegistry + builtins.py)"]
         AuditUI["apps.audit\n(AuditEvent y /audit/)"]
         Static["STATIC_ROOT\n(archivos locales de collectstatic)"]
@@ -36,10 +37,6 @@ flowchart TD
 
     subgraph Workers["Procesos supervisados"]
         Runtime["apps.runtime\n(worker de InferenceJob vía run_local_web)"]
-    end
-
-    subgraph DeadSurface["Superficie Declarada pero Desconectada"]
-        ModReg["apps.models_registry\n(modelos locales, proveedores y modelo por tarea, sin vistas)"]
     end
 
     subgraph Storage["Sistema de Archivos Local"]
@@ -56,13 +53,17 @@ flowchart TD
     URLs --> ViewsChat
     URLs --> ViewsProj
     URLs --> ViewsAgent
+    URLs --> ViewsModels
     URLs --> AuditUI
 
-    ViewsChat -->|"Instancia y llama load() por request"| InfReg
+    ViewsChat -->|"Pide la respuesta en streaming"| InfReg
     ViewsAgent -->|"Bloquea HTTP durante run_step()"| InfReg
     ViewsAgent -->|"Valida argumentos, propietario y aprobación en ToolRegistry.execute_tool"| ToolReg
     ToolReg -->|"Registra ejecuciones y vistas previas"| AuditUI
 
+    ViewsModels -->|"Carga, libera, mide y comprueba"| InfReg
+    ViewsModels --> GGUF
+    ViewsModels --> SQLite
     InfReg --> GGUF
     ViewsProj --> WS
     ToolReg -->|"subprocesos con argv y E/S con rutas canónicas"| WS
@@ -79,15 +80,15 @@ flowchart TD
 
 | App Django | Modelos en BD | Rutas Expuestas | Estado Operativo Real |
 |---|---|---|---|
-| `apps.core` | Ninguno | `/api/core/ping/`, `/api/core/health/`, `/api/core/hardware/` | Expone disponibilidad mínima. La sesión autenticada habilita las métricas de CPU y RAM vía `psutil` y el estado del modelo del chat, sin rutas del equipo. `hardware.py` describe procesador, memoria, disco y gráficas; los motores locales lo consultan antes de cargar un modelo; todavía no hay pantalla. |
+| `apps.core` | Ninguno | `/api/core/ping/`, `/api/core/health/`, `/api/core/hardware/` | Expone disponibilidad mínima. La sesión autenticada habilita las métricas de CPU y RAM vía `psutil` y el estado del modelo del chat, sin rutas del equipo. `hardware.py` describe procesador, memoria, disco y gráficas; los motores locales lo consultan antes de cargar un modelo y `/models/` lo muestra en vivo. |
 | `apps.accounts` | `User`, `UserPreferences` | `/accounts/login/`, `logout/`, `register/`, `profile/`, `settings/`, `settings/theme/`, `settings/password/` | Autenticación y cambio de contraseña. La preferencia de tema persistida prevalece sobre la del navegador. |
 | `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/settings/`, `<id>/delete/`, `<id>/messages/delete/`, `<id>/stream/`, `<id>/cancel/<request_id>/`, `models/` | Edición de título e instrucciones, borrado de hilos y mensajes, streaming SSE con cancelación en el servidor, métricas por respuesta y selector de modelo. |
 | `apps.projects` | `Workspace` | `/projects/`, `<pk>/`, `<pk>/delete/` | Registra carpetas locales, navega árbol de directorios y ejecuta búsqueda lineal en Python. No abre contenido de archivos. |
 | `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por POST. Pide aprobación por paso para editar archivos y ejecutar subprocesos. |
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
 | `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores: `LlamaCppBackend` / `MockBackend` en el proceso llamador, `LlamaServerAdapter` en un proceso supervisado y los clientes `httpx` de proveedores (`openai_compatible.py`, `anthropic.py`, `gemini.py`). `optimizer.py` valida el GGUF, ajusta la carga a la memoria libre y repite en el procesador si falla la gráfica. `InferenceGateway` elige el modelo por tarea, aplica la política del workspace y mantiene un único modelo local cargado. El chat y los agentes lo usan. |
-| `apps.models_registry` | `ProviderConfig`, `ModelRoleAssignment`, `LocalModel` | Ninguna | `manager.py` mantiene el catálogo de modelos GGUF: los de la carpeta de KronCode, visibles para todas las cuentas, y los enlazados desde otra carpeta, visibles sólo para quien los enlazó. Busca y descarga de Hugging Face (`hf_client.py`), carga, libera, asigna por tarea, mide la velocidad (`benchmark.py`), elimina y comprueba proveedores. `gguf_inspector.py` lee cabeceras GGUF, agrupa modelos divididos y marca plantillas peligrosas; los motores locales lo usan antes de cargar un modelo. El chat permite elegir su modelo, también entre los registrados en el catálogo (`selection.py`). Aún no hay pantalla para registrar modelos, buscar, descargar, enlazar, medir, añadir proveedores, guardar claves o asignar las demás tareas (`KC-04-T06`). |
-| `apps.runtime` | `InferenceJob`, `DownloadTask` | `/runtime/downloads/` (JSON y SSE) | `downloader.py` descarga modelos en hilos del servidor, con pausa, reanudación y verificación SHA-256; aún no hay pantalla ni buscador que inicie descargas. `run_local_web` inicia un worker supervisado que procesa `InferenceJob`. Las vistas de chat y agentes aún ejecutan inferencia por sus propios flujos. |
+| `apps.models_registry` | `ProviderConfig`, `ModelRoleAssignment`, `LocalModel` | `/models/`, `<id>/`, `explore/`, `tasks/`, `providers/` y sus acciones por POST | `manager.py` mantiene el catálogo de modelos GGUF: los de la carpeta de KronCode, visibles para todas las cuentas, y los enlazados desde otra carpeta, visibles sólo para quien los enlazó. Busca y descarga de Hugging Face (`hf_client.py`), carga, libera, asigna por tarea, mide la velocidad (`benchmark.py`), elimina y comprueba proveedores. `gguf_inspector.py` lee cabeceras GGUF, agrupa modelos divididos y marca plantillas peligrosas; los motores locales lo usan antes de cargar un modelo. El chat permite elegir su modelo, también entre los registrados en el catálogo (`selection.py`). Cada acción es un formulario que funciona sin JavaScript; `static/js/ide/model-manager.js` añade la memoria y las descargas en vivo. Las tareas Rápido y Embeddings se pueden asignar, pero ninguna función las usa todavía. |
+| `apps.runtime` | `InferenceJob`, `DownloadTask` | `/runtime/downloads/` (JSON y SSE) | `downloader.py` descarga modelos en hilos del servidor, con pausa, reanudación y verificación SHA-256. Se inician y controlan desde `/models/`. `run_local_web` inicia un worker supervisado que procesa `InferenceJob`. Las vistas de chat y agentes aún ejecutan inferencia por sus propios flujos. |
 | `apps.audit` | `AuditEvent` | `/audit/` | Registra login, logout y ejecuciones de herramientas. La vista paginada muestra eventos propios y permite a superusuarios consultar por usuario. |
 
 ---
@@ -107,7 +108,7 @@ El historial, los mensajes nuevos y cada actualización SSE pasan por el mismo r
 El [manifiesto de `static/vendor/`](../../static/vendor/manifest.json) registra el paquete, la versión, la licencia, la integridad SHA-512 del archivo npm y los hashes SHA-256 de cada bundle y licencia. Las versiones locales son [DOMPurify 3.5.1](https://github.com/cure53/DOMPurify/releases/tag/3.5.1), [marked 18.4.1](https://github.com/markedjs/marked/releases/tag/v18.4.1) y [highlight.js 11.12.0](https://github.com/highlightjs/highlight.js/releases/tag/11.12.0). El punto de entrada ASGI sirve los archivos recopilados por `collectstatic` con `DEBUG=False`. La CSP de las páginas admite scripts del mismo origen, incluido el arranque del tema antes de las hojas de estilo.
 
 ### 3.2 Flujo Real del Agente (`AgentOrchestrator.run_step`)
-1. El usuario crea sesión (`POST /agents/new/`). La vista crea `AgentSession`, instancia `AgentOrchestrator(session)` (que vuelve a cargar el modelo GGUF desde disco) y llama sincrónicamente a `run_step()` antes de responder el redirect HTTP.
+1. El usuario crea sesión (`POST /agents/new/`). La vista crea `AgentSession`, instancia `AgentOrchestrator(session)`, que usa `InferenceGateway`, y llama sincrónicamente a `run_step()` antes de responder el redirect HTTP.
 2. `run_step()` serializa los 9 esquemas JSON de `ToolRegistry` en el mensaje `system`, concatena todos los pasos previos aprobados en el mensaje `user` e invoca `self.backend.chat(req)`.
 3. Si el texto resultante comienza por `TERMINADO:`, cierra la sesión; si es un JSON exacto `{"tool_name": ..., "tool_args": ...}`, busca la herramienta:
    - El registro valida los argumentos y usa el workspace asociado al usuario de la sesión. `CanonicalPathGuard` comprueba la raíz, el destino resuelto y las rutas sensibles.

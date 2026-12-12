@@ -1,0 +1,22 @@
+{% load kron %}
+<dialog id="link-model-dialog" aria-labelledby="link-model-dialog-title"{% if form.errors %} open data-reopen-dialog{% endif %}>
+    {% include 'components/dialog_head.html' with id="link-model-dialog" title="Añadir modelos de este equipo" only %}
+    <form method="post" action="{% url 'model_link' %}" data-busy="Leyendo…">
+        {% csrf_token %}
+        <div class="dialog__body">
+            <div class="field">
+                <label for="{{ form.path.id_for_label }}">{{ form.path.label }}</label>
+                {{ form.path }}
+                {% include 'components/field_notes.html' with field=form.path only %}
+                <div class="row row--wrap">
+                    <button type="button" class="btn btn--sm" hidden data-native-file="{{ form.path.id_for_label }}">{% icon "file" "sm" %}Elegir archivo…</button>
+                    <button type="button" class="btn btn--sm" hidden data-native-folder="{{ form.path.id_for_label }}">{% icon "folder-open" "sm" %}Elegir carpeta…</button>
+                </div>
+            </div>
+        </div>
+        <div class="dialog__foot">
+            <button type="button" class="btn" data-dialog-close>Cancelar</button>
+            <button type="submit" class="btn btn--primary">Añadir</button>
+        </div>
+    </form>
+</dialog>

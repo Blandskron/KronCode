@@ -1,0 +1,31 @@
+{% load kron %}
+{% if downloads %}
+<section class="panel" aria-labelledby="downloads-title" data-downloads-url="{% url 'download_events' %}">
+    <div class="panel__head"><h2 id="downloads-title">Descargas</h2></div>
+    <ul class="list">
+        {% for item in downloads %}
+        <li class="list__item list__item--stack" data-download="{{ item.id }}">
+            {% icon "hard-drive" %}
+            <div class="list__main">
+                <p class="list__title" title="{{ item.file_name }}">{{ item.file_name }}</p>
+                <p class="list__sub"><span data-download-status>{{ item.status_label }}</span><span data-download-detail>{% if item.total_bytes %} · {{ item.downloaded_bytes|filesizeformat }} de {{ item.total_bytes|filesizeformat }}{% endif %}</span></p>
+                <progress class="meter mt-2" max="{{ item.total_bytes|default:1|stringformat:'d' }}" value="{{ item.downloaded_bytes|stringformat:'d' }}" aria-label="Avance de {{ item.file_name }}"></progress>
+                <p class="field__error mt-2" data-download-error{% if not item.error %} hidden{% endif %}>{% icon "circle-alert" "sm" %}<span>{{ item.error }}</span></p>
+            </div>
+            <div class="list__actions">
+                <form action="{% url 'model_download_action' item.id 'pause' %}" method="post" data-download-action="pause" data-busy{% if not item.can_pause %} hidden{% endif %}>
+                    {% csrf_token %}<button type="submit" class="btn btn--sm">Pausar<span class="sr-only"> {{ item.file_name }}</span></button>
+                </form>
+                <form action="{% url 'model_download_action' item.id 'resume' %}" method="post" data-download-action="resume" data-busy{% if not item.can_resume %} hidden{% endif %}>
+                    {% csrf_token %}<button type="submit" class="btn btn--sm">Reanudar<span class="sr-only"> {{ item.file_name }}</span></button>
+                </form>
+                <form action="{% url 'model_download_action' item.id 'cancel' %}" method="post" data-download-action="cancel"
+                      data-confirm="Se borrará lo descargado de «{{ item.file_name }}»." data-confirm-title="Cancelar descarga" data-confirm-ok="Cancelar descarga">
+                    {% csrf_token %}<button type="submit" class="btn btn--sm btn--ghost">Cancelar<span class="sr-only"> {{ item.file_name }}</span></button>
+                </form>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}

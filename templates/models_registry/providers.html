@@ -1,0 +1,52 @@
+{% extends 'base/base.html' %}
+{% load static kron %}
+
+{% block title %}Proveedores de modelos · KronCode{% endblock %}
+{% block topbar_parent %}<a href="{% url 'model_list' %}">Modelos</a>{% icon "chevron-right" "sm" %}{% endblock %}
+{% block topbar_title %}Proveedores{% endblock %}
+{% block topbar_actions %}{% if providers %}<a class="btn btn--sm btn--primary" href="{% url 'model_provider_new' %}">{% icon "plus" "sm" %}Añadir proveedor</a>{% endif %}{% endblock %}
+
+{% block content %}
+{% include 'models_registry/_nav.html' %}
+<p class="lead">Servidores de este equipo, como Ollama o LM Studio, y servicios remotos con tu propia clave. Las claves se guardan en el llavero del sistema y nunca se vuelven a mostrar.</p>
+{% if providers %}
+<section class="panel" aria-label="Proveedores configurados"><ul class="list">
+    {% for entry in providers %}{% with item=entry.item %}
+    <li class="list__item list__item--stack">
+        {% icon "hard-drive" %}
+        <div class="list__main">
+            <p class="list__title"><a href="{% url 'model_provider' item.pk %}">{{ item.name }}</a></p>
+            <p class="list__sub">{{ item.get_kind_display }}{% if item.keyring_ref %} · clave en el llavero: {{ item.key_hint }}{% else %} · sin clave{% endif %}</p>
+            <p class="list__sub" data-check-result role="status"></p>
+        </div>
+        <div class="list__actions">
+            {% if not item.is_enabled %}<span class="badge">Desactivado</span>{% endif %}
+            {% if entry.is_local %}<span class="badge">{% icon "lock" "sm" %}Local</span>{% else %}<span class="badge badge--warning">{% icon "triangle-alert" "sm" %}Remoto</span>{% endif %}
+            <form action="{% url 'model_provider_check' item.pk %}" method="post" data-provider-check data-busy="Comprobando…">{% csrf_token %}<button type="submit" class="btn btn--sm">Comprobar conexión<span class="sr-only"> de {{ item.name }}</span></button></form>
+        </div>
+    </li>
+    {% endwith %}{% endfor %}
+</ul></section>
+{% else %}
+{% url 'model_provider_new' as new_url %}
+<div class="panel">{% include 'components/empty.html' with icon="hard-drive" title="Ningún proveedor configurado" text="KronCode funciona sin proveedores, con modelos locales. Añade uno si quieres usar otro servidor o un servicio remoto." action="Añadir proveedor" action_url=new_url only %}</div>
+{% endif %}
+
+<section class="setting" aria-labelledby="hub-title">
+    <div><h2 id="hub-title">Hugging Face</h2><p>Clave para descargar modelos privados o con licencia que aceptar.</p></div>
+    <div class="stack stack-4">
+        {% if hub_hint %}
+        <div class="row row--between row--wrap">
+            <span class="badge badge--success">{% icon "circle-check" "sm" %}En el llavero: {{ hub_hint }}</span>
+            <form action="{% url 'model_hub_key' %}" method="post" data-confirm="KronCode dejará de poder descargar modelos privados." data-confirm-title="Eliminar clave" data-confirm-ok="Eliminar">{% csrf_token %}<input type="hidden" name="action" value="forget"><button type="submit" class="btn btn--sm btn--danger">Eliminar clave<span class="sr-only"> de Hugging Face</span></button></form>
+        </div>
+        {% endif %}
+        <form action="{% url 'model_hub_key' %}" method="post" data-busy="Guardando…">
+            {% csrf_token %}
+            {% include 'components/field.html' with field=hub_form.token only %}
+            <div class="form-actions"><button type="submit" class="btn">{% if hub_hint %}Sustituir clave{% else %}Guardar clave{% endif %}</button></div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/ide/model-manager.js' %}" defer></script>{% endblock %}

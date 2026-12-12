@@ -1,0 +1,25 @@
+{% load kron %}
+<section class="panel" aria-labelledby="hardware-title" data-hardware-url="{% url 'hardware_profile' %}">
+    <div class="panel__head"><h2 id="hardware-title">Este equipo</h2></div>
+    <div class="panel__body stack stack-4">
+        {% for item in memory %}
+        <div class="stack stack-2">
+            <div class="row row--between row--wrap small">
+                <span id="hw-{{ item.key }}-label">{{ item.label }}{% if item.shared %} <span class="muted">(comparte la memoria del equipo)</span>{% endif %}</span>
+                <span class="num strong" data-hardware="{{ item.key }}">{% if item.free is None %}{{ item.total|filesizeformat }}{% else %}{{ item.free|filesizeformat }} libres de {{ item.total|filesizeformat }}{% endif %}</span>
+            </div>
+            {% if item.free is not None %}<progress class="meter" max="100" value="{{ item.percent }}" aria-labelledby="hw-{{ item.key }}-label" data-hardware-meter="{{ item.key }}"></progress>{% endif %}
+        </div>
+        {% endfor %}
+        {% if not hardware.gpus %}<p class="small muted">No se detectó ninguna gráfica. Los modelos usarán el procesador.</p>{% endif %}
+        <dl class="desc">
+            <dt>Procesador</dt><dd>{{ hardware.cpu.name|default:"Sin datos" }}</dd>
+            {% if hardware.disk_free is not None %}<dt>Disco libre</dt><dd data-hardware="disk">{{ hardware.disk_free|filesizeformat }}</dd>{% endif %}
+            <dt>Motor local</dt><dd>{{ engine_name }}{% if not engine.ok %}, sin instalar{% endif %}</dd>
+            <dt>Modelo en memoria</dt><dd>{{ loaded_name|default:"Ninguno" }}</dd>
+        </dl>
+        {% if loaded_name and not loaded_is_listed %}
+        <form action="{% url 'model_release' %}" method="post" data-busy="Liberando…">{% csrf_token %}<button type="submit" class="btn btn--sm">Liberar memoria</button></form>
+        {% endif %}
+    </div>
+</section>

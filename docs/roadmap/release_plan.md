@@ -33,6 +33,7 @@ flowchart LR
   4. `ToolRegistry.execute_tool` conectado al 100 % con `AuditEvent` consultable desde la interfaz.
 
 ### 2.2 Alpha (`v0.3.0-alpha.1` a `v0.4.0-alpha.3` — Etapas 2, 3 y 4)
+- **Estado:** El código de las etapas 2, 3 y 4 está terminado desde el 2026-12-12. Las evidencias 2 y 3 sólo se han reunido con motores, proveedores y descargas simulados: falta repetirlas con los reales antes de publicar la Alpha.
 - **Qué es:** Primera aplicación de escritorio empaquetada (`Desktop Launcher` + `pywebview` + `PyInstaller --onedir`) con el **Universal Inference Engine**, **Model Manager** y **Hardware Manager** operativos.
 - **Evidencias obligatorias para declarar Alpha:**
   1. Ejecutable empaquetado arranca con doble clic en una máquina/VM **sin Python instalado** (Tier 1: Windows x64 y Linux x64), crea BD en `platformdirs`, guarda `SECRET_KEY` y API keys en `keyring`, y al cerrar deja `0` procesos huérfanos.

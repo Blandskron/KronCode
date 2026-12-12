@@ -25,7 +25,11 @@ from django.contrib.auth import get_user_model
 from apps.agents.models import AgentSession, AgentStep
 from apps.audit.models import AuditEvent
 from apps.chat.models import ChatMessage, ChatThread
+from apps.models_registry import manager
+from apps.models_registry.models import LocalModel, ProviderConfig
+from apps.models_registry.tests.test_gguf_inspector import base, gguf
 from apps.projects.models import Workspace
+from apps.runtime.models import DownloadTask
 
 data = Path(os.environ["KRONCODE_DATA_DIR"])
 password = os.environ["KRON_SMOKE_PASSWORD"]
@@ -86,9 +90,31 @@ completed = session("completed", "Ordena los imports de src.", 4)
 AgentStep.objects.create(session=completed, thought="Listo: los imports quedaron ordenados.")
 for index in range(32):
     AuditEvent.objects.create(user=user, action=["login", "agent_action", "inference", "system"][index % 4], description=f"Evento de ejemplo {index}: lectura de src/orders.py")
+
+shared = data / "lm-studio"
+shared.mkdir()
+sizes = {"qwen2.5-coder-7b-instruct-q4_k_m": 4_683_000_000, "un-modelo-con-un-nombre-largo-para-probar-el-recorte-en-la-lista": 1_900_000_000, "demasiado-grande": 90_000_000_000, "borrado": 2_000_000_000}
+for name in sizes:
+    (shared / f"{name}.gguf").write_bytes(gguf(base()))
+manager.link(user, shared)
+for item in LocalModel.objects.all():
+    item.name = Path(item.file_path).stem
+    item.file_size = sizes[item.name]
+    item.save()
+model = LocalModel.objects.get(name__startswith="qwen")
+model.last_benchmark = {"tokens_per_second": 11.4, "ttft_ms": 840.2, "n_ctx": 8192, "measured_at": "2026-12-01T10:00:00+00:00"}
+model.save()
+manager.assign(user, "agent", model)
+(shared / "borrado.gguf").unlink()
+remote = ProviderConfig.objects.create(user=user, kind="openai", name="OpenAI del equipo", keyring_ref="ejemplo-sin-clave", key_hint="sk-…9f2c")
+ProviderConfig.objects.create(user=user, kind="ollama", name="Ollama", is_enabled=False)
+manager.assign_served(user, "fast", remote, "gpt-ejemplo", input_price=1.5, output_price=6)
+for name, status, done, error in (("Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/qwen2.5-coder-7b-instruct-q5_k_m.gguf", "paused", 2_100_000_000, ""), ("otro/modelo.gguf", "failed", 10, "El archivo descargado no coincide con el original. Vuelve a intentarlo.")):
+    DownloadTask.objects.create(user=user, url="https://huggingface.co/ejemplo", file_name=name, sha256="a" * 64, status=status, total_bytes=5_440_000_000, downloaded_bytes=done, error_message=error)
 print("SEED=" + json.dumps({
     "workspace": workspace.pk, "thread": thread.pk, "emptyThread": empty.pk,
     "waiting": waiting.pk, "running": running.pk, "failed": failed.pk, "completed": completed.pk,
+    "model": model.pk, "provider": remote.pk,
 }))
 '''
 

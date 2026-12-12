@@ -26,7 +26,7 @@
     },
     "apps.models_registry": {
       "roadmap_action": "IMPROVE",
-      "status": "implemented_model_manager_services_without_ui"
+      "status": "implemented_model_manager_with_ui"
     },
     "apps.projects": {
       "roadmap_action": "IMPROVE",
@@ -69,7 +69,6 @@
     "docs/quality/quality_gates.md": "quality_gates",
     "docs/roadmap/ROADMAP.md": "roadmap_master",
     "docs/roadmap/backlog.md": "roadmap_backlog",
-    "docs/roadmap/phases/phase_04_models_hardware.md": "phase_04",
     "docs/roadmap/phases/phase_05_ide_workspace.md": "phase_05",
     "docs/roadmap/phases/phase_06_context_engine.md": "phase_06",
     "docs/roadmap/phases/phase_07_agentic_core.md": "phase_07",

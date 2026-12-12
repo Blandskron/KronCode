@@ -1,0 +1,39 @@
+{% extends 'base/base.html' %}
+{% load kron %}
+
+{% block title %}{{ saved.name|default:"Añadir proveedor" }} · KronCode{% endblock %}
+{% block topbar_parent %}<a href="{% url 'model_providers' %}">Proveedores</a>{% icon "chevron-right" "sm" %}{% endblock %}
+{% block topbar_title %}{{ saved.name|default:"Añadir proveedor" }}{% endblock %}
+
+{% block content %}
+{% include 'models_registry/_nav.html' %}
+<div>
+    <section class="setting" aria-labelledby="provider-title">
+        <div><h2 id="provider-title">Conexión</h2><p>Los servicios remotos cobran según sus tarifas y reciben el contenido que les envías.</p></div>
+        <form method="post" data-busy="Guardando…">
+            {% csrf_token %}
+            {% include 'components/form_errors.html' with form=form only %}
+            {% for field in form %}{% include 'components/field.html' with field=field only %}{% endfor %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn--primary">Guardar</button>
+                <a class="btn btn--ghost" href="{% url 'model_providers' %}">Volver</a>
+            </div>
+        </form>
+    </section>
+    {% if provider.pk %}
+    {% if saved.key_hint %}
+    <section class="setting" aria-labelledby="key-title">
+        <div><h2 id="key-title">Clave guardada</h2><p>Está en el llavero del sistema, no en la base de datos.</p></div>
+        <div class="row row--between row--wrap">
+            <span class="badge badge--success">{% icon "circle-check" "sm" %}En el llavero: {{ saved.key_hint }}</span>
+            <form action="{% url 'model_provider_forget_key' provider.pk %}" method="post" data-confirm="«{{ saved.name }}» dejará de funcionar hasta que guardes otra clave." data-confirm-title="Eliminar clave" data-confirm-ok="Eliminar">{% csrf_token %}<button type="submit" class="btn btn--sm btn--danger">Eliminar clave</button></form>
+        </div>
+    </section>
+    {% endif %}
+    <section class="setting" aria-labelledby="remove-title">
+        <div><h2 id="remove-title">Quitar proveedor</h2><p>{% if roles %}Lo usan estas tareas: {{ roles|join:", " }}. Volverán al modelo predeterminado.{% else %}Ninguna tarea lo usa.{% endif %}</p></div>
+        <div><form action="{% url 'model_provider_remove' provider.pk %}" method="post" data-confirm="Se quitarán «{{ saved.name }}» y su clave. Las tareas que lo usan volverán al modelo predeterminado." data-confirm-title="Quitar proveedor" data-confirm-ok="Quitar">{% csrf_token %}<button type="submit" class="btn btn--danger">{% icon "trash-2" "sm" %}Quitar proveedor</button></form></div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

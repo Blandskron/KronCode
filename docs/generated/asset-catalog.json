@@ -41,7 +41,7 @@
         "id": "apps.models_registry",
         "path": "apps/models_registry",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_model_manager_services_without_ui"
+        "status": "implemented_model_manager_with_ui"
       },
       {
         "id": "apps.projects",
@@ -292,10 +292,6 @@
         "path": "docs/distribution/packaging_strategy.md"
       },
       {
-        "id": "phase_04",
-        "path": "docs/roadmap/phases/phase_04_models_hardware.md"
-      },
-      {
         "id": "phase_05",
         "path": "docs/roadmap/phases/phase_05_ide_workspace.md"
       },
@@ -374,8 +370,28 @@
     ],
     "forms": [
       {
+        "id": "HubKeyForm",
+        "path": "apps/models_registry/forms.py"
+      },
+      {
+        "id": "LinkForm",
+        "path": "apps/models_registry/forms.py"
+      },
+      {
+        "id": "LoadOptionsForm",
+        "path": "apps/models_registry/forms.py"
+      },
+      {
+        "id": "ProviderForm",
+        "path": "apps/models_registry/forms.py"
+      },
+      {
         "id": "RegistrationForm",
         "path": "apps/accounts/forms.py"
+      },
+      {
+        "id": "RoleForm",
+        "path": "apps/models_registry/forms.py"
       },
       {
         "id": "ThemeForm",
@@ -480,6 +496,7 @@
       "static/js/app.js",
       "static/js/chat.js",
       "static/js/desktop-handshake.js",
+      "static/js/ide/model-manager.js",
       "static/js/project-crumbs.js",
       "static/js/theme-boot.js",
       "static/js/theme.js"
@@ -734,6 +751,17 @@
       "templates/components/toast.html",
       "templates/components/toasts.html",
       "templates/design_system/catalog.html",
+      "templates/models_registry/_downloads.html",
+      "templates/models_registry/_hardware.html",
+      "templates/models_registry/_link_dialog.html",
+      "templates/models_registry/_nav.html",
+      "templates/models_registry/_rating.html",
+      "templates/models_registry/detail.html",
+      "templates/models_registry/explore.html",
+      "templates/models_registry/list.html",
+      "templates/models_registry/provider_form.html",
+      "templates/models_registry/providers.html",
+      "templates/models_registry/roles.html",
       "templates/projects/detail.html",
       "templates/projects/list.html"
     ],
@@ -797,6 +825,10 @@
       {
         "effective_test_count": 35,
         "path": "apps/models_registry/tests/test_model_manager.py"
+      },
+      {
+        "effective_test_count": 25,
+        "path": "apps/models_registry/tests/test_views.py"
       },
       {
         "effective_test_count": 8,
@@ -933,9 +965,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 4 — Model & Hardware Manager (En progreso)",
+  "current_phase": "Etapa 5 — Development Workspace (Por hacer)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-04-T06",
+  "next_executable_task": "KC-05-T01",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"
