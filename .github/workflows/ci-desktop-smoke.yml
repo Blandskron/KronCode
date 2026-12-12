@@ -45,6 +45,10 @@ jobs:
         env:
           KRONCODE_FROZEN_SMOKE: "1"
         run: python manage.py test tests.packaging --verbosity 2
+      - name: Probar la ventana sin congelar
+        # Control: distingue un fallo del bundle de uno del runner o de la aplicación.
+        if: runner.os == 'Windows' && !cancelled()
+        run: python tests/smoke/desktop_window.py
       - name: Publicar el reporte del bundle
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

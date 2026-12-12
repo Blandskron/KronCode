@@ -142,6 +142,16 @@ class FrozenSmokeTests(SimpleTestCase):
         _, alive = psutil.wait_procs(list(self.family.values()), timeout=5)
         self.assertEqual(alive, [], "Quedaron procesos hijos después del cierre.")
 
+    def _diagnosis(self, process):
+        members = []
+        for child in self.family.values():
+            try:
+                kind = next((part for part in child.cmdline() if part.startswith("--type=")), "principal")
+                members.append(f"{child.name()} {kind}")
+            except psutil.Error:
+                pass
+        return f"Ventanas: {list(visible_windows({process.pid, *self.family}))}\nProcesos: {members}"
+
     def _log(self):
         path = self.data / "logs" / "launcher.log"
         return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "(sin launcher.log)"
@@ -168,6 +178,7 @@ class FrozenSmokeTests(SimpleTestCase):
             port = probe.getsockname()[1]
         process = self._start(WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}")
         opener = build_opener(ProxyHandler({}))
+        seen = ["la depuración de WebView2 no respondió"]
 
         def authenticated_page():
             self._track(process)
@@ -176,12 +187,14 @@ class FrozenSmokeTests(SimpleTestCase):
                     pages = json.load(response)
             except (OSError, ValueError):
                 return None
+            # El fragmento lleva el código de sesión de un solo uso: no se muestra.
+            seen[:] = [f"{page['type']}: {page['url'].split('#', 1)[0][:120]}" for page in pages]
             return next((page for page in pages if page["url"].endswith("/accounts/profile/")), None)
 
         try:
             wait_for(authenticated_page, process, "La ventana no completó la sesión Desktop.", timeout=60)
         except AssertionError as error:
-            self.fail(f"{error}\n{self._log()}")
+            self.fail(f"{error}\nPáginas: {seen}\n{self._diagnosis(process)}\n{self._log()}")
         handle = wait_for(lambda: visible_windows({process.pid, *self.family}).get("KronCode"),
                           process, "La ventana no es visible.")
         request_close(handle)
