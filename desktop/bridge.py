@@ -25,6 +25,7 @@ window.pywebview._createApi = function (functions) {
     };
   });
 };
+null;
 """
 
 
