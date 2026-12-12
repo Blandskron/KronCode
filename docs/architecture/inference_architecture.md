@@ -112,10 +112,10 @@ Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py
 
 ### 4.2 Exploración, Descarga e Integridad
 - **Buscador Hugging Face integrado:** Consulta la API REST de Hugging Face (`https://huggingface.co/api/models?filter=gguf&search=...`), soporta token opcional de usuario (guardado en `keyring`) para modelos *gated* o privados (ej. repositorios con aceptación de licencia Llama/Gemma), muestra árbol de archivos `.gguf`, cuantizaciones (`Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`, `IQ4_XS`), tamaño exacto, licencia y **semáforo de compatibilidad con el hardware real del equipo** (*"Óptimo en tu GPU"*, *"Híbrido GPU+RAM"*, *"Excede tu memoria disponible"*).
-- **Gestor de descargas resiliente (`Download Manager`):**
+- **Gestor de descargas resiliente (`Download Manager`):** implementado en `apps/runtime/downloader.py` (`KC-04-T02`). Quien inicia la descarga aporta el SHA-256; obtenerlo de Hugging Face corresponde a `KC-04-T05`. La clave del repositorio se lee del llavero y no se envía al servidor al que redirige.
   - Verifica espacio libre en disco (`shutil.disk_usage`) antes de iniciar (exigiendo margen de seguridad de +500 MB).
   - Descarga a archivo temporal `.gguf.part` con peticiones HTTP `Range: bytes=<offset>-`, permitiendo **pausar, reanudar** (incluso tras cerrar y volver a abrir KronCode) y **cancelar** limpiando el temporal.
-  - Calcula `SHA-256` incremental durante la escritura en disco y lo compara contra el hash LFS oficial publicado por Hugging Face (`x-linked-etag` / `oid sha256`) antes de renombrar a `.gguf` y marcar como `verified=True`.
+  - Calcula `SHA-256` incremental durante la escritura en disco y lo compara contra el hash LFS oficial publicado por Hugging Face (`x-linked-etag` / `oid sha256`) antes de renombrar a `.gguf`. También inspecciona la cabecera y no activa un modelo con una plantilla peligrosa.
 - **Hot-Swap y Roles de Modelos:**
   - Cambio de modelo activo en caliente (ordena `unload` limpio del proceso `llama-server` anterior y levanta el nuevo sin reiniciar KronCode).
   - Asignación independiente por tarea: **Modelo Principal (Chat/Plan)**, **Modelo Agente de Código**, **Modelo Rápido (Resúmenes/Edición corta)** y **Modelo de Embeddings**.

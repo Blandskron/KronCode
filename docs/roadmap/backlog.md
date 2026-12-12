@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 55 tareas pendientes (282 puntos)
+> **Documento:** Inventario de las 54 tareas pendientes (277 puntos)
 > **Actualizado:** 2026-12-12
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,12 +10,11 @@
 
 ---
 
-## Etapa 4 — Model & Hardware Manager (`26 SP`)
+## Etapa 4 — Model & Hardware Manager (`21 SP`)
 *Detalle completo en [`phases/phase_04_models_hardware.md`](phases/phase_04_models_hardware.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-04-T02` | Construir `DownloadManager` asíncrono con pausa/reanudación HTTP `Range`, chequeo de disco y verificación `SHA-256` | P0 | L | 5 | `KC-02-T03`, `KC-03-T01` | `KC-04-T01`, `KC-04-T03` | Por hacer |
 | `KC-04-T03` | Construir `HardwareManager`: detección real CPU/RAM/GPU/VRAM/Unificada (CUDA, Vulkan, ROCm, Metal) sin PyTorch | P0 | L | 5 | `KC-01-T04` | `KC-04-T01`, `KC-04-T02` | Por hacer |
 | `KC-04-T04` | Motor de auto-configuración anti-OOM (`n_ctx`, `n_gpu_layers`, `n_threads`, KV cache), recomendaciones y fallback automático a CPU | P0 | L | 5 | `KC-03-T02`, `KC-04-T01`, `KC-04-T03` | `KC-04-T02` | Por hacer |
 | `KC-04-T05` | Servicios de `ModelManager`: exploración Hugging Face, importación externa, hot-swap sin reinicio, roles y micro-benchmark local | P0 | M | 3 | `KC-04-T02`, `KC-04-T04` | — | Por hacer |
@@ -148,7 +147,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 10 (`Etapa 4` a `Etapa 13`)
-- **Tareas pendientes:** **55** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **282 SP**
-- **Por estado:** `Por hacer`: 55
-- **Por prioridad:** `P0`: 30 · `P1`: 16 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **54** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **277 SP**
+- **Por estado:** `Por hacer`: 54
+- **Por prioridad:** `P0`: 29 · `P1`: 16 · `P2`: 7 · `P3`: 2

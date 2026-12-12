@@ -425,7 +425,8 @@
       "apps/models_registry/migrations/0002_inference_gateway.py",
       "apps/projects/migrations/0001_initial.py",
       "apps/projects/migrations/0002_inference_gateway.py",
-      "apps/runtime/migrations/0001_initial.py"
+      "apps/runtime/migrations/0001_initial.py",
+      "apps/runtime/migrations/0002_download_task.py"
     ],
     "models": [
       {
@@ -485,6 +486,11 @@
       },
       {
         "app": "runtime",
+        "name": "DownloadTask",
+        "path": "apps/runtime/models.py"
+      },
+      {
+        "app": "runtime",
         "name": "InferenceJob",
         "path": "apps/runtime/models.py"
       }
@@ -537,6 +543,10 @@
       {
         "id": "DeterministicMockAdapter",
         "path": "apps/inference/backends/mock.py"
+      },
+      {
+        "id": "DownloadManager",
+        "path": "apps/runtime/downloader.py"
       },
       {
         "id": "EmbeddedASGIServer",
@@ -777,7 +787,7 @@
         "path": "apps/inference/tests/test_local_gguf_adapters.py"
       },
       {
-        "effective_test_count": 16,
+        "effective_test_count": 17,
         "path": "apps/inference/tests/test_openai_compatible.py"
       },
       {
@@ -789,8 +799,12 @@
         "path": "apps/projects/tests.py"
       },
       {
+        "effective_test_count": 27,
+        "path": "apps/runtime/tests/test_downloader.py"
+      },
+      {
         "effective_test_count": 8,
-        "path": "apps/runtime/tests.py"
+        "path": "apps/runtime/tests/test_supervisor.py"
       },
       {
         "effective_test_count": 8,
@@ -917,7 +931,7 @@
   },
   "current_phase": "Etapa 4 — Model & Hardware Manager (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-04-T02",
+  "next_executable_task": "KC-04-T03",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

@@ -1,32 +1,12 @@
 # Etapa 4 — Model & Hardware Manager
 
-> **Estado de la Etapa:** `En progreso` (`26 SP` · 5 tareas · Hito objetivo: `v0.4.0-alpha.3`)
+> **Estado de la Etapa:** `En progreso` (`21 SP` · 4 tareas · Hito objetivo: `v0.4.0-alpha.3`)
 > **Objetivo de la Etapa:** Dotar a KronCode de un **Hardware Manager** capaz de perfilar CPU/RAM/GPU/VRAM/aceleradores reales y auto-optimizar parámetros anti-OOM con fallback a CPU, junto con el **KronCode Model Manager** gráfico para buscar y descargar modelos GGUF desde Hugging Face (con pausa/reanudación y verificación SHA-256), importar directorios externos/multi-shard, inspeccionar cabeceras GGUF de forma segura, hacer hot-swap de modelos y gestionar conexiones BYOK.
 
 ---
 
 ## Épica E4.1 — Inspección Segura de GGUF, Descargas Resilientes y Perfilado de Hardware
 ### Historia Técnica H4.1 — Inspector Binario, Download Manager HTTP Range y Hardware Manager Anti-OOM
-
-#### `KC-04-T02` — Construir `DownloadManager` asíncrono con pausa/reanudación HTTP `Range`, chequeo de disco y verificación `SHA-256`
-- **Identificador único:** `KC-04-T02`
-- **Título:** Construir `DownloadManager` asíncrono con pausa/reanudación HTTP `Range`, chequeo de disco y verificación `SHA-256`
-- **Descripción:** Implementar `apps/runtime/downloader.py` y modelo `DownloadTask`: descargas asíncronas por streaming en bloques de 1 MB con `httpx`, soporte de token Hugging Face desde `keyring` para repositorios privados/restringidos (*gated*), pre-validación de espacio libre en disco, archivos parciales `.part` con estado persistido para **pausar, reanudar** (incluso tras reiniciar KronCode) y **cancelar**, emisión de progreso/velocidad/ETA por SSE y cálculo/verificación obligatoria de `SHA-256` antes de activar el archivo en `user_data_dir/models/`.
-- **Objetivo:** Permitir descargar modelos de 2 GB a 40+ GB con fiabilidad industrial directamente desde KronCode sin herramientas externas.
-- **Justificación técnica:** Una caída de red al 92 % de una descarga de 15 GB no puede obligar al usuario a empezar desde cero, y un binario sin verificar hash no puede ejecutarse.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-02-T03`, `KC-03-T01`.
-- **Archivos o componentes afectados:** `apps/runtime/downloader.py`, `apps/runtime/models.py`, `apps/runtime/migrations/0002_*.py`, `apps/runtime/tests/test_downloader.py`.
-- **Cambios requeridos:** Máquina de estados `queued → downloading → paused → verifying → completed / failed / cancelled`, manejo de respuestas `206 Partial Content` y re-hash incremental al reanudar.
-- **Riesgos:** Servidores o proxies que ignoren `Range` y devuelvan `200 OK` completo (detectar código `200` vs `206` para reiniciar offset desde 0 sin corromper el archivo).
-- **Consideraciones de seguridad:** Validar nombre de archivo destino con `CanonicalPathGuard` dentro del directorio de modelos autorizado y eliminar archivo si el `SHA-256` final difiere del esperado.
-- **Criterios de aceptación:** Una descarga cortada a la mitad se pausa, persiste bytes en `.part`, se reanuda con cabecera `Range` completando exactamente el `SHA-256` original; si falta espacio en disco o el hash no coincide, aborta con mensaje claro.
-- **Pruebas requeridas:** Tests con servidor HTTP local de pruebas soportando `Range: bytes=`, corte simulado de conexión, hash corrupto y disco insuficiente simulado.
-- **Evidencias esperadas:** `pytest apps/runtime/tests/test_downloader.py` en verde.
-- **Definition of Done:** Cumple `RF-MOD-01`, `SEC-SUP-01` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `Python/Django Engineer`, `Desktop Application Engineer`, `Cybersecurity Engineer`.
 
 #### `KC-04-T03` — Construir `HardwareManager`: detección real CPU/RAM/GPU/VRAM/Unificada (CUDA, Vulkan, ROCm, Metal) sin PyTorch
 - **Identificador único:** `KC-04-T03`

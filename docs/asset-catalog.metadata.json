@@ -101,6 +101,7 @@
     "DesktopShell": "desktop/shell.py",
     "DesktopState": "desktop/config.py",
     "DeterministicMockAdapter": "apps/inference/backends/mock.py",
+    "DownloadManager": "apps/runtime/downloader.py",
     "EmbeddedASGIServer": "desktop/server.py",
     "GGUFInspector": "apps/models_registry/gguf_inspector.py",
     "GeminiAdapter": "apps/inference/backends/gemini.py",

@@ -70,6 +70,11 @@ class CanonicalPathGuard:
         return target
 
     @classmethod
+    def resolve_in_directory(cls, directory: str | Path, relative_path: str) -> Path:
+        """Ruta dentro de una carpeta propia de KronCode, que debe existir."""
+        return cls._resolve_within(cls.resolve_root(directory), Path(relative_path))
+
+    @classmethod
     def workspace_root(cls, workspace: "Workspace") -> Path:
         registered = Path(workspace.root_path).absolute()
         root = cls.resolve_root(registered)

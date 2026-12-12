@@ -10,5 +10,6 @@ urlpatterns = [
     path('projects/', include('apps.projects.urls')),
     path('agents/', include('apps.agents.urls')),
     path('audit/', include('apps.audit.urls')),
+    path('runtime/', include('apps.runtime.urls')),
     path('', RedirectView.as_view(url='/chat/', permanent=False)),
 ]
