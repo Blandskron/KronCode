@@ -1,34 +1,12 @@
 # Etapa 4 — Model & Hardware Manager
 
-> **Estado de la Etapa:** `En progreso` (`31 SP` · 6 tareas · Hito objetivo: `v0.4.0-alpha.3`)
+> **Estado de la Etapa:** `En progreso` (`26 SP` · 5 tareas · Hito objetivo: `v0.4.0-alpha.3`)
 > **Objetivo de la Etapa:** Dotar a KronCode de un **Hardware Manager** capaz de perfilar CPU/RAM/GPU/VRAM/aceleradores reales y auto-optimizar parámetros anti-OOM con fallback a CPU, junto con el **KronCode Model Manager** gráfico para buscar y descargar modelos GGUF desde Hugging Face (con pausa/reanudación y verificación SHA-256), importar directorios externos/multi-shard, inspeccionar cabeceras GGUF de forma segura, hacer hot-swap de modelos y gestionar conexiones BYOK.
 
 ---
 
 ## Épica E4.1 — Inspección Segura de GGUF, Descargas Resilientes y Perfilado de Hardware
 ### Historia Técnica H4.1 — Inspector Binario, Download Manager HTTP Range y Hardware Manager Anti-OOM
-
-#### `KC-04-T01` — Implementar `gguf_inspector.py`: lector binario de cabeceras GGUF, multi-shard y escáner anti-SSTI Jinja
-- **Identificador único:** `KC-04-T01`
-- **Título:** Implementar `gguf_inspector.py`: lector binario de cabeceras GGUF, multi-shard y escáner anti-SSTI Jinja
-- **Descripción:** Construir en `apps/models_registry/gguf_inspector.py` un parser binario ligero en Python puro (`struct`, sin cargar tensores en memoria) para formato GGUF v2/v3 que extraiga en milisegundos arquitectura, parámetros, cuantización, `context_length`, `block_count`, licencia, `tokenizer.chat_template`, soporte de herramientas/visión declarado y agrupación automática de archivos *multi-shard* (`*-00001-of-0000N.gguf`), incorporando un analizador de seguridad sobre `chat_template` contra payloads SSTI (`CVE-2024-34359`).
-- **Objetivo:** Conocer las capacidades, requerimientos de memoria y seguridad real de cualquier archivo `.gguf` antes de intentar cargarlo.
-- **Justificación técnica:** Evita depender de nombres de archivo ambiguos y mitiga la amenaza `TM-08` (Modelos GGUF maliciosos).
-- **Estado:** `Presentar` (2026-12-12)
-- **Dependencias:** `KC-01-T01` (paralelizable con `KC-04-T02` y `KC-04-T03`).
-- **Archivos o componentes afectados:** `apps/models_registry/gguf_inspector.py`, `apps/models_registry/tests/test_gguf_inspector.py`.
-- **Cambios requeridos:** Lector de *magic bytes* `GGUF`, tabla KV tipada GGUF (strings, arrays, enteros, floats con límites estrictos de longitud anti-DoS), detector de conjuntos multi-shard completos/incompletos y validador de plantillas Jinja.
-- **Riesgos:** Archivos corruptos o truncados con contadores KV gigantescos que intenten agotar RAM al leer la cabecera (mitigado imponiendo límites duros de lectura de cabecera < 16 MB y contadores máximos).
-- **Consideraciones de seguridad:** Marcar como `quarantined / unsafe_template` cualquier GGUF cuyo `chat_template` contenga accesos a atributos internos Python (`__class__`, `__subclasses__`, `__globals__`, `__builtins__`, `popen`).
-- **Criterios de aceptación:** Extrae metadatos exactos de cabeceras GGUF v2/v3 sintéticas y reales en < 30 ms, detecta si falta la parte `00002-of-00003` de un modelo dividido y bloquea cabeceras truncadas o con SSTI Jinja.
-- **Pruebas requeridas:** Fuzzing/unit tests con cabeceras binarias GGUF válidas, multi-shard, truncadas y con payload `CVE-2024-34359`.
-- **Evidencias esperadas:** `pytest apps/models_registry/tests/test_gguf_inspector.py` en verde.
-- **Definition of Done:** Cumple `SEC-SUP-01` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `LLM Local Specialist`, `Cybersecurity Engineer`, `Python/Django Engineer`.
-- **Evidencias obtenidas:** `python manage.py test apps.models_registry` en verde (22 pruebas, Windows 11). Con un GGUF real (Qwen2.5 1.5B Instruct Q4_K_M, 151.936 tokens de vocabulario) los metadatos son correctos.
-- **Pendiente para `Terminado`:** la lectura de ese archivo tarda unos 30 ms en el mejor caso y entre 40 y 50 ms de mediana en un i7-1165G7, por encima del criterio de < 30 ms. Recorrer el vocabulario cadena a cadena en Python puro cuesta ya unos 25 ms. Hay que aceptar ese tiempo o cambiar el método.
 
 #### `KC-04-T02` — Construir `DownloadManager` asíncrono con pausa/reanudación HTTP `Range`, chequeo de disco y verificación `SHA-256`
 - **Identificador único:** `KC-04-T02`
@@ -104,7 +82,7 @@
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-04-T02`, `KC-04-T04`.
 - **Archivos o componentes afectados:** `apps/models_registry/models.py`, `apps/models_registry/migrations/0002_*.py`, `apps/models_registry/manager.py`, `apps/models_registry/hf_client.py`, `apps/models_registry/benchmark.py`, `apps/models_registry/tests/test_model_manager.py`.
-- **Cambios requeridos:** Modelos `LocalModel` extendido (hash, shards, capabilities JSON, license, is_external_ref, last_benchmark), `ProviderConnection` y `RoleModelBinding`; servicio de escaneo e importación sin copia para rutas externas; runner de benchmark (`seed=42`).
+- **Cambios requeridos:** Llamar a `require_loadable` (`gguf_inspector.py`) antes de cargar cualquier GGUF, para cerrar `SEC-SUP-01`. Modelos `LocalModel` extendido (hash, shards, capabilities JSON, license, is_external_ref, last_benchmark), `ProviderConnection` y `RoleModelBinding`; servicio de escaneo e importación sin copia para rutas externas; runner de benchmark (`seed=42`).
 - **Riesgos:** Al eliminar un modelo registrado como referencia externa (`is_external_ref=True`), por defecto solo debe desvincularse del registro salvo que el usuario marque explícitamente *"Borrar también el archivo físico del disco"*.
 - **Consideraciones de seguridad:** Prohibir eliminación física de archivos fuera de carpetas gestionadas sin doble confirmación explícita; asegurar que `.gitignore` mantenga excluidos `*.gguf` y `models/`.
 - **Criterios de aceptación:** Escanea y registra GGUF existentes en disco con sus metadatos reales, importa rutas externas, cambia el modelo cargado en memoria sin reiniciar Django, mide TTFT/tok/s en benchmark y valida conectividad de proveedores remotos.

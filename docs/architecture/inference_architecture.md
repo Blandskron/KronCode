@@ -105,7 +105,7 @@ Los contratos, los errores (`exceptions.py`) y la cancelación (`cancellation.py
 
 ### 4.1 Capacidades y Almacenamiento
 - **Ubicación segura:** Todos los modelos descargados se almacenan en `platformdirs.user_data_dir("KronCode") / "models" / <publisher> / <repo>/` (o en carpetas personalizadas por el usuario), **jamás dentro de la carpeta del repositorio Git ni del directorio de instalación**.
-- **Parser nativo de cabeceras binarias GGUF (`gguf_inspector.py`):** Implementado en `KC-04-T01`; falta que los motores lo usen antes de cargar. Lector en Python puro (`struct`) que recorre la cabecera con una ventana de 1 MB y un límite de 16 MB, sin cargar tensores. Con un vocabulario de 151.936 tokens tarda entre 30 y 50 ms:
+- **Parser nativo de cabeceras binarias GGUF (`gguf_inspector.py`):** Implementado en `KC-04-T01`; falta que los motores lo usen antes de cargar. Lector en Python puro (`struct`) que recorre la cabecera con una ventana de 1 MB y un límite de 16 MB, sin cargar tensores. Con un vocabulario de 151.936 tokens tarda entre 25 y 50 ms según la carga del equipo (límite: 100 ms):
   - Verifica *magic bytes* `GGUF` y versión (v2/v3).
   - Extrae `general.architecture`, `general.name`, `general.license`, `<arch>.context_length`, `<arch>.embedding_length`, `<arch>.block_count`, tipo de cuantización, `tokenizer.chat_template` y metadatos de *splits* (`split.no`, `split.count`) para modelos divididos en múltiples partes (`*-00001-of-00003.gguf`).
   - **Inspección de seguridad pre-carga:** Escanea `tokenizer.chat_template` en busca de patrones sospechosos de SSTI Jinja (`__subclasses__`, `__builtins__`, `popen`, `import`), también escritos con escapes o en trozos. Es un filtro estático: no sustituye al entorno aislado de Jinja del motor.

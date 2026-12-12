@@ -125,7 +125,7 @@ class HeaderTests(FolderCase):
         entries = [("tokenizer.ggml.tokens", 9, (8, tokens)), ("tokenizer.ggml.merges", 9, (8, merges))]
         path = self.write(gguf([*entries, *base()[:12], base()[-1]], body=64 * 2**20))
         self.assertEqual(inspect_header(path).context_length, 32768)
-        # El criterio de 30 ms se mide aparte; aquí sólo se detecta una regresión grave.
+        # El límite de 100 ms se mide con un modelo real; aquí sólo se detecta una regresión grave.
         self.assertLess(min(self.elapsed(path) for _ in range(3)), 0.5)
         tracemalloc.start()
         self.addCleanup(tracemalloc.stop)
