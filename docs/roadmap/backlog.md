@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 49 tareas pendientes (248 puntos)
+> **Documento:** Inventario de las 48 tareas pendientes (243 puntos)
 > **Actualizado:** 2026-12-12
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,13 +10,12 @@
 
 ---
 
-## Etapa 5 — Development Workspace / IDE (`31 SP`)
+## Etapa 5 — Development Workspace / IDE (`26 SP`)
 *Detalle completo en [`phases/phase_05_ide_workspace.md`](phases/phase_05_ide_workspace.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-05-T02` | API backend segura de sistema de archivos para el IDE (lectura/escritura atómica, detección de binarios, `etag` anti-colisión, CRUD) | P0 | L | 5 | `KC-01-T01` | `KC-05-T05` | Por hacer |
-| `KC-05-T03` | Vendorizar e integrar **Monaco Editor** 100 % offline con pestañas múltiples, estado dirty, búsqueda/reemplazo y temas BLANDSKRON | P0 | XL | 8 | `KC-05-T01`, `KC-05-T02` | `KC-05-T05` | Por hacer |
+| `KC-05-T03` | Vendorizar e integrar **Monaco Editor** 100 % offline con pestañas múltiples, estado dirty, búsqueda/reemplazo y temas BLANDSKRON. Incluye las acciones del explorador | P0 | XL | 8 | `KC-05-T01`, `KC-05-T02` | `KC-05-T05` | Por hacer |
 | `KC-05-T04` | Integrar **Monaco Diff Editor** (lado a lado e inline) y paleta rápida de navegación de archivos (`Ctrl+P`) | P0 | L | 5 | `KC-05-T03` | `KC-05-T05` | Por hacer |
 | `KC-05-T05` | Construir **Terminal Engine** backend ASGI WebSocket sobre `pywinpty` (ConPTY Windows) y `ptyprocess` (POSIX PTY) | P0 | L | 5 | `KC-01-T04` | `KC-05-T03` | Por hacer |
 | `KC-05-T06` | Vendorizar e integrar **xterm.js** offline (múltiples sesiones, resize automático, búsqueda, consola de ejecución) | P0 | L | 5 | `KC-05-T01`, `KC-05-T05` | `KC-05-T04` | Por hacer |
@@ -134,7 +133,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 9 (`Etapa 5` a `Etapa 13`)
-- **Tareas pendientes:** **49** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **248 SP**
-- **Por estado:** `Por hacer`: 49
-- **Por prioridad:** `P0`: 24 · `P1`: 16 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **48** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **243 SP**
+- **Por estado:** `Por hacer`: 48
+- **Por prioridad:** `P0`: 23 · `P1`: 16 · `P2`: 7 · `P3`: 2

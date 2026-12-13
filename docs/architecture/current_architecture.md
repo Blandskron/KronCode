@@ -1,7 +1,7 @@
 # Arquitectura actual de KronCode
 
 > **Documento:** Arquitectura operativa de KronCode
-> **Última actualización:** 2026-12-12 (`KC-05-T01`)
+> **Última actualización:** 2026-12-12 (`KC-05-T02`)
 > **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**. El diseño futuro está en la [arquitectura objetivo](target_architecture.md).
 
 ---
@@ -84,7 +84,7 @@ flowchart TD
 | `apps.core` | Ninguno | `/api/core/ping/`, `/api/core/health/`, `/api/core/hardware/` | Expone disponibilidad mínima. La sesión autenticada habilita las métricas de CPU y RAM vía `psutil` y el estado del modelo del chat, sin rutas del equipo. `hardware.py` describe procesador, memoria, disco y gráficas; los motores locales lo consultan antes de cargar un modelo y `/models/` lo muestra en vivo. |
 | `apps.accounts` | `User`, `UserPreferences` | `/accounts/login/`, `logout/`, `register/`, `profile/`, `settings/`, `settings/theme/`, `settings/password/` | Autenticación y cambio de contraseña. La preferencia de tema persistida prevalece sobre la del navegador. |
 | `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/settings/`, `<id>/delete/`, `<id>/messages/delete/`, `<id>/stream/`, `<id>/cancel/<request_id>/`, `models/` | Edición de título e instrucciones, borrado de hilos y mensajes, streaming SSE con cancelación en el servidor, métricas por respuesta y selector de modelo. |
-| `apps.projects` | `Workspace` | `/projects/`, `<pk>/` (IDE), `<pk>/layout/`, `<pk>/privacy/`, `<pk>/delete/` | Registra carpetas locales y abre cada una en el IDE: barra de actividad, panel lateral, pestañas, panel inferior, asistente y barra de estado. Navega el árbol de directorios y ejecuta búsqueda lineal en Python. No abre el contenido de los archivos. Git, Skills y MCP, Terminal, Ejecución y Problemas tienen su sitio reservado e indican que aún no están disponibles. La disposición se guarda en `Workspace.layout` y no en el navegador, porque el puerto de la aplicación de escritorio cambia en cada arranque. |
+| `apps.projects` | `Workspace` | `/projects/`, `<pk>/` (IDE), `<pk>/layout/`, `<pk>/privacy/`, `<pk>/delete/`; `/api/projects/<pk>/fs/` | Registra carpetas locales y abre cada una en el IDE: barra de actividad, panel lateral, pestañas, panel inferior, asistente y barra de estado. Navega el árbol de directorios y ejecuta búsqueda lineal en Python. La pantalla todavía no abre archivos; la API que lo permite está descrita en la sección 3.7. Git, Skills y MCP, Terminal, Ejecución y Problemas tienen su sitio reservado e indican que aún no están disponibles. La disposición se guarda en `Workspace.layout` y no en el navegador, porque el puerto de la aplicación de escritorio cambia en cada arranque. |
 | `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por POST. Pide aprobación por paso para editar archivos y ejecutar subprocesos. |
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
 | `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores: `LlamaCppBackend` / `MockBackend` en el proceso llamador, `LlamaServerAdapter` en un proceso supervisado y los clientes `httpx` de proveedores (`openai_compatible.py`, `anthropic.py`, `gemini.py`). `optimizer.py` valida el GGUF, ajusta la carga a la memoria libre y repite en el procesador si falla la gráfica. `InferenceGateway` elige el modelo por tarea, aplica la política del workspace y mantiene un único modelo local cargado. El chat y los agentes lo usan. |
@@ -134,6 +134,21 @@ El punto de entrada ASGI valida host, puerto y origen antes de servir archivos e
 `python kroncode_app.py` abre la ventana `pywebview`. Un hilo de arranque ejecuta `desktop_server()`. Esa función toma el bloqueo de instancia única, resuelve la clave de Django en el llavero del sistema o en un archivo privado y respalda SQLite antes de migrar. Después inicia Uvicorn sobre un puerto loopback reservado y autentica la ventana con un código de un solo uso. El puente `js_api` sólo ofrece diálogos de carpeta y de modelo GGUF y abre carpetas de KronCode por nombre. Si el arranque falla, la ventana muestra la pantalla de recuperación con el registro redactado y los respaldos de la base. Al cerrar, se detienen Uvicorn y el `ProcessSupervisor`, que en Windows usa Job Objects y en POSIX grupos de procesos con guardián. El [diseño de escritorio](desktop_architecture.md) detalla cada paso.
 
 `packaging/build_bundle.py` compila el bundle `PyInstaller --onedir`. En el bundle, las plantillas y los estáticos precompilados se leen de `sys._MEIPASS` y los datos siguen en los directorios del usuario. El workflow `Desktop smoke` compila y arranca el bundle en Windows y Ubuntu.
+
+### 3.7 API de Archivos del IDE (`/api/projects/<id>/fs/`)
+
+| Ruta | Método | Función |
+|---|---|---|
+| `tree/?path=` | GET | Contenido de una carpeta, un nivel cada vez. Marca con `sensitive` los archivos con credenciales |
+| `file/?path=` | GET | Texto, `etag` (SHA-256), codificación, finales de línea, `sensitive` y `read_only` |
+| `file/` | PUT | Guarda `content` si `etag` coincide con el archivo en disco |
+| `create/`, `rename/`, `delete/` | POST | Crear archivo o carpeta, renombrar o mover, y eliminar de forma permanente |
+
+- **Acceso:** exige sesión y ser dueño del workspace; los cambios exigen además CSRF. Los errores son JSON con `code` y `error`.
+- **Conflictos (409):** `conflict` si el archivo cambió en disco, `deleted` si ya no está, `exists` si el destino está ocupado y `not_empty` si una carpeta con contenido se elimina sin `recursive`. Nunca se sobrescribe.
+- **Guardado:** conserva la codificación (UTF-8, UTF-16, UTF-32 o Windows-1252) y los finales de línea. Un archivo que mezcla ambos finales se guarda como lo envía el editor. Si el texto no cabe en la codificación, responde `encoding` y se puede repetir con `"encoding": "utf-8"`. La escritura es atómica y comparte un bloqueo con la edición del agente.
+- **Límites:** 5 MB por archivo (`too_large`) y sólo texto (`binary`).
+- **Protecciones:** rutas canónicas dentro del workspace y `.git` inaccesible. Los enlaces no se renombran ni se eliminan, y tampoco una carpeta que contenga un repositorio. Los archivos con credenciales responden `sensitive` hasta que la petición incluye `acknowledge`. Abrirlos, renombrar y eliminar queda en la auditoría.
 
 ---
 

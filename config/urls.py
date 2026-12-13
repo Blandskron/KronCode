@@ -5,6 +5,7 @@ from django.views.generic import RedirectView
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/core/', include('apps.core.urls')),
+    path('api/projects/<int:pk>/fs/', include('apps.projects.editor_urls')),
     path('accounts/', include('apps.accounts.urls')),
     path('chat/', include('apps.chat.urls')),
     path('projects/', include('apps.projects.urls')),

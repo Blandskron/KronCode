@@ -1,6 +1,6 @@
 # Etapa 5 — Development Workspace (IDE)
 
-> **Estado de la Etapa:** `En progreso` (`31 SP` · 6 tareas · Hito objetivo: **`v0.5.0-mvp`**)
+> **Estado de la Etapa:** `En progreso` (`26 SP` · 5 tareas · Hito objetivo: **`v0.5.0-mvp`**)
 > **Objetivo de la Etapa:** Construir el entorno de desarrollo integrado de KronCode sobre Django Templates, tokens CSS BLANDSKRON y JavaScript modular 100 % offline, incorporando layout multipanel redimensionable, explorador completo CRUD, **Monaco Editor** multipestaña, visor de diferencias, terminal interactiva real **xterm.js** (ConPTY/POSIX PTY), búsqueda global y Panel de Problemas.
 
 ---
@@ -9,26 +9,8 @@
 ### Historia Técnica H5.1 — Layout Redimensionable y API Atómica de Edición
 
 > El layout (`KC-05-T01`) está terminado. Para integrarse en él, una tarea usa `KronCode.ide` (`openView`, `openPanelView`, `toggle`) y escucha el evento `kroncode:layout`, que avisa de cada cambio de tamaño.
-
-#### `KC-05-T02` — API backend segura de sistema de archivos para el IDE (lectura/escritura atómica, detección de binarios, `etag` anti-colisión, CRUD)
-- **Identificador único:** `KC-05-T02`
-- **Título:** API backend segura de sistema de archivos para el IDE (lectura/escritura atómica, detección de binarios, `etag` anti-colisión, CRUD)
-- **Descripción:** Implementar `apps/projects/editor_api.py` cerrando el Sprint 16.1 y añadiendo operaciones completas para el explorador y el editor: árbol perezoso expandible, lectura de archivo con detección de binarios/codificación/tamaño máximo seguro, escritura atómica (`NamedTemporaryFile` + `os.replace`) protegida con hash `sha256`/`mtime` (`409 Conflict` si el archivo cambió externamente en disco mientras estaba abierto), creación de archivos/carpetas, renombrado y eliminación con diálogo de confirmación.
-- **Objetivo:** Conectar el explorador de archivos y Monaco Editor al disco local de manera rápida, atómica y protegida frente a corrupción o path traversal.
-- **Justificación técnica:** En `apps/projects` hoy los archivos no se pueden abrir ni editar; la edición concurrente humano + agente exige control optimista `etag`/`sha256` para no pisar cambios silenciosamente.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-01-T01`.
-- **Archivos o componentes afectados:** `apps/projects/editor_api.py`, `apps/projects/services.py`, `apps/projects/urls.py`, `apps/projects/tests/test_editor_api.py`.
-- **Cambios requeridos:** Endpoints JSON autenticados bajo `/api/projects/<ws_id>/fs/...` pasando obligatoriamente por `CanonicalPathGuard`.
-- **Riesgos:** Corrupción de finales de línea (`CRLF` vs `LF`) al guardar en Windows (detectar y preservar el estilo de fin de línea original del archivo).
-- **Consideraciones de seguridad:** Validar `workspace.user == request.user`, CSRF obligatorio en mutaciones, prohibir escapar por symlinks y mostrar advertencia explícita cuando el humano abre manualmente un archivo sensible `.env` en el editor (marcándolo con badge *"Excluido del contexto IA"*).
-- **Criterios de aceptación:** Lectura, creación, guardado atómico (preservando `LF`/`CRLF`), renombrado, borrado, rechazo de binarios pesados como texto y retorno `409 Conflict` ante modificación externa concurrente.
-- **Pruebas requeridas:** Suite exhaustiva en `apps/projects/tests/test_editor_api.py` incluyendo colisión `409`, binarios, UTF-8, `LF`/`CRLF` e intentos de path/symlink traversal.
-- **Evidencias esperadas:** Tests de API de sistema de archivos al 100 %.
-- **Definition of Done:** Cumple `SEC-FS-01` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `Python/Django Engineer`, `Cybersecurity Engineer`.
+>
+> La API de archivos (`KC-05-T02`) está terminada: `apps/projects/editor_api.py` y `apps/projects/files.py`, bajo `/api/projects/<id>/fs/`. Su contrato está en [`current_architecture.md`](../../architecture/current_architecture.md). Todavía no la usa ninguna pantalla: `KC-05-T03` la conecta.
 
 ---
 
@@ -38,16 +20,16 @@
 #### `KC-05-T03` — Vendorizar e integrar Monaco Editor 100 % offline con pestañas múltiples, estado dirty, búsqueda/reemplazo y temas BLANDSKRON
 - **Identificador único:** `KC-05-T03`
 - **Título:** Vendorizar e integrar Monaco Editor 100 % offline con pestañas múltiples, estado dirty, búsqueda/reemplazo y temas BLANDSKRON
-- **Descripción:** Empaquetar localmente **Monaco Editor** (MIT) y sus Web Workers esenciales en `static/vendor/monaco/`, configurar `MonacoEnvironment.getWorkerUrl` hacia rutas estáticas locales (cero CDN), definir dos temas personalizados de Monaco sincronizados en vivo con los tokens claro y oscuro de `base.css`/`code-theme.css`, e implementar `static/js/ide/editor.js`: gestor de modelos en memoria (`monaco.editor.createModel`), pestañas múltiples reordenables/cerrables, indicador de cambios sin guardar (*dirty dot*), guardado `Ctrl+S` con resolución de conflictos `409`, migas de ruta, autocompletado léxico/lenguaje base y búsqueda/reemplazo local (`Ctrl+F` / `Ctrl+H`).
+- **Descripción:** Empaquetar localmente **Monaco Editor** (MIT) y sus Web Workers esenciales en `static/vendor/monaco/`, configurar `MonacoEnvironment.getWorkerUrl` hacia rutas estáticas locales (cero CDN), definir dos temas personalizados de Monaco sincronizados en vivo con los tokens claro y oscuro de `base.css`/`code-theme.css`, e implementar `static/js/ide/editor.js`: gestor de modelos en memoria (`monaco.editor.createModel`), pestañas múltiples reordenables/cerrables, indicador de cambios sin guardar (*dirty dot*), guardado `Ctrl+S` con resolución de conflictos `409`, migas de ruta, autocompletado léxico/lenguaje base y búsqueda/reemplazo local (`Ctrl+F` / `Ctrl+H`). Conectar también el explorador a la API de archivos: árbol que se expande sin recargar y acciones de crear, renombrar y eliminar, con confirmación antes de eliminar. Avisar antes de abrir un archivo con credenciales y marcarlo como *«Excluido del contexto de la IA»*.
 - **Objetivo:** Entregar un editor de código de nivel VS Code funcionando 100 % offline dentro de KronCode.
 - **Justificación técnica:** Cumple el núcleo de la Sección 10 (`ADR-0006`).
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-05-T01`, `KC-05-T02`.
-- **Archivos o componentes afectados:** `static/vendor/monaco/`, `static/js/ide/editor.js`, `static/js/ide/tabs.js`, `templates/ide/workspace.html`, `tests/e2e/test_monaco_offline.py`.
+- **Archivos o componentes afectados:** `static/vendor/monaco/`, `static/js/ide/editor.js`, `static/js/ide/explorer.js`, `static/js/ide/tabs.js`, `templates/ide/workspace.html`, `tests/e2e/test_monaco_offline.py`.
 - **Cambios requeridos:** Integración AMD/ESM local de Monaco, sincronizador con `KronCodeTheme`, preservación de estado de scroll/cursor al cambiar entre pestañas y alerta `beforeunload` / cierre de pestaña si `isDirty == true`.
 - **Riesgos:** Fugas de memoria si no se invoca `model.dispose()` al cerrar definitivamente una pestaña sin cambios pendientes.
 - **Consideraciones de seguridad:** Compatible con CSP `script-src 'self'; worker-src 'self' blob:`.
-- **Criterios de aceptación:** Abre y edita simultáneamente 5+ archivos de distintos lenguajes con syntax highlighting, autocompletado base y búsqueda/reemplazo sin conexión a Internet; cambia instantáneamente entre tema claro y oscuro; advierte antes de cerrar una pestaña con cambios sin guardar.
+- **Criterios de aceptación:** Abre y edita simultáneamente 5+ archivos de distintos lenguajes con syntax highlighting, autocompletado base y búsqueda/reemplazo sin conexión a Internet; cambia instantáneamente entre tema claro y oscuro; advierte antes de cerrar una pestaña con cambios sin guardar; permite crear, renombrar y eliminar desde el explorador.
 - **Pruebas requeridas:** Test de integración/E2E con red bloqueada verificando carga de workers Monaco, edición, estado dirty y guardado real en disco.
 - **Evidencias esperadas:** Ejecución exitosa de `test_monaco_offline.py` con `0` errores de consola ni peticiones externas.
 - **Definition of Done:** Cumple `RF-IDE-02`, `ADR-0006` y `DoD-01` a `DoD-10`.

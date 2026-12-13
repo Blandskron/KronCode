@@ -3,15 +3,13 @@ import hashlib
 import os
 from pathlib import Path
 import re
-import stat
 import subprocess
 import sys
-from tempfile import NamedTemporaryFile
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from apps.core.process_env import clean_subprocess_env
-from apps.projects.services import CanonicalPathGuard, FileSystemException, WorkspaceService
+from apps.projects.services import CanonicalPathGuard, FileSystemException, WorkspaceService, replace_file
 from .registry import registry
 
 
@@ -106,20 +104,8 @@ def replace_file_content(args, workspace, *, expected_digest):
     path, original, replacement = _replacement(args, workspace)
     if not expected_digest or _replacement_digest(path, original) != expected_digest:
         raise FileSystemException("El archivo cambió o falta una vista previa vigente.")
-    mode = stat.S_IMODE(path.stat().st_mode)
-    temporary_path = None
-    try:
-        with NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
-            temporary_path = Path(temporary.name)
-            temporary.write(replacement.encode("utf-8"))
-        temporary_path.chmod(mode)
-        current_path = CanonicalPathGuard.resolve_in_workspace(workspace, args["filepath"])
-        if current_path.parts != path.parts or current_path.read_bytes() != original:
-            raise FileSystemException("El archivo cambió durante la edición.")
-        os.replace(temporary_path, path)
-    finally:
-        if temporary_path is not None:
-            temporary_path.unlink(missing_ok=True)
+    if not replace_file(workspace, args["filepath"], path, original, replacement.encode("utf-8")):
+        raise FileSystemException("El archivo cambió durante la edición.")
     return "Éxito: Archivo guardado correctamente."
 
 

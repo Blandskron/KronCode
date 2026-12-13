@@ -56,6 +56,9 @@ jobs:
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
           sleep 2
           DISPLAY=:99 openbox >/dev/null 2>&1 &
+      - name: Probar los archivos del workspace
+        # Los enlaces simbólicos y los permisos POSIX sólo se pueden comprobar aquí.
+        run: python manage.py test apps.projects apps.tools --verbosity 2
       - name: Probar el ejecutable sin Python en PATH
         env:
           KRONCODE_FROZEN_SMOKE: "1"

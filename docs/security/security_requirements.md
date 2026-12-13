@@ -24,7 +24,7 @@ Todo Pull Request o entrega de agente debe satisfacer estos controles antes de s
 - **`SEC-WEB-03` (Superficie Mínima de `pywebview.js_api`):** El objeto Python expuesto al WebView solo puede abrir selectores nativos del sistema operativo (devolviendo rutas al usuario o registrándolas tras confirmación), nunca exponer `eval`, `exec`, lectura arbitraria de rutas ni ejecución de procesos.
 
 ### 1.3 Sistema de Archivos, Subprocesos y Secretos
-- **`SEC-FS-01` (Canonical Path & Symlink Guard):** Toda operación sobre archivos del workspace debe usar `CanonicalPathGuard.resolve_in_workspace(workspace, rel_path)` con resolución real de enlaces simbólicos (`Path.resolve()`), bloqueo de *reparse points/junctions* externos y escritura atómica mediante archivo temporal en el mismo directorio (`os.replace`).
+- **`SEC-FS-01` (Canonical Path & Symlink Guard):** Toda operación sobre archivos del workspace debe usar `CanonicalPathGuard.resolve_in_workspace(workspace, rel_path)` con resolución real de enlaces simbólicos (`Path.resolve()`), bloqueo de *reparse points/junctions* externos y escritura atómica mediante archivo temporal en el mismo directorio (`os.replace`). Los archivos con credenciales (`.env`, `*.pem`, `*.key`, `id_rsa*`) están vedados para el agente, la búsqueda y el contexto de la IA. Sólo la API del editor los admite (`allow_secrets`), porque actúa por orden directa de una persona, y exige que ésta confirme el aviso en cada operación. `.git` no es accesible desde el editor.
 - **`SEC-PROC-01` (Cero `shell=True`):** Una prueba automatizada de análisis estático AST (`tests/security/test_no_shell_true.py`) recorrerá todo `apps/` y `desktop/` fallando el build si detecta `shell=True`, `os.system`, `os.popen`, `eval(` o `exec(`.
 - **`SEC-SEC-01` (Bóveda de Secretos en `keyring`):** Ninguna API key de proveedor remoto ni token de Hugging Face se almacenará en texto plano en `kroncode.sqlite3` ni en `.env`. En SQLite solo se guarda el identificador de referencia `keyring_ref` y una máscara visual (`sk-...4f9a`).
 
@@ -43,7 +43,7 @@ Todo Pull Request o entrega de agente debe satisfacer estos controles antes de s
 | `SEC-AUTH-02` | Implementado | `KC-02-T02` |
 | `SEC-WEB-01`, `SEC-WEB-02` | Implementado | `KC-01-T03`, `KC-01-T05` |
 | `SEC-WEB-03` | Implementado | `KC-02-T04` |
-| `SEC-FS-01` | Implementado | `KC-01-T01` |
+| `SEC-FS-01` | Implementado | `KC-01-T01`, `KC-05-T02` |
 | `SEC-PROC-01` | Implementado | `KC-01-T01`, `KC-01-T08` |
 | `SEC-SEC-01` | Cumplido: la clave de Django y las API keys (`apps/accounts/vault.py`) usan el llavero. La pantalla de proveedores sólo muestra una versión enmascarada y exige escribir la clave de nuevo si cambia el servidor | `KC-02-T01`, `KC-03-T04`, `KC-04-T06` |
 | `SEC-SUP-01` | Cumplido: las descargas verifican el SHA-256 antes de activarse y ningún motor local carga un GGUF incompleto o con una plantilla peligrosa | `KC-04-T01`, `KC-04-T02`, `KC-04-T04` |

@@ -47,7 +47,7 @@
         "id": "apps.projects",
         "path": "apps/projects",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_ide_shell_tree_and_search"
+        "status": "implemented_ide_shell_search_and_file_api"
       },
       {
         "id": "apps.runtime",
@@ -840,8 +840,12 @@
         "path": "apps/models_registry/tests/test_views.py"
       },
       {
+        "effective_test_count": 33,
+        "path": "apps/projects/tests/test_editor_api.py"
+      },
+      {
         "effective_test_count": 19,
-        "path": "apps/projects/tests.py"
+        "path": "apps/projects/tests/test_workspaces.py"
       },
       {
         "effective_test_count": 27,
@@ -976,7 +980,7 @@
   },
   "current_phase": "Etapa 5 — Development Workspace (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-05-T02",
+  "next_executable_task": "KC-05-T03",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"
