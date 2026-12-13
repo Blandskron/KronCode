@@ -50,6 +50,19 @@ const screens = [
     await page.keyboard.press('Enter');
     await page.waitForSelector('#ide-name-error:not([hidden])');
   } },
+  { name: 'workspace-abrir', path: `/projects/${ids.editor}/?view=explorer`, act: async (page) => {
+    await page.keyboard.press('Control+p');
+    await page.keyboard.type('ap');
+    await page.waitForSelector('#ide-quick-list [aria-selected="true"]');
+  } },
+  { name: 'workspace-comparar', path: `/projects/${ids.editor}/?view=explorer`, act: async (page) => {
+    await openFile(page, 'app.py');
+    await page.locator('#ide-monaco .view-line').nth(3).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('  # cambio');
+    await page.click('[data-file="compare"]');
+    await page.waitForFunction(() => document.querySelector('[data-diff="count"]').textContent === '1 cambio');
+  } },
   { name: 'workspace-git', path: `/projects/${ids.workspace}/?view=git` },
   { name: 'workspace-agente', path: `/projects/${ids.workspace}/?view=agents` },
   { name: 'workspace-modelos', path: `/projects/${ids.workspace}/?view=models` },
@@ -522,6 +535,92 @@ const flows = {
     await page.waitForFunction(() => !document.querySelector('#ide-editor-tabs .ide__tab'));
     check((await onDisk('datos.json')) === '{"otro": 1}\n23', 'No guarda al cerrar');
     check((await focused(page)).id === 'ide-tab-home', 'Cerrar la última pestaña pierde el foco');
+  },
+  async 'Ctrl+P abre archivos por nombre y Ctrl+G va a una línea'(page) {
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`);
+    const options = () => page.$$eval('#ide-quick-list [role="option"]', (items) => items.map((item) => item.dataset.path));
+    await page.keyboard.press('Control+p');
+    await page.waitForSelector('#ide-quick-list [role="option"]');
+    check((await focused(page)).id === 'ide-quick-input', 'Ctrl+P no lleva el foco al campo');
+    const all = await options();
+    check(all.includes('web/pages/app.py') && all.includes('.env'), 'Faltan archivos en la lista');
+    check(!all.some((path) => path.endsWith('.log') || path.startsWith('build/')), 'Muestra archivos de .gitignore');
+    const elapsed = await page.evaluate(() => {
+      const input = document.getElementById('ide-quick-input');
+      const start = performance.now();
+      input.value = 'estilo';
+      input.dispatchEvent(new Event('input'));
+      return performance.now() - start;
+    });
+    check(elapsed < 100, `Filtrar tarda ${elapsed} ms`);
+    check((await options())[0] === 'web/estilo.css', 'La mejor coincidencia no va primero');
+    await page.fill('#ide-quick-input', 'pgsapp');
+    check((await options())[0] === 'web/pages/app.py', 'No encuentra por letras sueltas de la ruta');
+    await page.fill('#ide-quick-input', 'registro');
+    await page.getByText('Ningún archivo coincide con «registro».').waitFor();
+    await page.fill('#ide-quick-input', 'app');
+    await page.keyboard.press('ArrowDown');
+    const second = await page.$eval('#ide-quick-list [aria-selected="true"]', (item) => item.dataset.path);
+    check(await page.getAttribute('#ide-quick-input', 'aria-activedescendant') !== null, 'El campo no indica la opción activa');
+    await page.keyboard.press('Escape');
+    check(await page.locator('#ide-tab-home[aria-selected="true"]').count() === 1, 'Escape abre un archivo');
+    await page.keyboard.press('Control+p');
+    await page.keyboard.type('app.py:5');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('[data-file="position"]').textContent === 'Línea 5, columna 1');
+    check(await page.textContent('#ide-file [data-file="path"]') === 'app.py', 'No abre el primero de la lista');
+    check((await focused(page)).dialog === null && await page.evaluate(() => document.activeElement.closest('#ide-monaco') !== null), 'El foco no vuelve al editor');
+    await page.keyboard.press('Control+g');
+    check(await page.inputValue('#ide-quick-input') === ':', 'Ctrl+G no prepara el número de línea');
+    await page.keyboard.type('2');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('[data-file="position"]').textContent === 'Línea 2, columna 1');
+    await page.keyboard.press('Control+p');
+    await page.waitForSelector('#ide-quick-list [role="option"]');
+    check((await options())[0] !== 'app.py', 'Propone el archivo que ya está abierto');
+    await page.fill('#ide-quick-input', 'app');
+    await page.locator(`#ide-quick-list [data-path="${second}"]`).click();
+    await page.waitForFunction((name) => document.querySelector('#ide-file [data-file="path"]').textContent === name, second);
+  },
+  async 'el visor de diferencias compara lado a lado y en línea'(page) {
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`);
+    await openFile(page, 'main.js');
+    await page.locator('#ide-monaco .monaco-editor').first().click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('const extra = 2;');
+    await page.click('[data-file="compare"]');
+    const count = (text) => page.waitForFunction((value) => document.querySelector('[data-diff="count"]').textContent === value, text);
+    await count('1 cambio');
+    check(await page.$eval('#ide-diff .editor.original', (el) => el.getBoundingClientRect().width) > 200, 'No muestra dos columnas');
+    check(await page.locator('#ide-diff .line-insert, #ide-diff .char-insert').count() > 0, 'No marca lo añadido');
+    const background = await page.$eval('#ide-diff .line-insert', (el) => getComputedStyle(el).backgroundColor);
+    check(!/rgba\(0, 0, 0, 0\)|transparent/.test(background), 'Lo añadido no tiene color');
+    await page.getByRole('button', { name: 'En línea' }).click();
+    // En línea, del lado original sólo queda el margen con sus números de línea.
+    await page.waitForFunction(() => document.querySelector('#ide-diff .editor.original').getBoundingClientRect().width < 80);
+    check(await page.getAttribute('[data-diff-mode="inline"]', 'aria-pressed') === 'true', 'El selector no indica la vista');
+    await page.getByRole('button', { name: 'Cambio siguiente' }).click();
+    check(await page.evaluate(() => document.activeElement.closest('#ide-diff-host') !== null), 'Ir al cambio no lleva el foco al texto');
+    await page.keyboard.press('End');
+    await page.keyboard.type(' // desde la comparación');
+    await page.keyboard.press('Control+s');
+    await count('Sin diferencias');
+    check((await onDisk('main.js')).endsWith('const extra = 2; // desde la comparación'), 'Ctrl+S en la comparación no guarda el archivo');
+    await writeFile(join(ids.editorFolder, 'main.js'), 'const total = 9;\n');
+    await page.locator('#ide-editor-tabs [title="main.js"]').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(';');
+    await page.keyboard.press('Control+s');
+    await page.locator('#ide-ask').getByRole('button', { name: 'Comparar', exact: true }).click();
+    await page.waitForFunction(() => !document.getElementById('ide-diff').hidden);
+    check(await page.locator('#ide-editor-tabs .ide__tab').count() === 2, 'Abre otra comparación del mismo archivo');
+    await page.waitForFunction(() => document.getElementById('ide-diff-host').innerText.replace(/\u00a0/g, ' ').includes('const total = 9;'));
+    check((await onDisk('main.js')) === 'const total = 9;\n', 'Comparar guardó el archivo');
+    await page.locator('#ide-editor-tabs [title="main.js"]').click();
+    await page.keyboard.press('Alt+w');
+    await page.getByRole('button', { name: 'Cerrar sin guardar' }).click();
+    await page.waitForFunction(() => !document.querySelector('#ide-editor-tabs .ide__tab'));
+    check(await page.locator('#ide-tab-home[aria-selected="true"]').count() === 1, 'La comparación sigue abierta sin su archivo');
   },
   async 'el explorador crea, renombra y elimina con teclado'(page) {
     await page.goto(origin + `/projects/${ids.editor}/?view=explorer`);

@@ -114,7 +114,7 @@ python tests/smoke/ui_quality.py --modules "<ruta>/node_modules" --lighthouse
 python tests/smoke/desktop_window.py
 ```
 
-`ui_quality.py` crea una instalación temporal con datos de ejemplo y recorre 53 pantallas en cuatro tamaños y dos temas. Falla ante cualquier regla de axe (WCAG 2.2 AA y buenas prácticas), desborde horizontal, objetivo menor de 24 px, fuente no cargada, error de consola o petición externa. Después ejecuta los flujos de teclado y formularios, entre ellos los del editor: abre seis lenguajes sin conexión ni errores de consola, guarda en el disco, resuelve conflictos y conserva codificación y finales de línea. `--only flujos:TEXTO` ejecuta sólo los flujos cuyo nombre contiene ese texto. Lighthouse exige 90 o más en rendimiento, accesibilidad y buenas prácticas.
+`ui_quality.py` crea una instalación temporal con datos de ejemplo y recorre 55 pantallas en cuatro tamaños y dos temas. Falla ante cualquier regla de axe (WCAG 2.2 AA y buenas prácticas), desborde horizontal, objetivo menor de 24 px, fuente no cargada, error de consola o petición externa. Después ejecuta los flujos de teclado y formularios, entre ellos los del editor: abre seis lenguajes sin conexión ni errores de consola, guarda en el disco, resuelve conflictos y conserva codificación y finales de línea; `Ctrl+P` filtra en menos de 100 ms y respeta `.gitignore`, y la comparación funciona lado a lado y en línea. `--only flujos:TEXTO` ejecuta sólo los flujos cuyo nombre contiene ese texto. Lighthouse exige 90 o más en rendimiento, accesibilidad y buenas prácticas.
 
 `--shots <carpeta>` guarda capturas, `--report <archivo>` el resultado y `--only <pantalla>` limita la revisión durante el desarrollo. `--only flujos` ejecuta sólo los flujos.
 

@@ -58,8 +58,16 @@
     });
 
     paint();
-    editor = monaco.editor.create(host, {
-      model: null,
+    editor = monaco.editor.create(host, Object.assign(options(), { model: null }));
+    editor.onDidChangeCursorPosition(function () {
+      cursorListeners.forEach(function (listener) { listener(editor.getPosition()); });
+    });
+    return monaco;
+  }
+
+  /* Lo comparten el editor y el visor de diferencias. */
+  function options() {
+    return {
       theme: 'kroncode',
       fontFamily: getComputedStyle(host).fontFamily,
       fontSize: 13,
@@ -73,11 +81,7 @@
       unusualLineTerminators: 'off',
       stickyScroll: { enabled: false },
       padding: { top: 8 }
-    });
-    editor.onDidChangeCursorPosition(function () {
-      cursorListeners.forEach(function (listener) { listener(editor.getPosition()); });
-    });
-    return monaco;
+    };
   }
 
   /* ------------------------------------------------------------------- Tema */
@@ -131,7 +135,17 @@
       'menu.background': 'surface-raised', 'menu.foreground': 'text', 'menu.border': 'border',
       'menu.selectionBackground': 'selected', 'menu.selectionForeground': 'text', 'menu.separatorBackground': 'border',
       'scrollbarSlider.background': 'pressed', 'scrollbarSlider.hoverBackground': 'border-strong',
-      'scrollbarSlider.activeBackground': 'border-strong', 'textLink.foreground': 'accent'
+      'scrollbarSlider.activeBackground': 'border-strong', 'textLink.foreground': 'accent',
+      // Diferencias: la línea con el fondo suave y el texto cambiado, con un borde.
+      // Un fondo más fuerte bajaría el contraste de los comentarios por debajo de 4,5:1.
+      'diffEditor.insertedLineBackground': 'diff-add-bg', 'diffEditor.removedLineBackground': 'diff-remove-bg',
+      'diffEditor.insertedTextBackground': 'diff-add-bg/00', 'diffEditor.removedTextBackground': 'diff-remove-bg/00',
+      'diffEditor.insertedTextBorder': 'diff-add-fg/99', 'diffEditor.removedTextBorder': 'diff-remove-fg/99',
+      'diffEditorGutter.insertedLineBackground': 'diff-add-bg', 'diffEditorGutter.removedLineBackground': 'diff-remove-bg',
+      'diffEditorOverview.insertedForeground': 'diff-add-fg/99', 'diffEditorOverview.removedForeground': 'diff-remove-fg/99',
+      'diffEditor.border': 'border', 'diffEditor.diagonalFill': 'border',
+      'diffEditor.unchangedRegionBackground': 'bg-subtle', 'diffEditor.unchangedRegionForeground': 'text-secondary',
+      'diffEditor.unchangedCodeBackground': 'bg-subtle'
     };
     var result = {
       rules: Object.keys(rules).map(function (token) {
@@ -139,7 +153,11 @@
       }),
       colors: {}
     };
-    Object.keys(colors).forEach(function (name) { result.colors[name] = hex('--kron-' + colors[name]); });
+    // `token/AA` añade transparencia en hexadecimal.
+    Object.keys(colors).forEach(function (name) {
+      var value = colors[name].split('/');
+      result.colors[name] = value[1] ? hex('--kron-' + value[0]).slice(0, 7) + value[1] : hex('--kron-' + value[0]);
+    });
     probe.remove();
     return result;
   }
@@ -190,6 +208,7 @@
 
   ide.editor = {
     load: load,
+    options: options,
     createModel: createModel,
     show: show,
     goTo: goTo,

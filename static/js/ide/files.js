@@ -55,10 +55,22 @@
   var askDialog = document.getElementById('ide-ask');
   var nameDialog = document.getElementById('ide-name');
 
+  /* El evento `close` llega después de cerrar: si antes se abre otra pregunta,
+     se responde aquí la anterior, y la nueva no atiende ese evento atrasado. */
+  var settle = null;
+
   /* Resuelve con el `value` de la acción elegida, o null si se cancela. */
   function ask(options) {
+    if (settle && !askDialog.open) settle();
     return new Promise(function (resolve) {
       var answer = null;
+      function done() {
+        askDialog.removeEventListener('close', onClose);
+        settle = null;
+        resolve(answer);
+      }
+      function onClose() { if (!askDialog.open) done(); }
+      settle = done;
       askDialog.querySelector('h2').textContent = options.title;
       askDialog.querySelector('[data-ask-text]').textContent = options.text;
       askDialog.querySelector('[data-ask-actions]').replaceChildren.apply(
@@ -75,7 +87,7 @@
           return button;
         })
       );
-      askDialog.addEventListener('close', function () { resolve(answer); }, { once: true });
+      askDialog.addEventListener('close', onClose);
       window.KronCode.openDialog('ide-ask');
     });
   }
@@ -134,6 +146,7 @@
   ide.files = {
     guarded: guarded,
     tree: function (path) { return request('GET', 'tree', { path: path }); },
+    paths: function () { return request('GET', 'paths', {}); },
     read: function (path, acknowledge) { return request('GET', 'file', { path: path, acknowledge: acknowledge }); },
     save: function (data) { return request('PUT', 'file', data); },
     create: function (data) { return request('POST', 'create', data); },

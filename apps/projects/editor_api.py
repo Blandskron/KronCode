@@ -107,6 +107,11 @@ def tree(request, workspace, body):
     return {"path": path, "entries": files.list_folder(workspace, path)}
 
 
+@_endpoint(GET=None)
+def paths(request, workspace, body):
+    return files.list_paths(workspace)
+
+
 @_endpoint(GET=None, PUT=_Save)
 def file(request, workspace, body):
     if body is None:

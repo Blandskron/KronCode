@@ -4,6 +4,7 @@ from . import editor_api
 
 urlpatterns = [
     path('tree/', editor_api.tree, name='fs_tree'),
+    path('paths/', editor_api.paths, name='fs_paths'),
     path('file/', editor_api.file, name='fs_file'),
     path('create/', editor_api.create, name='fs_create'),
     path('rename/', editor_api.rename, name='fs_rename'),

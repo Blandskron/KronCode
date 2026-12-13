@@ -1,6 +1,6 @@
 # Etapa 5 — Development Workspace (IDE)
 
-> **Estado de la Etapa:** `En progreso` (`18 SP` · 4 tareas · Hito objetivo: **`v0.5.0-mvp`**)
+> **Estado de la Etapa:** `En progreso` (`13 SP` · 3 tareas · Hito objetivo: **`v0.5.0-mvp`**)
 > **Objetivo de la Etapa:** Construir el entorno de desarrollo integrado de KronCode sobre Django Templates, tokens CSS BLANDSKRON y JavaScript modular 100 % offline, incorporando layout multipanel redimensionable, explorador completo CRUD, **Monaco Editor** multipestaña, visor de diferencias, terminal interactiva real **xterm.js** (ConPTY/POSIX PTY), búsqueda global y Panel de Problemas.
 
 ---
@@ -18,26 +18,8 @@
 ### Historia Técnica H5.2 — Edición Multipestaña, Comparación de Versiones y Pseudo-Terminal Multiplataforma
 
 > El editor (`KC-05-T03`) está terminado: Monaco 0.58.0 en `static/vendor/monaco/`, cargado por `static/js/ide/editor.js` al abrir el primer archivo. `KronCode.ide.editor.load()` devuelve `monaco`; `KronCode.ide.tabs.open(ruta, línea)` abre un archivo, y el evento `kroncode:file` avisa del archivo activo. El idioma (`nls/lang/es.js`) se carga como script antes del cargador AMD, porque no es un módulo.
-
-#### `KC-05-T04` — Integrar Monaco Diff Editor (lado a lado e inline) y paleta rápida de navegación de archivos (`Ctrl+P`)
-- **Identificador único:** `KC-05-T04`
-- **Título:** Integrar Monaco Diff Editor (lado a lado e inline) y paleta rápida de navegación de archivos (`Ctrl+P`)
-- **Descripción:** Implementar `static/js/ide/diff-viewer.js` usando `monaco.editor.createDiffEditor` (conmutador lado a lado vs inline, navegación entre cambios siguiente/anterior) reutilizable tanto para comparar versiones/conflictos como para previsualizar propuestas del agente, junto con la paleta modal rápida de navegación difusa (*fuzzy finder* `Ctrl+P` e *Ir a línea* `Ctrl+G`) alimentada por el índice ligero de rutas del workspace.
-- **Objetivo:** Permitir navegación instantánea sin ratón y revisión profesional de diferencias de código.
-- **Justificación técnica:** Esencial para revisar modificaciones del agente (Etapa 7) y cambios Git (Etapa 8).
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-05-T03`.
-- **Archivos o componentes afectados:** `static/js/ide/diff-viewer.js`, `static/js/ide/quick-open.js`, `apps/projects/editor_api.py` (endpoint rápido de lista filtrada de rutas respetando `.gitignore`), `apps/projects/tests/test_quick_open.py`.
-- **Cambios requeridos:** Componente pestaña de tipo `diff`, algoritmo ligero de score difuso en cliente/servidor y modal accesible `<dialog>` para `Ctrl+P`.
-- **Riesgos:** Listas de >50.000 archivos en repos enormes si no se filtran carpetas ignoradas (usar obligatoriamente `pathspec` con `.gitignore` y límite paginado/top-100 en render DOM).
-- **Consideraciones de seguridad:** Respetar exclusiones del workspace y no indexar fuera de `root_path`.
-- **Criterios de aceptación:** `Ctrl+P` abre cualquier archivo del proyecto en < 100 ms con teclado; el Diff Editor renderiza comparaciones lado a lado e inline con colores semánticos del tema activo.
-- **Pruebas requeridas:** Tests de filtrado rápido de archivos y apertura de pestaña Diff.
-- **Evidencias esperadas:** Tests funcionales en verde.
-- **Definition of Done:** Cumple `RF-IDE-02` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `UX/UI Engineer`, `Python/Django Engineer`.
+>
+> La comparación y la apertura rápida (`KC-05-T04`) están terminadas. `KronCode.ide.diff.open({ key, path, original, originalLabel, modified | model, modifiedLabel })` abre una comparación en una pestaña: el lado modificado es texto de sólo lectura o el modelo de un archivo abierto, que se edita y se guarda con `Ctrl+S`. Las propuestas del agente (`KC-07-T07`) y los cambios de Git (`KC-08-T03`) pueden usarla así. Otras pestañas que no son archivos se añaden con `KronCode.ide.tabs.addView`. La lista de rutas para `Ctrl+P` está en `GET /api/projects/<id>/fs/paths/`.
 
 #### `KC-05-T05` — Construir Terminal Engine backend ASGI WebSocket sobre `pywinpty` (ConPTY Windows) y `ptyprocess` (POSIX PTY)
 - **Identificador único:** `KC-05-T05`

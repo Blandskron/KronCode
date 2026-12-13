@@ -47,7 +47,7 @@
         "id": "apps.projects",
         "path": "apps/projects",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_ide_editor_and_file_api"
+        "status": "implemented_ide_editor_diff_quick_open_and_file_api"
       },
       {
         "id": "apps.runtime",
@@ -497,11 +497,13 @@
       "static/js/app.js",
       "static/js/chat.js",
       "static/js/desktop-handshake.js",
+      "static/js/ide/diff-viewer.js",
       "static/js/ide/editor.js",
       "static/js/ide/explorer.js",
       "static/js/ide/files.js",
       "static/js/ide/layout.js",
       "static/js/ide/model-manager.js",
+      "static/js/ide/quick-open.js",
       "static/js/ide/shortcuts.js",
       "static/js/ide/tabs.js",
       "static/js/theme-boot.js",
@@ -844,6 +846,10 @@
         "path": "apps/projects/tests/test_editor_api.py"
       },
       {
+        "effective_test_count": 10,
+        "path": "apps/projects/tests/test_quick_open.py"
+      },
+      {
         "effective_test_count": 20,
         "path": "apps/projects/tests/test_workspaces.py"
       },
@@ -1095,7 +1101,7 @@
   },
   "current_phase": "Etapa 5 — Development Workspace (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-05-T04",
+  "next_executable_task": "KC-05-T05",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

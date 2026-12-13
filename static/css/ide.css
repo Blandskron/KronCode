@@ -73,6 +73,28 @@
 .ide__filebar { display: flex; flex: none; align-items: center; gap: var(--kron-space-3); min-height: 36px; padding: 0 var(--kron-space-2) 0 var(--kron-space-4); border-bottom: 1px solid var(--kron-border); }
 .ide__monaco { flex: 1; min-height: 0; overflow: hidden; font-family: var(--kron-font-mono); }
 .ide__center[aria-busy="true"] { cursor: progress; }
+.ide__filebar-actions { display: flex; flex: none; align-items: center; gap: var(--kron-space-2); }
+.ide__nowrap { white-space: nowrap; }
+
+/* Comparación: las etiquetas dicen qué versión es cada lado. */
+.ide__diff-sides { display: inline-flex; flex: none; align-items: center; gap: var(--kron-space-1); color: var(--kron-text-secondary); }
+.ide__diff .segmented button { width: auto; padding: 0 var(--kron-space-2); font-size: var(--kron-font-size-12); }
+.ide__diff .segmented button[aria-disabled="true"] { color: var(--kron-text-tertiary); cursor: not-allowed; }
+
+/* Apertura rápida: arriba, como una paleta, para no tapar el archivo. */
+.ide__quick { width: min(640px, calc(100vw - 32px)); margin-top: 12vh; }
+.ide__quick-field { padding: 0 var(--kron-space-5) var(--kron-space-3); }
+.ide__quick-field input { width: 100%; }
+.ide__quick-list { max-height: min(400px, 50dvh); margin: 0; padding: 0 var(--kron-space-2); overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.ide__quick-list:empty { display: none; }
+.ide__quick-option { display: flex; align-items: center; gap: var(--kron-space-2); min-height: 32px; padding: var(--kron-space-1) var(--kron-space-3); border-radius: var(--kron-radius-6); cursor: pointer; }
+.ide__quick-option:hover { background: var(--kron-hover); }
+.ide__quick-option[aria-selected="true"] { background: var(--kron-selected); }
+.ide__quick-option > .icon { flex: none; color: var(--kron-text-secondary); }
+.ide__quick-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ide__quick-folder { min-width: 0; color: var(--kron-text-secondary); font-size: var(--kron-font-size-12); }
+.ide__quick-hit { color: var(--kron-accent); font-weight: var(--kron-font-weight-semibold); }
+.ide__quick-note { padding: var(--kron-space-3) var(--kron-space-5); border-top: 1px solid var(--kron-border); color: var(--kron-text-secondary); font-size: var(--kron-font-size-12); }
 .ide__ask-actions { display: contents; }
 
 .ide__panel { display: flex; flex: none; flex-direction: column; height: var(--ide-panel, 220px); min-height: 0; background: var(--kron-surface); }

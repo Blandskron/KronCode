@@ -72,9 +72,29 @@
                     <span class="path truncate hide-mobile" data-file="path"></span>
                     <span class="badge badge--warning" data-file="sensitive" hidden>{% icon "lock" "sm" %}Excluido del contexto de la IA</span>
                     <span class="badge" data-file="read-only" hidden>Sólo lectura</span>
-                    <button type="button" class="btn btn--sm push" data-file="save" title="Guardar (Ctrl+S)">Guardar</button>
+                    <span class="ide__filebar-actions push">
+                        <button type="button" class="btn btn--sm btn--ghost" data-file="compare" hidden>Comparar con el disco</button>
+                        <button type="button" class="btn btn--sm" data-file="save" title="Guardar (Ctrl+S)">Guardar</button>
+                    </span>
                 </div>
                 <div class="ide__monaco" id="ide-monaco" data-monaco="{% static 'vendor/monaco/vs' %}"></div>
+            </div>
+            <div class="ide__file ide__diff" id="ide-diff" role="tabpanel" hidden>
+                <div class="ide__filebar">
+                    <span class="ide__diff-sides small">
+                        <span class="badge badge--danger" data-diff="original"></span>{% icon "chevron-right" "sm" %}<span class="badge badge--success" data-diff="modified"></span>
+                    </span>
+                    <span class="small muted ide__nowrap" data-diff="count" role="status"></span>
+                    <span class="ide__filebar-actions push">
+                        <span class="segmented" role="group" aria-label="Presentación de la comparación">
+                            <button type="button" data-diff-mode="side" aria-pressed="true">Lado a lado</button>
+                            <button type="button" data-diff-mode="inline" aria-pressed="false">En línea</button>
+                        </span>
+                        <button type="button" class="btn btn--sm" data-diff="previous" aria-label="Cambio anterior">Anterior</button>
+                        <button type="button" class="btn btn--sm" data-diff="next" aria-label="Cambio siguiente">Siguiente</button>
+                    </span>
+                </div>
+                <div class="ide__monaco" id="ide-diff-host"></div>
             </div>
 
             {% include 'ide/_splitter.html' with region="panel" orientation="horizontal" label="Alto del panel inferior" limits=limits.panel size=layout.panel_size open=layout.panel_open only %}
@@ -161,6 +181,16 @@
             </div>
         </form>
     </dialog>
+    <dialog id="ide-quick" class="ide__quick" aria-labelledby="ide-quick-title">
+        {% include 'components/dialog_head.html' with id="ide-quick" title="Abrir archivo" only %}
+        <div class="ide__quick-field">
+            <input type="text" id="ide-quick-input" role="combobox" aria-expanded="true" aria-controls="ide-quick-list"
+                   aria-autocomplete="list" aria-describedby="ide-quick-note" aria-labelledby="ide-quick-title"
+                   autocomplete="off" spellcheck="false" data-autofocus placeholder="Nombre del archivo, o :número de línea">
+        </div>
+        <ul class="ide__quick-list" id="ide-quick-list" role="listbox" aria-label="Archivos"></ul>
+        <p class="ide__quick-note" id="ide-quick-note" aria-live="polite"></p>
+    </dialog>
     {# Aplica los tamaños guardados antes de pintar. #}
     <script src="{% static 'js/ide/layout.js' %}"></script>
 </main>
@@ -170,6 +200,8 @@
 <script src="{% static 'js/ide/files.js' %}"></script>
 <script src="{% static 'js/ide/editor.js' %}"></script>
 <script src="{% static 'js/ide/tabs.js' %}"></script>
+<script src="{% static 'js/ide/diff-viewer.js' %}"></script>
 <script src="{% static 'js/ide/explorer.js' %}"></script>
+<script src="{% static 'js/ide/quick-open.js' %}"></script>
 <script src="{% static 'js/ide/shortcuts.js' %}"></script>
 {% endblock %}

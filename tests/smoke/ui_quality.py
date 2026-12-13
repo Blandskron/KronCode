@@ -46,11 +46,13 @@ workspace = Workspace.objects.create(user=user, name="kron-demo", root_path=str(
 
 editor_files = data / "editor"
 (editor_files / "web" / "pages").mkdir(parents=True)
+(editor_files / "build").mkdir()
 for name, content in {
     "app.py": b"import os\n\n\ndef total(items):\n    # Suma\n    return sum(items)\n", "datos.json": b'{"activo": true}\n', "main.js": b"const total = 1;\n",
     "tipos.ts": b"interface Pedido { id: number }\nconst p: Pedido = { id: 1 };\n", "web/estilo.css": b".a { color: red; }\n",
     "web/index.html": b"<h1>Hola</h1>\n", "web/pages/app.py": b"x = 1\n", "windows.txt": b"uno\r\ndos\r\n",
     "antiguo.txt": "año\n".encode("cp1252"), "mezcla.txt": b"a\r\nb\nc\n", "imagen.bin": b"\x89PNG\x00\x00", ".env": b"CLAVE=ejemplo\n",
+    ".gitignore": b"*.log\nbuild/\n", "registro.log": b"ignorado\n", "build/salida.js": b"ignorado\n",
 }.items():
     (editor_files / name).write_bytes(content)
 editor = Workspace.objects.create(user=user, name="editor", root_path=str(editor_files))

@@ -6,12 +6,17 @@ credenciales, como `.env`, si quien llama confirma que lo sabe. Nada alcanza `.g
 
 import os
 import shutil
+from collections import deque
 from hashlib import sha256
 from pathlib import Path
+
+import pathspec
 
 from .services import WRITE_LOCK, CanonicalPathGuard, FileSystemException, WorkspaceService, replace_file
 
 MAX_TEXT_BYTES = 5 * 1024 * 1024
+MAX_PATHS = 20_000
+_MAX_IGNORE_BYTES = 256 * 1024
 _SAMPLE_BYTES = 8192
 _MAX_COUNT = 1000
 # (marca inicial, códec, nombre). La de UTF-32 LE empieza como la de UTF-16 LE: va antes.
@@ -149,6 +154,83 @@ def list_folder(workspace, relative=""):
     if not path.is_dir():
         raise _missing()
     return WorkspaceService.get_tree(workspace, relative, include_secrets=True)
+
+
+def _ignore_rules(folder):
+    """Reglas del `.gitignore` de una carpeta, o None. Un archivo enorme o ilegible no cuenta."""
+    path = folder / ".gitignore"
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > _MAX_IGNORE_BYTES:
+            return None
+        spec = pathspec.GitIgnoreSpec.from_lines(path.read_text(encoding="utf-8", errors="replace").splitlines())
+    except (OSError, ValueError):
+        return None
+    return spec if spec.patterns else None
+
+
+def _ignored(rules, relative, is_dir):
+    """Como Git: decide el `.gitignore` más profundo que tenga una regla para la ruta."""
+    for base, spec in reversed(rules):
+        decision = spec.check_file(relative.relative_to(base).as_posix() + ("/" if is_dir else "")).include
+        if decision is not None:
+            return decision
+    return False
+
+
+def list_paths(workspace, *, limit=MAX_PATHS):
+    """Archivos del workspace para abrirlos por nombre, sin lo que ignora `.gitignore`.
+
+    No sigue enlaces a carpetas; un enlace a un archivo sólo aparece si apunta dentro del workspace.
+    Recorre por niveles: si hay más de `limit`, quedan fuera los más profundos.
+    """
+    root = CanonicalPathGuard.workspace_root(workspace)
+    found, sensitive = [], []
+    pending = deque([(Path(), [])])
+    truncated = False
+    while pending and not truncated:
+        folder, rules = pending.popleft()
+        spec = _ignore_rules(root / folder)
+        if spec:
+            rules = [*rules, (folder, spec)]
+        try:
+            with os.scandir(root / folder) as scan:
+                entries = sorted(scan, key=lambda entry: entry.name.casefold())
+        except OSError:
+            continue
+        for entry in entries:
+            relative = folder / entry.name
+            try:
+                if entry.is_junction() or (entry.is_dir(follow_symlinks=False) and not entry.is_symlink()):
+                    if (
+                        entry.is_junction() or entry.name in WorkspaceService._IGNORED_DIRS
+                        or _is_git(Path(entry.name)) or _ignored(rules, relative, True)
+                    ):
+                        continue
+                    CanonicalPathGuard._resolve_within(root, relative, allow_secrets=True)
+                    pending.append((relative, rules))
+                    continue
+                if entry.is_symlink():
+                    target = CanonicalPathGuard._resolve_within(root, relative, allow_secrets=True)
+                    if not target.is_file() or _is_git(target.relative_to(root)):
+                        continue
+                    secret = CanonicalPathGuard.is_secret_path(target.relative_to(root))
+                elif entry.is_file(follow_symlinks=False):
+                    secret = False
+                else:
+                    continue
+            except (OSError, FileSystemException):
+                continue
+            if _ignored(rules, relative, False):
+                continue
+            if len(found) == limit:
+                truncated = True
+                break
+            path = relative.as_posix()
+            found.append(path)
+            if secret or CanonicalPathGuard.is_secret_path(relative):
+                sensitive.append(path)
+    found.sort(key=str.casefold)
+    return {"paths": found, "sensitive": sensitive, "truncated": truncated, "limit": limit}
 
 
 def read(workspace, relative, *, acknowledge=False):

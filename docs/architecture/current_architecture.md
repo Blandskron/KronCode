@@ -1,7 +1,7 @@
 # Arquitectura actual de KronCode
 
 > **Documento:** Arquitectura operativa de KronCode
-> **Última actualización:** 2026-12-12 (`KC-05-T03`)
+> **Última actualización:** 2026-12-12 (`KC-05-T04`)
 > **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**. El diseño futuro está en la [arquitectura objetivo](target_architecture.md).
 
 ---
@@ -84,7 +84,7 @@ flowchart TD
 | `apps.core` | Ninguno | `/api/core/ping/`, `/api/core/health/`, `/api/core/hardware/` | Expone disponibilidad mínima. La sesión autenticada habilita las métricas de CPU y RAM vía `psutil` y el estado del modelo del chat, sin rutas del equipo. `hardware.py` describe procesador, memoria, disco y gráficas; los motores locales lo consultan antes de cargar un modelo y `/models/` lo muestra en vivo. |
 | `apps.accounts` | `User`, `UserPreferences` | `/accounts/login/`, `logout/`, `register/`, `profile/`, `settings/`, `settings/theme/`, `settings/password/` | Autenticación y cambio de contraseña. La preferencia de tema persistida prevalece sobre la del navegador. |
 | `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/settings/`, `<id>/delete/`, `<id>/messages/delete/`, `<id>/stream/`, `<id>/cancel/<request_id>/`, `models/` | Edición de título e instrucciones, borrado de hilos y mensajes, streaming SSE con cancelación en el servidor, métricas por respuesta y selector de modelo. |
-| `apps.projects` | `Workspace` | `/projects/`, `<pk>/` (IDE), `<pk>/layout/`, `<pk>/privacy/`, `<pk>/delete/`; `/api/projects/<pk>/fs/` | Registra carpetas locales y abre cada una en el IDE: barra de actividad, panel lateral, pestañas, panel inferior, asistente y barra de estado. El explorador abre carpetas sin recargar, crea, renombra y elimina, y los archivos se editan en Monaco con pestañas (sección 3.7). La búsqueda es lineal, en Python, y sus resultados abren el archivo en la línea. Git, Skills y MCP, Terminal, Ejecución y Problemas tienen su sitio reservado e indican que aún no están disponibles. La disposición se guarda en `Workspace.layout` y no en el navegador, porque el puerto de la aplicación de escritorio cambia en cada arranque. |
+| `apps.projects` | `Workspace` | `/projects/`, `<pk>/` (IDE), `<pk>/layout/`, `<pk>/privacy/`, `<pk>/delete/`; `/api/projects/<pk>/fs/` | Registra carpetas locales y abre cada una en el IDE: barra de actividad, panel lateral, pestañas, panel inferior, asistente y barra de estado. El explorador abre carpetas sin recargar, crea, renombra y elimina, los archivos se editan en Monaco con pestañas y se comparan con la versión del disco, y `Ctrl+P` abre cualquiera por su nombre (sección 3.7). La búsqueda es lineal, en Python, y sus resultados abren el archivo en la línea. Git, Skills y MCP, Terminal, Ejecución y Problemas tienen su sitio reservado e indican que aún no están disponibles. La disposición se guarda en `Workspace.layout` y no en el navegador, porque el puerto de la aplicación de escritorio cambia en cada arranque. |
 | `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por POST. Pide aprobación por paso para editar archivos y ejecutar subprocesos. |
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
 | `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores: `LlamaCppBackend` / `MockBackend` en el proceso llamador, `LlamaServerAdapter` en un proceso supervisado y los clientes `httpx` de proveedores (`openai_compatible.py`, `anthropic.py`, `gemini.py`). `optimizer.py` valida el GGUF, ajusta la carga a la memoria libre y repite en el procesador si falla la gráfica. `InferenceGateway` elige el modelo por tarea, aplica la política del workspace y mantiene un único modelo local cargado. El chat y los agentes lo usan. |
@@ -140,6 +140,7 @@ El punto de entrada ASGI valida host, puerto y origen antes de servir archivos e
 | Ruta | Método | Función |
 |---|---|---|
 | `tree/?path=` | GET | Contenido de una carpeta, un nivel cada vez. Marca con `sensitive` los archivos con credenciales |
+| `paths/` | GET | Todas las rutas de archivo, para `Ctrl+P`: sin lo que ignoran los `.gitignore` (también los de subcarpetas, con `pathspec`) ni `.git`, `node_modules`, `venv` o `__pycache__`. No sigue enlaces a carpetas; un enlace a un archivo sólo aparece si apunta dentro. Hasta 20 000, recorriendo por niveles (`truncated`) |
 | `file/?path=` | GET | Texto, `etag` (SHA-256), codificación, finales de línea, `sensitive` y `read_only` |
 | `file/` | PUT | Guarda `content` si `etag` coincide con el archivo en disco |
 | `create/`, `rename/`, `delete/` | POST | Crear archivo o carpeta, renombrar o mover, y eliminar de forma permanente |
@@ -150,10 +151,12 @@ El punto de entrada ASGI valida host, puerto y origen antes de servir archivos e
 - **Límites:** 5 MB por archivo (`too_large`) y sólo texto (`binary`).
 - **Protecciones:** rutas canónicas dentro del workspace y `.git` inaccesible. Los enlaces no se renombran ni se eliminan, y tampoco una carpeta que contenga un repositorio. Los archivos con credenciales responden `sensitive` hasta que la petición incluye `acknowledge`. Abrirlos, renombrar y eliminar queda en la auditoría.
 
-**Editor.** `static/js/ide/` divide el trabajo en `files.js` (cliente de la API y diálogos), `editor.js` (Monaco), `tabs.js` (pestañas, guardado y conflictos) y `explorer.js` (árbol y búsqueda). Monaco se carga al abrir el primer archivo y sus procesos auxiliares son archivos locales: no hace peticiones externas. Los temas claro y oscuro se calculan desde los tokens del KDS y cambian con el de la interfaz.
+**Editor.** `static/js/ide/` divide el trabajo en `files.js` (cliente de la API y diálogos), `editor.js` (Monaco), `tabs.js` (pestañas, guardado y conflictos), `diff-viewer.js` (comparaciones), `explorer.js` (árbol y búsqueda) y `quick-open.js` (`Ctrl+P` y `Ctrl+G`). Monaco se carga al abrir el primer archivo y sus procesos auxiliares son archivos locales: no hace peticiones externas. Los temas claro y oscuro se calculan desde los tokens del KDS y cambian con el de la interfaz.
 
 - **Cambios sin guardar:** cada pestaña los marca. Cerrarla, salir de la página, enviar un formulario o cerrar la ventana de escritorio pregunta antes. Al recargar vuelven las pestañas, salvo las de archivos con credenciales; sólo se guardan rutas, en `sessionStorage`.
-- **Guardado:** `Ctrl+S`. Si el archivo cambió en el disco, se elige entre cargar esa versión o sobrescribirla; si se eliminó, se puede volver a crear; si el texto no cabe en su codificación, se ofrece UTF-8.
+- **Guardado:** `Ctrl+S`. Si el archivo cambió en el disco, se elige entre compararlas, cargar esa versión o sobrescribirla; si se eliminó, se puede volver a crear; si el texto no cabe en su codificación, se ofrece UTF-8.
+- **Comparación:** *Comparar con el disco* abre en otra pestaña el Diff Editor de Monaco, lado a lado o en línea (en línea si no caben dos columnas de 600 px), con las regiones sin cambios plegadas y botones para ir al cambio anterior o siguiente. El lado del editor se puede seguir editando. Los colores salen de los tokens `--kron-diff-*`.
+- **Apertura rápida:** `Ctrl+P` busca entre las rutas de `paths/` por letras en orden, con más peso a las del nombre del archivo, y muestra las 50 mejores; `ruta:12` abre en la línea 12 y `Ctrl+G` va a una línea del archivo activo. La lista se pide al abrir el diálogo y otra vez tras cambios en el explorador; filtrar no hace peticiones.
 - **Archivos con credenciales:** se abren tras un aviso y muestran *Excluido del contexto de la IA*. Sus palabras no se sugieren en otros archivos.
 - **Lenguajes:** resaltado, autocompletado por palabras y búsqueda y reemplazo para todos los de Monaco. JavaScript y TypeScript sólo validan la sintaxis, porque el editor no conoce el resto del proyecto.
 

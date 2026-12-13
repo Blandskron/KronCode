@@ -27,7 +27,9 @@
     'shift+e': view('explorer'),
     'shift+f': view('search'),
     'shift+g': view('git'),
-    's': ide.tabs.saveActive
+    's': ide.tabs.saveActive,
+    'p': ide.quickOpen.files,
+    'g': ide.quickOpen.line
   };
 
   document.addEventListener('keydown', function (e) {

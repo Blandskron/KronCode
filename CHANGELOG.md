@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Comparación y apertura rápida (KC-05-T04):** *Comparar con el disco* muestra los cambios sin guardar con el Diff Editor de Monaco, lado a lado o en línea, y también se ofrece cuando el archivo cambió fuera de KronCode. `Ctrl+P` abre un archivo escribiendo parte de su nombre, sin los que ignora `.gitignore`, y `Ctrl+G` va a una línea.
 - **Editor de código (KC-05-T03):** Los archivos del workspace se abren en Monaco Editor 0.58.0, incluido en KronCode y sin conexión, con pestañas, resaltado, autocompletado, búsqueda y reemplazo, y temas claro y oscuro. Avisa antes de perder cambios sin guardar, también al cerrar la ventana de escritorio, y ante archivos modificados fuera de KronCode. El explorador crea, renombra y elimina, y los resultados de búsqueda abren el archivo en la línea.
 - **API de archivos del IDE (KC-05-T02):** Lee, guarda, crea, renombra y elimina archivos del workspace desde `/api/projects/<id>/fs/`. No sobrescribe un archivo que cambió fuera de KronCode y conserva su codificación y sus finales de línea. Los archivos con credenciales piden confirmación y siguen vedados para el agente; `.git` no es accesible. Todavía no hay pantalla que la use.
 - **Estructura del IDE (KC-05-T01):** Cada workspace se abre en un IDE con barra de actividad, panel lateral, pestañas, panel inferior, asistente y barra de estado. Los paneles se abren, se cierran y cambian de tamaño con el ratón o el teclado, y cada workspace recuerda su disposición, también en la aplicación de escritorio. Atajos: `Ctrl+B`, `Ctrl+J` y `Ctrl+Shift+E`, `F` y `G`. Desde el IDE se exploran carpetas, se busca texto, se inician tareas del agente y se consultan sus sesiones, los modelos y la auditoría. Los archivos todavía no se abren; Git, Skills y MCP, Terminal, Ejecución y Problemas indican que aún no están disponibles.
@@ -45,6 +46,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Backlog:** Los pendientes detectados en los ciclos 12–17 se consolidaron en el roadmap.
 
 ### Fixed
+- **Avisos del editor:** Si se abría un aviso justo después de cerrar otro, como `Alt+W` tras *Cancelar*, el segundo se daba por cancelado y *Guardar y cerrar* no hacía nada. Pulsar `Ctrl+S` mientras terminaba un guardado cancelado tampoco guardaba.
 - **Cancelación en Windows:** Detener una respuesta podía tardar hasta agotar el tiempo de espera si el servidor no enviaba datos. Ahora la conexión se cierra al momento.
 - **Bundle Desktop:** Incluye las etiquetas de plantilla, el middleware y los demás módulos que Django carga por nombre. Sin ellos el ejecutable no arrancaba.
 - **WebKitGTK:** La sesión Desktop y el puente nativo funcionan en Linux sin relajar la CSP.

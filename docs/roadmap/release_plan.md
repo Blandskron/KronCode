@@ -40,7 +40,7 @@ flowchart LR
   3. `ModelManager` descarga un archivo GGUF real desde Hugging Face, soporta pausa/reanudación, valida su `SHA-256`, inspecciona su cabecera binaria y `HardwareManager` previene cargas OOM con fallback comprobado a CPU.
 
 ### 2.3 Producto Mínimo Viable — MVP (`v0.5.0-mvp` — Cierre de Etapa 5)
-- **Estado:** Etapa 5 en progreso. El layout del IDE, la API de archivos y el editor Monaco están terminados; faltan el visor de diferencias, la apertura rápida, la terminal, la paleta de comandos y la búsqueda con reemplazo.
+- **Estado:** Etapa 5 en progreso. El layout del IDE, la API de archivos, el editor Monaco, la comparación de versiones y la apertura rápida están terminados; faltan la terminal y la búsqueda con reemplazo junto al Panel de Problemas.
 - **Qué es:** KronCode deja de ser una app de chat con modelos para convertirse en un **entorno de desarrollo funcional**: el usuario puede abrir un repositorio, navegar y buscar en su árbol, editar múltiples archivos en **Monaco Editor** offline, comparar diffs, usar una terminal real **xterm.js** (ConPTY/PTY) y colaborar con el asistente local o remoto.
 - **Evidencias obligatorias para declarar MVP:**
   1. Prueba E2E completa **100 % desconectada de Internet (`air-gapped`)**: abrir workspace → abrir 3 archivos en pestañas Monaco → editar y guardar con detección de conflictos → visualizar diff → ejecutar pruebas reales del proyecto en la terminal integrada `xterm.js` → conversar con modelo GGUF local.

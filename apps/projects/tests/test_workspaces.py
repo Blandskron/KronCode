@@ -234,7 +234,7 @@ class WorkspaceIdeTests(TestCase):
         response, html = self.page()
         self.assertIn(f'data-tree-url="/api/projects/{self.workspace.pk}/fs/tree/"', html)
         self.assertIn('data-monaco="/static/vendor/monaco/vs"', html)
-        for name in ("files", "editor", "tabs", "explorer", "shortcuts"):
+        for name in ("files", "editor", "tabs", "diff-viewer", "explorer", "quick-open", "shortcuts"):
             self.assertIn(f'src="/static/js/ide/{name}.js"', html)
         self.assertNotRegex(html, r'(?:src|href)="https?://')
         self.assertIn("script-src 'self'", response.headers["Content-Security-Policy"])

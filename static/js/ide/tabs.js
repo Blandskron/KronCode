@@ -1,7 +1,11 @@
 /*
  * KronCode IDE — archivos abiertos: pestañas, cambios sin guardar, guardado y
  * conflictos. Publica `KronCode.ide.tabs` y emite `kroncode:file` al cambiar el
- * archivo activo.
+ * archivo activo, `kroncode:saved` cuando el editor y el disco coinciden y
+ * `kroncode:model-closed` al liberar el modelo de un archivo.
+ *
+ * Otras pestañas, como las comparaciones, se añaden con `addView`; si editan
+ * un archivo abierto, su `path` hace que `Ctrl+S` lo guarde.
  */
 (function () {
   'use strict';
@@ -21,6 +25,7 @@
   var ENCODINGS = { 'utf-8-bom': 'UTF-8 con BOM', 'windows-1252': 'Windows-1252' };
 
   var docs = [];
+  var views = []; // Pestañas que no son un archivo: { kind: 'view', panel, onShow, onHide, onClose }.
   var active = null; // null es la pestaña Resumen.
   var opening = new Map();
   var counter = 0;
@@ -30,7 +35,10 @@
   function parent(path) { return path.slice(0, Math.max(path.lastIndexOf('/'), 0)); }
   function inside(path, folder) { return path === folder || path.startsWith(folder + '/'); }
   function find(path) { return docs.find(function (doc) { return doc.path === path; }); }
+  function isView(item) { return Boolean(item) && item.kind === 'view'; }
+  function activeDoc() { return isView(active) ? null : active; }
   function isDirty(doc) { return doc.model.getAlternativeVersionId() !== doc.saved; }
+  function emit(name, detail) { document.dispatchEvent(new CustomEvent(name, { detail: detail })); }
   function dirtyDocs() { return docs.filter(isDirty); }
   function fail(error) { KronCode.toast(error.message, 'error'); }
 
@@ -56,29 +64,37 @@
       text.textContent = ', sin guardar';
       doc.tab.append(mark, text);
     }
+    if (doc === active) part(panel, 'compare').hidden = !dirty;
   }
 
   function paintPosition() {
-    if (!active) return;
+    if (!activeDoc()) return;
     var position = ide.editor.position();
     if (position) part(status, 'position').textContent = 'Línea ' + position.lineNumber + ', columna ' + position.column;
   }
 
   function paint() {
+    var doc = activeDoc();
     docs.forEach(paintTab);
-    docs.concat({ tab: homeTab, close: null }).forEach(function (doc) {
-      var selected = doc.tab === (active ? active.tab : homeTab);
-      doc.tab.setAttribute('aria-selected', String(selected));
-      doc.tab.tabIndex = selected ? 0 : -1;
+    docs.concat(views, { tab: homeTab }).forEach(function (item) {
+      var selected = item.tab === (active ? active.tab : homeTab);
+      item.tab.setAttribute('aria-selected', String(selected));
+      item.tab.tabIndex = selected ? 0 : -1;
     });
     home.hidden = Boolean(active);
-    panel.hidden = status.hidden = !active;
-    if (active) {
+    panel.hidden = status.hidden = !doc;
+    views.forEach(function (view) { view.panel.hidden = true; });
+    if (isView(active)) {
+      active.panel.hidden = false;
+      active.panel.setAttribute('aria-labelledby', active.tab.id);
+    }
+    if (doc) {
       panel.setAttribute('aria-labelledby', active.tab.id);
       part(panel, 'path').textContent = part(panel, 'path').title = active.path;
       part(panel, 'sensitive').hidden = !active.sensitive;
       part(panel, 'read-only').hidden = !active.read_only;
       part(panel, 'save').hidden = active.read_only;
+      part(panel, 'compare').hidden = !isDirty(active);
       part(status, 'ending').textContent = active.model.getEOL() === '\n' ? 'LF' : 'CRLF';
       part(status, 'encoding').textContent = ENCODINGS[active.encoding] || active.encoding.toUpperCase();
       part(status, 'language').textContent = ide.editor.languageName(active.model);
@@ -107,15 +123,18 @@
   }
 
   /* ---------------------------------------------------------------- Pestañas */
-  function activate(doc) {
-    active = doc;
+  function activate(item) {
+    if (isView(active) && active !== item) active.onHide();
+    active = item;
+    var doc = activeDoc();
     panel.hidden = !doc; // Monaco mide al mostrarse.
-    if (doc) ide.showEditor();
+    if (item) ide.showEditor();
     ide.editor.show(doc);
     paint();
-    (doc ? doc.tab : homeTab).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (isView(item)) item.onShow();
+    (item ? item.tab : homeTab).scrollIntoView({ block: 'nearest', inline: 'nearest' });
     remember();
-    document.dispatchEvent(new CustomEvent('kroncode:file', { detail: doc && doc.path }));
+    emit('kroncode:file', doc && doc.path);
   }
 
   function attach(doc, content) {
@@ -130,7 +149,7 @@
     doc.model.onDidChangeLanguage(paint);
   }
 
-  function addTab(doc) {
+  function addTab(doc, controls) {
     var wrapper = document.createElement('div');
     var close = document.createElement('button');
     doc.tab = document.createElement('button');
@@ -138,7 +157,7 @@
     doc.tab.id = 'ide-tab-file-' + (counter += 1);
     doc.tab.className = 'tab';
     doc.tab.setAttribute('role', 'tab');
-    doc.tab.setAttribute('aria-controls', panel.id);
+    doc.tab.setAttribute('aria-controls', (controls || panel).id);
     doc.tab.setAttribute('aria-keyshortcuts', 'Delete');
     // Con el ratón se cierra aquí; con el teclado, con Supr o Alt+W.
     close.className = 'icon-btn icon-btn--sm';
@@ -151,13 +170,13 @@
     wrapper.append(doc.tab, close);
     doc.tab.addEventListener('click', function () {
       activate(doc);
-      ide.editor.focus();
+      focusActive();
     });
     doc.tab.addEventListener('keydown', function (e) {
-      if (e.key === 'Delete') closeDoc(doc, true);
+      if (e.key === 'Delete') closeItem(doc, true);
     });
-    wrapper.addEventListener('auxclick', function (e) { if (e.button === 1) closeDoc(doc); });
-    close.addEventListener('click', function () { closeDoc(doc); });
+    wrapper.addEventListener('auxclick', function (e) { if (e.button === 1) closeItem(doc); });
+    close.addEventListener('click', function () { closeItem(doc); });
     strip.append(wrapper);
   }
 
@@ -200,6 +219,11 @@
     return opening.get(path);
   }
 
+  function focusActive() {
+    if (isView(active)) ide.diff.focus();
+    else if (active) ide.editor.focus();
+  }
+
   async function open(path, line) {
     try {
       var doc = await getDoc(path);
@@ -232,13 +256,15 @@
   /* ---------------------------------------------------------------- Guardado */
   async function write(doc, etag, options) {
     var version = doc.model.getAlternativeVersionId();
+    var content = doc.model.getValue();
     var result = await files.save(Object.assign({
-      path: doc.path, content: doc.model.getValue(), etag: etag, acknowledge: doc.acknowledge
+      path: doc.path, content: content, etag: etag, acknowledge: doc.acknowledge
     }, options));
     doc.etag = result.etag;
     doc.encoding = result.encoding;
     doc.saved = version;
     paint();
+    emit('kroncode:saved', { path: doc.path, content: content });
     KronCode.announce('Guardado: ' + baseName(doc.path));
     return true;
   }
@@ -252,6 +278,7 @@
     Object.assign(doc, { etag: data.etag, encoding: data.encoding, read_only: data.read_only });
     doc.saved = doc.model.getAlternativeVersionId();
     paint();
+    emit('kroncode:saved', { path: doc.path, content: data.content });
     return true;
   }
 
@@ -261,12 +288,17 @@
     if (error.code === 'conflict') {
       var choice = await ide.ask({
         title: 'El archivo cambió en el disco',
-        text: name + ' se modificó fuera de este editor desde que lo abriste. Sobrescribirlo borra esos cambios; cargar la versión del disco descarta los tuyos.',
+        text: name + ' se modificó fuera de este editor desde que lo abriste. Sobrescribirlo borra esos cambios; cargar la versión del disco descarta los tuyos. Compararlas no guarda nada.',
         actions: [
+          { value: 'compare', label: 'Comparar' },
           { value: 'reload', label: 'Cargar la del disco' },
           { value: 'overwrite', label: 'Sobrescribir', tone: 'danger' }
         ]
       });
+      if (choice === 'compare') {
+        await ide.diff.compareWithDisk(doc);
+        return false;
+      }
       if (choice === 'reload') return reload(doc);
       return choice === 'overwrite' && attempt(doc, error.etag || doc.etag);
     }
@@ -298,16 +330,16 @@
     }
   }
 
-  /* Resuelve con true si lo que había al pedirlo quedó en el disco. */
+  /* Resuelve con true si lo que había al pedirlo quedó en el disco. Espera al
+     guardado en curso; si aquel no terminó (por ejemplo, se canceló un aviso),
+     esta petición lo intenta de nuevo. */
   async function save(doc) {
-    if (doc.saving && !await doc.saving) return false;
+    while (doc.saving) await doc.saving;
     if (!isDirty(doc)) return true;
-    if (!doc.saving) {
-      doc.saving = attempt(doc, doc.etag).catch(function (error) {
-        fail(error);
-        return false;
-      }).finally(function () { doc.saving = null; });
-    }
+    doc.saving = attempt(doc, doc.etag).catch(function (error) {
+      fail(error);
+      return false;
+    }).finally(function () { doc.saving = null; });
     return doc.saving;
   }
 
@@ -318,23 +350,62 @@
     return true;
   }
 
+  /* En una comparación que edita un archivo abierto, se guarda ese archivo. */
   function saveActive() {
-    if (!active || active.read_only) return;
-    if (isDirty(active)) save(active);
+    var doc = isView(active) ? active.path && find(active.path) : activeDoc();
+    if (!doc || doc.read_only) return;
+    if (isDirty(doc)) save(doc);
     else KronCode.announce('No hay cambios que guardar');
   }
 
   part(panel, 'save').addEventListener('click', saveActive);
+  part(panel, 'compare').addEventListener('click', function () {
+    if (activeDoc()) ide.diff.compareWithDisk(activeDoc());
+  });
 
   /* ------------------------------------------------------------------ Cierre */
   function discard(doc) {
     var index = docs.indexOf(doc);
     docs.splice(index, 1);
-    if (active === doc) activate(docs[Math.min(index, docs.length - 1)] || null);
+    if (active === doc) activate(docs[Math.min(index, docs.length - 1)] || views[views.length - 1] || null);
     doc.tab.parentElement.remove();
+    emit('kroncode:model-closed', doc.model);
     doc.model.dispose();
     paint();
     remember();
+  }
+
+  function discardView(view) {
+    var index = views.indexOf(view);
+    if (index === -1) return;
+    views.splice(index, 1);
+    if (active === view) activate(views[Math.min(index, views.length - 1)] || docs[docs.length - 1] || null);
+    view.tab.parentElement.remove();
+    view.onClose();
+    paint();
+  }
+
+  function closeItem(item, fromTab) {
+    if (!isView(item)) return closeDoc(item, fromTab);
+    discardView(item);
+    if (fromTab || !active) (active ? active.tab : homeTab).focus();
+    else focusActive();
+  }
+
+  /* Una pestaña propia de otro módulo. Devuelve cómo activarla y cerrarla. */
+  function addView(options) {
+    var view = Object.assign({ kind: 'view' }, options);
+    views.push(view);
+    addTab(view, view.panel);
+    view.tab.title = options.title || options.label;
+    view.tab.replaceChildren(KronCode.icon(options.icon || 'file', 'sm'), options.label);
+    return {
+      activate: function () {
+        activate(view);
+        focusActive();
+      },
+      close: function () { discardView(view); }
+    };
   }
 
   async function closeDoc(doc, fromTab) {
@@ -353,7 +424,7 @@
     }
     discard(doc);
     if (fromTab || !active) (active ? active.tab : homeTab).focus();
-    else ide.editor.focus();
+    else focusActive();
   }
 
   window.addEventListener('beforeunload', function (e) {
@@ -393,6 +464,7 @@
       doc.saved = dirty ? -1 : doc.model.getAlternativeVersionId();
       doc.view = view;
       if (doc === active) ide.editor.show(doc);
+      emit('kroncode:model-closed', previous);
       previous.dispose();
     });
     paint();
@@ -402,9 +474,15 @@
   ide.editor.onCursor(paintPosition);
   ide.tabs = {
     open: open,
+    addView: addView,
     saveActive: saveActive,
-    closeActive: function () { if (active) closeDoc(active); },
-    activePath: function () { return active && active.path; },
+    closeActive: function () { if (active) closeItem(active); },
+    activePath: function () { var doc = activeDoc(); return doc && doc.path; },
+    goTo: function (line) {
+      if (!activeDoc()) return;
+      ide.editor.goTo(line);
+      ide.editor.focus();
+    },
     unsavedUnder: function (path) { return under(path).filter(isDirty).length; },
     settle: function (path) { return Promise.all(under(path).map(function (doc) { return doc.saving; })); },
     renamed: renamed,

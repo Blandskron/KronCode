@@ -92,6 +92,8 @@
 
   async function refresh(path, focus) {
     var mine = turn += 1;
+    // Cualquier cambio de archivos pasa por aquí: la apertura rápida pedirá la lista otra vez.
+    document.dispatchEvent(new CustomEvent('kroncode:files-changed'));
     var hadFocus = tree.contains(document.activeElement);
     var target = path === undefined ? selected : path;
     var nodes = [];
