@@ -31,7 +31,7 @@
 #### `KC-12-T02` — Matriz completa de GitHub Actions CI/CD multiplataforma (Windows `x64`/`ARM64`, Linux `x64`/`arm64`, macOS `arm64`/`x86_64`)
 - **Identificador único:** `KC-12-T02`
 - **Título:** Matriz completa de GitHub Actions CI/CD multiplataforma (Windows `x64`/`ARM64`, Linux `x64`/`arm64`, macOS `arm64`/`x86_64`)
-- **Descripción:** Construir los workflows definitivos `.github/workflows/ci.yml` y `.github/workflows/release.yml` según `docs/distribution/packaging_strategy.md`: matriz de pruebas en cada PR sobre Ubuntu, Windows y macOS; y matriz de compilación reproducible disparada por tags `v*` generando instaladores **Windows `.exe` (Inno Setup)**, **Linux `.AppImage` y `.deb`**, y **macOS `.app` / `.dmg`** para las arquitecturas validadas en `compatibility_matrix.md` (registrando con honestidad cualquier arquitectura Tier 2/3 si un wheel de terceros presentase bloqueo upstream).
+- **Descripción:** Construir los workflows definitivos `.github/workflows/ci.yml` y `.github/workflows/release.yml` según `docs/distribution/packaging_strategy.md`: matriz de pruebas en cada PR sobre Ubuntu, Windows y macOS; y matriz de compilación reproducible disparada por tags `v*` generando instaladores **Windows `.exe` (Inno Setup)**, **Linux `.AppImage` y `.deb`**, y **macOS `.app` / `.dmg`** para las arquitecturas validadas en la sección 5 de `packaging_strategy.md` (registrando con honestidad cualquier arquitectura Tier 2/3 si un wheel de terceros presentase bloqueo upstream).
 - **Objetivo:** Automatizar al 100 % la generación reproducible de instaladores multiplataforma sin builds artesanales en máquinas personales.
 - **Justificación técnica:** Los builds manuales introducen deriva de dependencias, riesgos de supply chain e imposibilidad de auditar el origen de un binario.
 - **Estado inicial:** `Por hacer`
@@ -121,7 +121,7 @@
 - **Justificación técnica:** Como los instaladores no incluyen modelos GGUF pesados de forma obligatoria, el *First-Run Onboarding* guía al usuario en menos de 60 segundos hacia un motor operativo sin confusión.
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-12-T01`, `KC-12-T03`, `KC-12-T05`.
-- **Archivos o componentes afectados:** `pyproject.toml`, `templates/onboarding/welcome.html`, `apps/accounts/views.py`, `README.md`, `SECURITY.md`, `DEVELOPMENT.md`, `docs/distribution/compatibility_matrix.md`.
+- **Archivos o componentes afectados:** `pyproject.toml`, `templates/onboarding/welcome.html`, `apps/accounts/views.py`, `README.md`, `SECURITY.md`, `DEVELOPMENT.md`, `docs/distribution/packaging_strategy.md` (sección 5).
 - **Cambios requeridos:** Entry point `[project.scripts] kroncode = "desktop.launcher:main"`, flujo de bienvenida omitible y funcional 100 % offline, actualización veraz de todos los documentos raíz.
 - **Riesgos:** Ninguno si `pyproject.toml` lee la misma lista de dependencias verificada del proyecto.
 - **Consideraciones de seguridad:** El onboarding deja la telemetría en `OFF` y explica de forma transparente la diferencia entre ejecución `LOCAL` y `REMOTA`.

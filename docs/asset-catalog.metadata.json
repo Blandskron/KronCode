@@ -59,7 +59,6 @@
     "docs/design-system/DESIGN_SYSTEM.md": "design_system",
     "docs/design-system/DESIGN_TOKENS.md": "design_tokens",
     "docs/design-system/UX_UI_GUIDELINES.md": "design_ux",
-    "docs/distribution/compatibility_matrix.md": "compatibility_matrix",
     "docs/distribution/packaging_strategy.md": "packaging_strategy",
     "docs/index.md": "docs_index",
     "docs/product/benchmark.md": "product_benchmark",

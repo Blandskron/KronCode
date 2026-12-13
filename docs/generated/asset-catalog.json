@@ -216,10 +216,6 @@
         "path": "docs/architecture/target_architecture.md"
       },
       {
-        "id": "compatibility_matrix",
-        "path": "docs/distribution/compatibility_matrix.md"
-      },
-      {
         "id": "design_components",
         "path": "docs/design-system/COMPONENT_CATALOG.md"
       },

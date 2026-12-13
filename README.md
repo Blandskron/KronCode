@@ -2,7 +2,7 @@
 
 *Your Code. Your Models. Your Agents.*
 
-KronCode evoluciona Blandskron AI hacia un entorno de desarrollo asistido por IA que se ejecuta en el equipo del usuario. El repositorio cuenta con una aplicación web local sobre Django 5.2, Uvicorn y SQLite. Incluye un gestor de modelos locales y proveedores, chat, un IDE en construcción para explorar y buscar en cada workspace (todavía no abre ni edita archivos), un agente con aprobación por paso y auditoría.
+KronCode evoluciona Blandskron AI hacia un entorno de desarrollo asistido por IA que se ejecuta en el equipo del usuario. El repositorio cuenta con una aplicación web local sobre Django 5.2, Uvicorn y SQLite. Incluye un gestor de modelos locales y proveedores, chat, un IDE en construcción que explora, busca y edita los archivos de cada workspace con Monaco (sin terminal ni diferencias todavía), un agente con aprobación por paso y auditoría.
 
 El [roadmap](docs/roadmap/ROADMAP.md) indica la etapa actual, la siguiente tarea y los hitos del editor, el launcher y los instaladores de escritorio.
 

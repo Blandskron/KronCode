@@ -53,8 +53,7 @@
 ### Calidad y Distribución (`docs/quality/` y `docs/distribution/`)
 - [`quality/quality_gates.md`](quality/quality_gates.md) — Los 6 Quality Gates bloqueantes, métricas objetivo, protocolo `KronEval` y las 17 categorías de pruebas automatizadas.
 - [`quality/acceptance_criteria.md`](quality/acceptance_criteria.md) — Flujo BLANDSKRON (`Por hacer → En progreso → Presentar → Terminado`) y Definition of Done Global.
-- [`distribution/packaging_strategy.md`](distribution/packaging_strategy.md) — Estrategia de compilación `PyInstaller --onedir`, instaladores nativos, firma, notarización, SBOM y CI/CD GitHub Actions.
-- [`distribution/compatibility_matrix.md`](distribution/compatibility_matrix.md) — Matriz verificable de sistemas operativos, arquitecturas y aceleradores GPU/CPU.
+- [`distribution/packaging_strategy.md`](distribution/packaging_strategy.md) — Matriz de sistemas operativos, arquitecturas y aceleradores; Estrategia de compilación `PyInstaller --onedir`, instaladores nativos, firma, notarización, SBOM y CI/CD GitHub Actions.
 
 ### Decisiones Arquitectónicas — ADRs (`docs/decisions/`)
 - [`ADR-0001`](decisions/ADR-0001-django-monolith.md): Arquitectura de Monolito Django *(Vigente)*.

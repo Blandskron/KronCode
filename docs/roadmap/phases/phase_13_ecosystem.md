@@ -80,7 +80,7 @@
 - **Justificación técnica:** Cumple la directriz de la Sección 9 sobre Intel SYCL (*"cuando resulte viable"* y *"no declares compatibilidad con hardware que no haya sido validado"*).
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-04-T04`, `KC-12-T01`.
-- **Archivos o componentes afectados:** `apps/core/hardware.py`, `apps/models_registry/benchmark.py`, `docs/distribution/compatibility_matrix.md`, `apps/core/tests/test_sycl_detection.py`.
+- **Archivos o componentes afectados:** `apps/core/hardware.py`, `apps/models_registry/benchmark.py`, `docs/distribution/packaging_strategy.md` (sección 5), `apps/core/tests/test_sycl_detection.py`.
 - **Cambios requeridos:** Sonda `detect_intel_sycl()` con `shell=False`, fallback inmediato `SYCL → Vulkan → CPU` y comparador histórico de corridas de benchmark en SQLite local.
 - **Riesgos:** Incompatibilidad de versiones del runtime oneAPI del usuario con el binario `llama-server-sycl` (si el test rápido de carga falla, cae en < 1 s a `Vulkan` o `CPU` informando la versión requerida de oneAPI).
 - **Consideraciones de seguridad:** Mismos controles `SHA-256` en descarga de runtime pack y aislamiento de proceso.

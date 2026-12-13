@@ -3,6 +3,7 @@
 > **Documento:** Diseño del Entorno de Desarrollo Integrado (Monaco + xterm.js + Django Templates) y del Motor de Comprensión Incremental de Repositorios
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
 > **Fecha:** 2026-12-10
+> **Estado:** El layout, el explorador y el editor Monaco ya existen (`KC-05-T01` a `KC-05-T03`) y se describen en la [arquitectura actual](current_architecture.md). El resto de este documento es diseño pendiente.
 
 ---
 

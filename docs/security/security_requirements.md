@@ -1,8 +1,7 @@
 # Requisitos de Seguridad Verificables — KronCode
 
 > **Documento:** Controles Técnicos Obligatorios y Lista de Verificación de Seguridad por Capa
-> **Versión:** 1.1 (estado actualizado al 2026-12-11)
-> **Fecha:** 2026-12-10
+> **Última actualización:** 2026-12-12
 
 ---
 
