@@ -5,6 +5,7 @@
 {% block head %}
 <link rel="stylesheet" href="{% static 'kds/patterns/workbench.css' %}">
 <link rel="stylesheet" href="{% static 'css/code-theme.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/xterm/xterm.css' %}">
 <link rel="stylesheet" href="{% static 'css/ide.css' %}">
 {% endblock %}
 
@@ -108,11 +109,37 @@
                     </div>
                     <button type="button" class="icon-btn" data-ide-toggle="panel" title="Cerrar el panel inferior" aria-label="Cerrar el panel inferior">{% icon "x" "sm" %}</button>
                 </div>
-                <div class="ide__view" role="tabpanel" id="ide-view-terminal" aria-labelledby="ide-tab-terminal" tabindex="0"{% if layout.panel_view != 'terminal' %} hidden{% endif %}>
-                    {% include 'components/empty.html' with icon="terminal" text="La terminal integrada aún no está disponible. Usa la de tu sistema en la carpeta del workspace." compact=True only %}
+                <div class="ide__view ide__terminal" role="tabpanel" id="ide-view-terminal" aria-labelledby="ide-tab-terminal"{% if layout.panel_view != 'terminal' %} hidden{% endif %}
+                     data-vendor="{% static 'vendor/xterm' %}" data-socket="/ws/projects/{{ workspace.id }}/terminal/" data-root="{{ workspace.root_path }}">
+                    <div class="ide__termbar">
+                        <div class="tabs" role="tablist" aria-label="Terminales abiertas" data-terminal="tabs" hidden></div>
+                        <span class="ide__filebar-actions push">
+                            <button type="button" class="icon-btn" data-terminal="new" title="Nueva terminal" aria-label="Nueva terminal">{% icon "plus" "sm" %}</button>
+                            <button type="button" class="icon-btn" data-terminal="find" title="Buscar en la terminal (Ctrl+F)" aria-label="Buscar en la terminal" disabled>{% icon "search" "sm" %}</button>
+                            <button type="button" class="icon-btn" data-terminal="close" title="Cerrar la terminal" aria-label="Cerrar la terminal" disabled>{% icon "trash-2" "sm" %}</button>
+                        </span>
+                    </div>
+                    <form class="ide__termfind" data-terminal="search" role="search" aria-label="Buscar en la terminal" hidden>
+                        <input type="search" autocomplete="off" spellcheck="false" aria-label="Texto que buscar en la terminal">
+                        <button type="submit" class="btn btn--sm" data-terminal="previous">Anterior</button>
+                        <button type="submit" class="btn btn--sm" data-terminal="next">Siguiente</button>
+                        <span class="small muted" data-terminal="search-status" role="status"></span>
+                        <button type="button" class="icon-btn push" data-terminal="search-close" title="Cerrar la búsqueda (Esc)" aria-label="Cerrar la búsqueda">{% icon "x" "sm" %}</button>
+                    </form>
+                    <div class="ide__termbox" data-terminal="box">
+                        <div class="ide__termhosts" data-terminal="hosts" hidden></div>
+                        <div class="empty empty--compact" data-terminal="empty">
+                            {% icon "terminal" "lg" %}
+                            <p>No hay terminales abiertas. Cada una es una shell del sistema en la carpeta del workspace.</p>
+                            <button type="button" class="btn empty__action" data-terminal="empty-new">Nueva terminal</button>
+                        </div>
+                    </div>
                 </div>
-                <div class="ide__view" role="tabpanel" id="ide-view-output" aria-labelledby="ide-tab-output" tabindex="0"{% if layout.panel_view != 'output' %} hidden{% endif %}>
-                    {% include 'components/empty.html' with icon="play" text="Aún no se pueden ejecutar programas desde aquí. Los resultados del agente están en cada tarea." compact=True only %}
+                <div class="ide__view ide__terminal" role="tabpanel" id="ide-view-output" aria-labelledby="ide-tab-output" tabindex="0"{% if layout.panel_view != 'output' %} hidden{% endif %}>
+                    <div data-console="empty">
+                        {% include 'components/empty.html' with icon="play" text="Aún no se pueden ejecutar programas desde aquí. Los resultados del agente están en cada tarea." compact=True only %}
+                    </div>
+                    <div class="ide__termbox ide__xterm-screen" data-console="host" hidden></div>
                 </div>
                 <div class="ide__view" role="tabpanel" id="ide-view-problems" aria-labelledby="ide-tab-problems" tabindex="0"{% if layout.panel_view != 'problems' %} hidden{% endif %}>
                     {% include 'components/empty.html' with icon="circle-alert" text="KronCode aún no analiza el código en busca de problemas." compact=True only %}
@@ -203,5 +230,6 @@
 <script src="{% static 'js/ide/diff-viewer.js' %}"></script>
 <script src="{% static 'js/ide/explorer.js' %}"></script>
 <script src="{% static 'js/ide/quick-open.js' %}"></script>
+<script src="{% static 'js/ide/terminal.js' %}"></script>
 <script src="{% static 'js/ide/shortcuts.js' %}"></script>
 {% endblock %}

@@ -6,3 +6,5 @@
 *.ico binary
 # Monaco se publica tal como viene de npm: sus hashes están en static/vendor/manifest.json.
 /static/vendor/monaco/** -text -diff linguist-vendored
+# xterm.js también se publica tal como viene de npm.
+/static/vendor/xterm/** -text -diff linguist-vendored

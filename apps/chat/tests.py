@@ -39,6 +39,7 @@ class VendorIntegrityTests(SimpleTestCase):
         vendors = json.loads(manifest.read_text(encoding='utf-8'))['libraries']
         self.assertEqual({entry['name'] for entry in vendors}, {
             'DOMPurify', 'marked', 'highlight.js', 'Inter', 'JetBrains Mono', 'Lucide', 'Monaco Editor',
+            'xterm.js', 'xterm.js FitAddon', 'xterm.js SearchAddon',
         })
         for entry in vendors:
             files = entry['files']

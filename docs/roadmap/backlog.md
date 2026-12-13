@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 45 tareas pendientes (225 puntos)
+> **Documento:** Inventario de las 44 tareas pendientes (220 puntos)
 > **Actualizado:** 2026-12-12
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,12 +10,11 @@
 
 ---
 
-## Etapa 5 — Development Workspace / IDE (`8 SP`)
+## Etapa 5 — Development Workspace / IDE (`3 SP`)
 *Detalle completo en [`phases/phase_05_ide_workspace.md`](phases/phase_05_ide_workspace.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-05-T06` | Vendorizar e integrar **xterm.js** offline (múltiples sesiones, resize automático, búsqueda, consola de ejecución) | P0 | L | 5 | `KC-05-T01`, `KC-05-T05` | `KC-05-T04` | Por hacer |
 | `KC-05-T07` | Búsqueda global rápida en workspace con reemplazo controlado y Panel de Problemas unificado | P1 | M | 3 | `KC-05-T02`, `KC-05-T03` | `KC-05-T06` | Por hacer |
 
 ---
@@ -130,7 +129,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 9 (`Etapa 5` a `Etapa 13`)
-- **Tareas pendientes:** **45** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **225 SP**
-- **Por estado:** `Por hacer`: 45
-- **Por prioridad:** `P0`: 20 · `P1`: 16 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **44** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **220 SP**
+- **Por estado:** `Por hacer`: 44
+- **Por prioridad:** `P0`: 19 · `P1`: 16 · `P2`: 7 · `P3`: 2

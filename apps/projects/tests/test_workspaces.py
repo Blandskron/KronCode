@@ -151,7 +151,9 @@ class WorkspaceIdeTests(TestCase):
             self.assertIn('role="tabpanel"', panel)
             self.assertIn(f'aria-labelledby="{identifier}"', panel)
             self.assertRegex(tab, r'aria-selected="(true|false)"')
-        self.assertEqual(html.count('role="tablist"'), 3)
+        # La cuarta lista es la de las terminales: terminal.js crea sus pestañas.
+        self.assertEqual(html.count('role="tablist"'), 4)
+        self.assertRegex(html, r'role="tablist" aria-label="Terminales abiertas" data-terminal="tabs" hidden>')
         self.assertEqual(len(re.findall(r"\sid=\"", html)), len(set(re.findall(r'\sid="([^"]+)"', html))))
 
     def test_splitters_and_toggles_expose_their_state(self):
@@ -267,7 +269,13 @@ class WorkspaceIdeTests(TestCase):
     def test_unfinished_areas_say_so(self):
         _, html = self.page()
         for text in (
-            "El panel de Git aún no está disponible", "La terminal integrada aún no está disponible",
-            "aún no administra skills",
+            "El panel de Git aún no está disponible", "aún no administra skills",
         ):
             self.assertIn(text, html)
+
+    def test_terminal_view_points_to_the_workspace_socket(self):
+        _, html = self.page()
+        self.assertIn(f'data-socket="/ws/projects/{self.workspace.pk}/terminal/"', html)
+        self.assertIn('vendor/xterm/xterm.css', html)
+        self.assertIn('js/ide/terminal.js', html)
+        self.assertNotIn("La terminal integrada aún no está disponible", html)

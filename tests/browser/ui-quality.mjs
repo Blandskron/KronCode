@@ -63,6 +63,7 @@ const screens = [
     await page.click('[data-file="compare"]');
     await page.waitForFunction(() => document.querySelector('[data-diff="count"]').textContent === '1 cambio');
   } },
+  { name: 'workspace-terminal', path: `/projects/${ids.editor}/?view=explorer`, act: openTerminal },
   { name: 'workspace-git', path: `/projects/${ids.workspace}/?view=git` },
   { name: 'workspace-agente', path: `/projects/${ids.workspace}/?view=agents` },
   { name: 'workspace-modelos', path: `/projects/${ids.workspace}/?view=models` },
@@ -131,6 +132,58 @@ async function openSecret(page) {
   await row(page, '.env').click();
   await page.click('#ide-ask [data-ask-actions] button');
   await page.waitForSelector('#ide-monaco .view-line');
+}
+
+const TERMINAL = '#ide-view-terminal .ide__xterm:not([hidden])';
+
+/* Texto de la pantalla de xterm.js, con espacios normales. */
+const screenText = (page, scope = TERMINAL) => page.evaluate((selector) =>
+  (document.querySelector(selector + ' .xterm-rows')?.textContent || '').replace(/ /g, ' '), scope);
+
+async function seen(page, text, times = 1, scope = TERMINAL) {
+  await page.waitForFunction(([selector, wanted, count]) => {
+    const rows = (document.querySelector(selector + ' .xterm-rows')?.textContent || '').replace(/ /g, ' ');
+    return rows.split(wanted).length - 1 >= count;
+  }, [scope, text, times], { timeout: 20000 });
+}
+
+async function openTerminal(page) {
+  await page.keyboard.press('Control+Backquote');
+  await page.waitForFunction((selector) => /\S/.test(document.querySelector(selector + ' .xterm-rows')?.textContent || ''), TERMINAL, { timeout: 20000 });
+}
+
+/* Centro de un carácter de `text` en la última fila que lo muestra. */
+async function textPoint(page, text, scope = TERMINAL) {
+  const point = await page.evaluate(([selector, wanted]) => {
+    for (const row of [...document.querySelectorAll(selector + ' .xterm-rows > div')].reverse()) {
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      let all = '';
+      while (walker.nextNode()) {
+        nodes.push([walker.currentNode, all.length]);
+        all += walker.currentNode.data;
+      }
+      const at = all.replace(/ /g, ' ').lastIndexOf(wanted);
+      if (at < 0) continue;
+      const target = at + 1;
+      const [node, start] = nodes.filter(([, offset]) => offset <= target).pop();
+      const range = document.createRange();
+      range.setStart(node, target - start);
+      range.setEnd(node, target - start + 1);
+      const box = range.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }
+    return null;
+  }, [scope, text]);
+  check(point, `No aparece «${text}» en la terminal`);
+  return point;
+}
+
+async function clickText(page, text, scope) {
+  const point = await textPoint(page, text, scope);
+  await page.mouse.move(point.x, point.y);
+  await page.waitForTimeout(150);
+  await page.mouse.click(point.x, point.y);
 }
 
 async function inspect({ screen, viewport, colorScheme }) {
@@ -216,8 +269,10 @@ const flows = {
       for (let step = 0; step < 45; step++) {
         await page.keyboard.press('Tab');
         const state = await page.evaluate(() => {
-          const el = document.activeElement;
+          let el = document.activeElement;
           if (!el || el === document.body) return null;
+          // xterm.js recibe el teclado en una entrada invisible; el indicador está en su pantalla.
+          if (el.matches('.xterm-helper-textarea')) el = el.closest('.ide__xterm-screen');
           const style = getComputedStyle(el);
           const box = el.getBoundingClientRect();
           return { html: el.outerHTML.slice(0, 80), ring: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 1, seen: box.width > 0 && box.bottom > 0 && box.top < innerHeight };
@@ -681,6 +736,102 @@ const flows = {
     check(await page.locator('#ide-editor-tabs .ide__tab').count() === 2, 'La búsqueda pierde las pestañas');
     await page.click('[data-search-clear]');
     await page.waitForFunction(() => !document.querySelector('[data-open]'));
+  },
+  async 'la terminal ejecuta comandos, se ajusta al panel y abre rutas en el editor'(page) {
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`, { waitUntil: 'networkidle' });
+    await openTerminal(page);
+    check(await page.evaluate(() => Boolean(document.activeElement.closest('.ide__xterm'))), 'Ctrl+` no enfoca la terminal');
+    await page.keyboard.type('echo kron-uno');
+    await page.keyboard.press('Enter');
+    await seen(page, 'kron-uno', 2);
+
+    const rows = () => page.locator(TERMINAL + ' .xterm-rows > div').count();
+    await page.focus('[data-ide-splitter="panel"]');
+    await page.keyboard.press('Home');
+    await page.waitForTimeout(300);
+    const small = await rows();
+    await page.keyboard.press('End');
+    await page.waitForFunction(([selector, before]) => document.querySelectorAll(selector + ' .xterm-rows > div').length > before, [TERMINAL, small]);
+    check((await screenText(page)).includes('kron-uno'), 'Cambiar el tamaño perdió la salida');
+
+    await page.locator(TERMINAL + ' .xterm-screen').click();
+    await page.keyboard.type('echo app.py:4');
+    await page.keyboard.press('Enter');
+    await seen(page, 'app.py:4', 2);
+    await clickText(page, 'app.py:4');
+    await page.waitForFunction(() => document.querySelector('#ide-file [data-file="path"]').textContent === 'app.py');
+    await page.waitForFunction(() => document.querySelector('#ide-file-status [data-file="position"]').textContent.startsWith('Línea 4,'));
+  },
+  async 'la terminal abre varias sesiones, copia, pega, busca y se reinicia'(page) {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`, { waitUntil: 'networkidle' });
+    await openTerminal(page);
+    await page.keyboard.type('echo kron-primera');
+    await page.keyboard.press('Enter');
+    await seen(page, 'kron-primera', 2);
+
+    await page.click('[data-terminal="new"]');
+    await page.waitForFunction(() => document.querySelector('#ide-term-tab-2')?.getAttribute('aria-selected') === 'true');
+    await page.waitForFunction((selector) => /\S/.test(document.querySelector(selector + ' .xterm-rows')?.textContent || ''), TERMINAL, { timeout: 20000 });
+    await page.keyboard.type('echo kron-segunda');
+    await page.keyboard.press('Enter');
+    await seen(page, 'kron-segunda', 2);
+    await page.click('#ide-term-tab-1');
+    const first = await screenText(page);
+    check(first.includes('kron-primera') && !first.includes('kron-segunda'), 'Las terminales comparten la salida');
+
+    const point = await textPoint(page, 'kron-primera');
+    await page.mouse.dblclick(point.x, point.y);
+    await page.keyboard.press('Control+c');
+    await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes('kron-primera'));
+    await page.evaluate(() => navigator.clipboard.writeText('echo kron-pegado'));
+    await page.keyboard.press('Control+v');
+    await page.keyboard.press('Enter');
+    await seen(page, 'kron-pegado', 2);
+
+    await page.keyboard.press('Control+f');
+    check(await page.isVisible('[data-terminal="search"]'), 'Ctrl+F no abre la búsqueda');
+    await page.keyboard.type('kron-primera');
+    await page.keyboard.press('Enter');
+    check(await page.textContent('[data-terminal="search-status"]') === '', 'No encuentra un texto visible');
+    await page.fill('[data-terminal="search"] input', 'texto-que-no-esta');
+    await page.keyboard.press('Enter');
+    check(await page.textContent('[data-terminal="search-status"]') === 'Sin coincidencias', 'No avisa de que no hay coincidencias');
+    await page.keyboard.press('Escape');
+    check(!(await page.isVisible('[data-terminal="search"]')), 'Escape no cierra la búsqueda');
+    check(await page.evaluate(() => Boolean(document.activeElement.closest('.ide__xterm'))), 'El foco no vuelve a la terminal');
+
+    await page.keyboard.press('Control+p');
+    await page.waitForSelector('#ide-quick[open]');
+    await page.keyboard.press('Escape');
+
+    await page.locator(TERMINAL + ' .xterm-screen').click();
+    await page.keyboard.type('exit');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector(TERMINAL + ' .ide__term-notice:not([hidden])', { timeout: 20000 });
+    check((await page.textContent(TERMINAL + ' .ide__term-notice')).includes('La shell terminó'), 'No avisa de que la shell terminó');
+    await page.click(TERMINAL + ' .ide__term-notice button');
+    await page.waitForSelector(TERMINAL + ' .ide__term-notice', { state: 'hidden' });
+    await page.keyboard.type('echo kron-otra-vez');
+    await page.keyboard.press('Enter');
+    await seen(page, 'kron-otra-vez', 2);
+
+    await page.click('[data-terminal="close"]');
+    check(await page.locator('#ide-view-terminal [role="tab"]').count() === 1, 'No se cierra la terminal');
+    await page.click('[data-terminal="close"]');
+    await page.waitForSelector('[data-terminal="empty"]:not([hidden])');
+    check(await page.evaluate(() => document.activeElement.dataset.terminal === 'new'), 'El foco no queda en «Nueva terminal»');
+  },
+  async 'la consola de ejecución es de sólo lectura y abre rutas de un traceback'(page) {
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.KronCode.ide.openPanelView('output'));
+    await page.evaluate(() => window.KronCode.ide.console.write('Traceback (most recent call last):\n  File "app.py", line 2, in <module>\n'));
+    const scope = '#ide-view-output';
+    // Los flujos del explorador ya movieron otros archivos: app.py sigue en su sitio.
+    await seen(page, 'File "app.py"', 1, scope);
+    await clickText(page, 'app.py', scope);
+    await page.waitForFunction(() => document.querySelector('#ide-file [data-file="path"]').textContent === 'app.py');
+    await page.waitForFunction(() => document.querySelector('#ide-file-status [data-file="position"]').textContent.startsWith('Línea 2,'));
   },
   async 'una conversación completa se envía y se puede copiar'(page) {
     await page.goto(origin + `/chat/${ids.emptyThread}/`, { waitUntil: 'networkidle' });

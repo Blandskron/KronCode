@@ -2,6 +2,7 @@
  * KronCode — resaltado de sintaxis para las clases de highlight.js.
  * Son colores funcionales del código, no de la interfaz: se conservan y no
  * pasan por los tokens de identidad. Todos alcanzan 4.5:1 sobre --kron-code-bg.
+ * `--term-*` son los colores ANSI de la terminal del IDE (`js/ide/terminal.js`).
  */
 :root,
 [data-theme="light"] {
@@ -15,6 +16,23 @@
   --hl-attr: #6d28d9;
   --hl-deleted: #c62828;
   --hl-added: #15803d;
+  /* Los 16 colores ANSI de la terminal: todos alcanzan 4.5:1 sobre --kron-surface. */
+  --term-black: #27272a;
+  --term-red: #c62828;
+  --term-green: #15803d;
+  --term-yellow: #a15c07;
+  --term-blue: #1d63b8;
+  --term-magenta: #8b3ec2;
+  --term-cyan: #0e7490;
+  --term-white: #6b6b75;
+  --term-bright-black: #52525b;
+  --term-bright-red: #b91c1c;
+  --term-bright-green: #166534;
+  --term-bright-yellow: #92400e;
+  --term-bright-blue: #1e40af;
+  --term-bright-magenta: #7e22ce;
+  --term-bright-cyan: #155e75;
+  --term-bright-white: #18181b;
 }
 
 .dark,
@@ -29,6 +47,22 @@
   --hl-attr: #b3a4f8;
   --hl-deleted: #f87171;
   --hl-added: #4ade80;
+  --term-black: #8c8c96;
+  --term-red: #f87171;
+  --term-green: #4ade80;
+  --term-yellow: #fbbf24;
+  --term-blue: #82aaff;
+  --term-magenta: #c792ea;
+  --term-cyan: #67e8f9;
+  --term-white: #d4d4d8;
+  --term-bright-black: #a1a1aa;
+  --term-bright-red: #fca5a5;
+  --term-bright-green: #86efac;
+  --term-bright-yellow: #fde68a;
+  --term-bright-blue: #a5c8ff;
+  --term-bright-magenta: #ddb6f2;
+  --term-bright-cyan: #a5f3fc;
+  --term-bright-white: #fafafa;
 }
 
 .hljs {

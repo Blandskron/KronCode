@@ -105,6 +105,29 @@
 .ide__scroll { padding: var(--kron-space-4); }
 .ide__view:focus-visible, .ide__editor:focus-visible { outline-offset: -2px; }
 
+/* Terminal: pestañas propias, búsqueda y la pantalla de xterm.js, que mide su espacio. */
+.ide__terminal { display: flex; flex-direction: column; overflow: hidden; }
+.ide__termbar { display: flex; flex: none; align-items: center; padding-right: var(--kron-space-1); border-bottom: 1px solid var(--kron-border); }
+.ide__termbar > .tabs { flex: 1; border-bottom: 0; background: none; }
+.ide__termbar > .tabs[hidden] { display: flex; visibility: hidden; }
+.ide__termbar .tab { min-height: 32px; }
+.ide__termbar .tab[data-ended="true"] { color: var(--kron-text-tertiary); }
+.ide__termfind { display: flex; flex: none; align-items: center; gap: var(--kron-space-2); padding: var(--kron-space-1) var(--kron-space-2); border-bottom: 1px solid var(--kron-border); }
+.ide__termfind input { width: min(280px, 50%); min-width: 0; }
+.ide__termbox { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.ide__termhosts, .ide__xterm { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.ide__termhosts[hidden], .ide__xterm[hidden], .ide__termbox[hidden] { display: none; }
+.ide__xterm-screen { flex: 1; min-height: 0; overflow: hidden; padding: var(--kron-space-1) 0 0 var(--kron-space-2); font-family: var(--kron-font-mono); background: var(--kron-surface); }
+.ide__xterm-screen .xterm { height: 100%; }
+/* xterm.css pinta de negro el sobrante bajo la última fila. */
+.ide__xterm-screen .xterm .xterm-viewport { background-color: var(--kron-surface); }
+/* La entrada de xterm.js es invisible: el foco se dibuja en la pantalla de la terminal. */
+.ide__xterm-screen:has(.xterm-helper-textarea:focus-visible) { outline: var(--kron-focus-width) solid var(--kron-focus-ring); outline-offset: -2px; }
+.ide__term-notice { display: flex; flex: none; align-items: center; gap: var(--kron-space-2); padding: var(--kron-space-2) var(--kron-space-3); border-top: 1px solid var(--kron-border); background: var(--kron-bg-subtle); color: var(--kron-text-secondary); font-size: var(--kron-font-size-12); }
+.ide__term-notice[hidden] { display: none; }
+.ide__term-notice > span { flex: 1; min-width: 0; }
+.ide__termbox > .empty { margin: auto; }
+
 .ide__head {
   display: flex;
   flex: none;

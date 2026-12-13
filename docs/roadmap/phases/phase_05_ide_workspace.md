@@ -1,6 +1,6 @@
 # Etapa 5 — Development Workspace (IDE)
 
-> **Estado de la Etapa:** `En progreso` (`8 SP` · 2 tareas · Hito objetivo: **`v0.5.0-mvp`**)
+> **Estado de la Etapa:** `En progreso` (`3 SP` · 1 tarea · Hito objetivo: **`v0.5.0-mvp`**)
 > **Objetivo de la Etapa:** Construir el entorno de desarrollo integrado de KronCode sobre Django Templates, tokens CSS BLANDSKRON y JavaScript modular 100 % offline, incorporando layout multipanel redimensionable, explorador completo CRUD, **Monaco Editor** multipestaña, visor de diferencias, terminal interactiva real **xterm.js** (ConPTY/POSIX PTY), búsqueda global y Panel de Problemas.
 
 ---
@@ -21,27 +21,9 @@
 >
 > La comparación y la apertura rápida (`KC-05-T04`) están terminadas. `KronCode.ide.diff.open({ key, path, original, originalLabel, modified | model, modifiedLabel })` abre una comparación en una pestaña: el lado modificado es texto de sólo lectura o el modelo de un archivo abierto, que se edita y se guarda con `Ctrl+S`. Las propuestas del agente (`KC-07-T07`) y los cambios de Git (`KC-08-T03`) pueden usarla así. Otras pestañas que no son archivos se añaden con `KronCode.ide.tabs.addView`. La lista de rutas para `Ctrl+P` está en `GET /api/projects/<id>/fs/paths/`.
 >
-> El motor de terminal (`KC-05-T05`) está terminado: `apps/runtime/terminal.py` atiende `ws://127.0.0.1:<puerto>/ws/projects/<id>/terminal/?cols=N&rows=N`. El cliente envía `{"type": "input", "data"}` y `{"type": "resize", "cols", "rows"}`; recibe `{"type": "output", "data"}` y, al terminar la shell, `{"type": "exit", "code"}` y un cierre `1000`. Los rechazos se cierran con `4403` (origen o sesión), `4404` (workspace o ruta), `4429` (más de 8 terminales), `4400` (mensaje inválido) y `1011` (no se pudo abrir la shell). Es lo que usará `static/js/ide/terminal.js` en `KC-05-T06`.
-
-#### `KC-05-T06` — Vendorizar e integrar `xterm.js` offline (múltiples sesiones, resize automático, búsqueda, consola de ejecución)
-- **Identificador único:** `KC-05-T06`
-- **Título:** Vendorizar e integrar `xterm.js` offline (múltiples sesiones, resize automático, búsqueda, consola de ejecución)
-- **Descripción:** Vendorizar localmente `@xterm/xterm`, `@xterm/addon-fit` y `@xterm/addon-search` (MIT) en `static/vendor/xterm/` e implementar `static/js/ide/terminal.js`: soporte de múltiples pestañas de terminal por workspace, ajuste automático de filas/columnas al redimensionar el panel inferior (`ResizeObserver` → `fitAddon.fit()` → mensaje JSON `resize` por WebSocket), copiado/pegado, búsqueda en buffer, sincronización cromática con los temas claro y oscuro de KronCode y pestaña separada de **Consola de Ejecución** (solo lectura para salida limpia de tests y comandos del agente).
-- **Objetivo:** Completar la experiencia visual de terminal y consola de ejecución offline en el IDE.
-- **Justificación técnica:** Separa limpiamente la terminal interactiva del desarrollador humano respecto a la consola auditada donde se muestran las ejecuciones autorizadas del agente.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-05-T01`, `KC-05-T05`.
-- **Archivos o componentes afectados:** `static/vendor/xterm/`, `static/js/ide/terminal.js`, `templates/ide/workspace.html`, `tests/e2e/test_terminal_ui.py`.
-- **Cambios requeridos:** Componente JS modular, reconexión controlada o aviso de sesión finalizada con botón *"Reiniciar terminal"*, atajo `` Ctrl+` `` para mostrar/enfocar terminal.
-- **Riesgos:** Captura de atajos globales del IDE dentro de `xterm.js` (usar `attachCustomKeyEventHandler` para dejar pasar atajos reservados del shell IDE como `Ctrl+P` cuando corresponda sin romper `Ctrl+C` en terminal).
-- **Consideraciones de seguridad:** Enlaces clicables en terminal nunca ejecutan archivos locales automáticamente; abren rutas internas del workspace directamente en una pestaña de Monaco Editor.
-- **Criterios de aceptación:** El usuario puede abrir 2+ terminales simultáneas offline, redimensionar el panel sin corromper el ajuste de líneas, copiar/pegar y hacer clic en un `archivo.py:42` de un traceback para saltar a la línea 42 en Monaco.
-- **Pruebas requeridas:** Test E2E offline verificando renderizado `xterm.js`, ejecución de comando y salto desde ruta:línea al editor.
-- **Evidencias esperadas:** `test_terminal_ui.py` pasando en verde.
-- **Definition of Done:** Cumple `RF-IDE-03`, `ADR-0006` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `UX/UI Engineer`, `Desktop Application Engineer`.
+> El motor de terminal (`KC-05-T05`) está terminado: `apps/runtime/terminal.py` atiende `ws://127.0.0.1:<puerto>/ws/projects/<id>/terminal/?cols=N&rows=N`. El cliente envía `{"type": "input", "data"}` y `{"type": "resize", "cols", "rows"}`; recibe `{"type": "output", "data"}` y, al terminar la shell, `{"type": "exit", "code"}` y un cierre `1000`. Rechaza sin aceptar con `4403` (origen o sesión) y `4404` (workspace o ruta); tras aceptar cierra con `4429` (más de 8 terminales), `1011` (no se pudo abrir la shell) y `4400` (mensaje inválido). Lo usa `static/js/ide/terminal.js`.
+>
+> La terminal del IDE (`KC-05-T06`) está terminada: xterm.js 6.0.0 con `addon-fit` y `addon-search` en `static/vendor/xterm/`. `static/js/ide/terminal.js` abre hasta 8 terminales por página, se ajusta al panel, copia y pega, busca (`Ctrl+F`), ofrece *Reiniciar terminal* cuando la shell termina o se pierde la conexión, y abre en Monaco las rutas `archivo:línea` y `File "archivo", line N` del workspace. `` Ctrl+` `` muestra la terminal. `KronCode.ide.console.write(texto)` escribe en la pestaña *Ejecución*, de sólo lectura, que seguirá vacía hasta que el agente (`KC-07`) la use.
 
 #### `KC-05-T07` — Búsqueda global rápida en workspace con reemplazo controlado y Panel de Problemas unificado
 - **Identificador único:** `KC-05-T07`

@@ -263,8 +263,9 @@ class TerminalWebSocketTests(TestCase):
         application = self.router(max_sessions=1)
         first, accepted = await self.connect(application)
         self.assertEqual(accepted["type"], "websocket.accept")
-        _, busy = await self.connect(application)
-        self.assertEqual(busy["code"], terminal.CLOSE_BUSY)
+        refused, accepted_busy = await self.connect(application)
+        self.assertEqual(accepted_busy["type"], "websocket.accept")
+        self.assertEqual((await refused.receive_output(5))["code"], terminal.CLOSE_BUSY)
 
         await self.read_until(first, "ready")
         for payload in ({"type": "resize", "cols": 0, "rows": 10}, {"type": "run", "data": "x"}):

@@ -30,7 +30,7 @@
     },
     "apps.projects": {
       "roadmap_action": "IMPROVE",
-      "status": "implemented_ide_editor_diff_quick_open_and_file_api"
+      "status": "implemented_ide_editor_diff_quick_open_terminal_and_file_api"
     },
     "apps.runtime": {
       "roadmap_action": "REFACTOR",

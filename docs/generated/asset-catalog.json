@@ -47,7 +47,7 @@
         "id": "apps.projects",
         "path": "apps/projects",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_ide_editor_diff_quick_open_and_file_api"
+        "status": "implemented_ide_editor_diff_quick_open_terminal_and_file_api"
       },
       {
         "id": "apps.runtime",
@@ -506,6 +506,7 @@
       "static/js/ide/quick-open.js",
       "static/js/ide/shortcuts.js",
       "static/js/ide/tabs.js",
+      "static/js/ide/terminal.js",
       "static/js/theme-boot.js",
       "static/js/theme.js"
     ],
@@ -862,7 +863,7 @@
         "path": "apps/projects/tests/test_quick_open.py"
       },
       {
-        "effective_test_count": 20,
+        "effective_test_count": 21,
         "path": "apps/projects/tests/test_workspaces.py"
       },
       {
@@ -1111,13 +1112,16 @@
         "static/vendor/monaco/vs/wgsl-BhLXMOR0.js",
         "static/vendor/monaco/vs/workers-B_Zs9c54.js",
         "static/vendor/monaco/vs/xml-BgCkTIhY.js",
-        "static/vendor/monaco/vs/yaml-D0tu26m-.js"
+        "static/vendor/monaco/vs/yaml-D0tu26m-.js",
+        "static/vendor/xterm/addon-fit/addon-fit.js",
+        "static/vendor/xterm/addon-search/addon-search.js",
+        "static/vendor/xterm/xterm.js"
       ]
     }
   },
   "current_phase": "Etapa 5 — Development Workspace (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-05-T06",
+  "next_executable_task": "KC-05-T07",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

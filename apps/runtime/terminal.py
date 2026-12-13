@@ -8,7 +8,9 @@ Abre una pseudo-terminal nativa (ConPTY con `pywinpty` en Windows, PTY POSIX con
   `{"type": "exit", "code": N}` seguido de un cierre normal.
 
 Antes de aceptar se exigen el mismo origen exacto, una sesión autenticada (y, en
-Desktop, la sesión de este arranque) y un workspace del usuario. Las lecturas del
+Desktop, la sesión de este arranque) y un workspace del usuario; esos rechazos no
+llegan a aceptar la conexión. El exceso de sesiones (`4429`) y una shell que no
+arranca (`1011`) se comunican tras aceptar, para que el navegador vea el código. Las lecturas del
 PTY corren en hilos propios con tamaño acotado: no se lee más salida hasta que el
 mensaje anterior se ha enviado.
 """
@@ -464,6 +466,11 @@ async def _bridge(terminal, receive, send, executor):
         await asyncio.gather(*(task for task in (receiving, output) if task is not None), return_exceptions=True)
 
 
+async def _refuse(send, code):
+    await send({"type": "websocket.accept"})
+    await send({"type": "websocket.close", "code": code})
+
+
 async def _serve(scope, receive, send, manager, workspace_id):
     if (await receive())["type"] != "websocket.connect":
         return
@@ -475,14 +482,15 @@ async def _serve(scope, receive, send, manager, workspace_id):
     if status:
         return await send({"type": "websocket.close", "code": status})
     if not manager.reserve():
-        return await send({"type": "websocket.close", "code": CLOSE_BUSY})
+        # Tras aceptar, el navegador recibe el código y puede explicar el motivo.
+        return await _refuse(send, CLOSE_BUSY)
     loop = asyncio.get_running_loop()
     try:
         try:
             name, terminal = await loop.run_in_executor(manager.executor, manager.open, root, *_initial_size(scope))
         except Exception:  # noqa: BLE001 - frontera: cualquier fallo del PTY cierra con 1011 y queda en el log.
             _LOG.warning("No se pudo abrir la terminal del workspace.", exc_info=True)
-            return await send({"type": "websocket.close", "code": CLOSE_UNAVAILABLE})
+            return await _refuse(send, CLOSE_UNAVAILABLE)
         try:
             await send({"type": "websocket.accept"})
             await _bridge(terminal, receive, send, manager.executor)
