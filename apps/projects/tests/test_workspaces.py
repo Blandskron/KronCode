@@ -7,6 +7,7 @@ from unittest import skipUnless
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -186,8 +187,9 @@ class WorkspaceIdeTests(TestCase):
     def test_layout_can_be_saved_without_the_folder(self):
         Workspace.objects.filter(pk=self.workspace.pk).update(root_path=str(self.root / "desconectada"))
         self.assertEqual(self.client.post(self.layout_url, LayoutForm.DEFAULTS).status_code, 204)
-        _, html = self.page()
-        self.assertIn("No se pudo leer esta carpeta.", html)
+        self.page()
+        _, html = self.page("?view=search&q=needle")
+        self.assertIn("No se pudo resolver la ruta.", html)
 
     def test_invalid_layout_is_rejected_and_damaged_layout_is_ignored(self):
         for change in ({"side_size": 9999}, {"view": "otra"}, {"panel_size": "x"}):
@@ -220,16 +222,25 @@ class WorkspaceIdeTests(TestCase):
                 self.assertNotIn(" hidden", self.element(html, "ide-side"))
         self.assertFalse(self.page("?view=inexistente")[0].context["layout"]["side_open"])
 
-    def test_explorer_and_search_escape_names_and_content(self):
-        _, html = self.page("?view=explorer&path=src")
-        self.assertIn("?view=explorer&amp;path=src/api%20%26%20web", html)
-        self.assertIn("main.py", html)
+    def test_search_escapes_content_and_links_to_the_editor(self):
         _, html = self.page("?view=search&q=needle")
         self.assertIn("1 coincidencia en todo", html)
         self.assertIn("&lt;b&gt;needle&lt;/b&gt;", html)
         self.assertNotIn("<b>needle", html)
+        self.assertIn('data-open="src/main.py" data-line="1"', html)
         self.assertIn("Ningún archivo legible", self.page("?view=search&q=ausente")[1])
-        self.assertIn("No se pudo leer esta carpeta.", self.page("?path=../fuera")[1])
+
+    def test_editor_is_served_from_local_files(self):
+        response, html = self.page()
+        self.assertIn(f'data-tree-url="/api/projects/{self.workspace.pk}/fs/tree/"', html)
+        self.assertIn('data-monaco="/static/vendor/monaco/vs"', html)
+        for name in ("files", "editor", "tabs", "explorer", "shortcuts"):
+            self.assertIn(f'src="/static/js/ide/{name}.js"', html)
+        self.assertNotRegex(html, r'(?:src|href)="https?://')
+        self.assertIn("script-src 'self'", response.headers["Content-Security-Policy"])
+        self.assertIn("worker-src 'self' blob:", response.headers["Content-Security-Policy"])
+        for name in ("loader.js", "editor/editor.main.js", "editor/editor.main.css", "nls/lang/es.js"):
+            self.assertIsNotNone(finders.find(f"vendor/monaco/vs/{name}"), name)
 
     def test_side_views_only_show_own_data(self):
         AgentSession.objects.create(user=self.user, workspace=self.workspace, task_description="Tarea propia")
@@ -257,6 +268,6 @@ class WorkspaceIdeTests(TestCase):
         _, html = self.page()
         for text in (
             "El panel de Git aún no está disponible", "La terminal integrada aún no está disponible",
-            "aún no administra skills", "Los archivos todavía no se pueden abrir ni editar",
+            "aún no administra skills",
         ):
             self.assertIn(text, html)

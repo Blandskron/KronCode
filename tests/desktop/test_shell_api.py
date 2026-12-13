@@ -36,6 +36,7 @@ class FakeWindow:
         self.dialogs = []
         self.loaded = []
         self.destroyed = False
+        self.confirm_close = False
         self.events = SimpleNamespace(loaded=Event())
         self.events.loaded.set()
 
@@ -375,6 +376,35 @@ class ShellLifecycleTests(TemporaryInstallation):
         self.assertEqual(shell.window.loaded, [("url", ORIGIN + "/accounts/desktop-handshake/#nonce=abc")])
         self.assertEqual(self.events, ["started", ("stopped", WindowGeometry(1500, 900))])
         self.assertIsNone(shell.failure)
+
+    def test_unsaved_files_make_the_window_ask_before_closing(self):
+        @contextmanager
+        def factory(username, *, require_password):
+            yield SimpleNamespace(origin=ORIGIN), SimpleNamespace(bootstrap_path=lambda: "/")
+
+        shell = self.shell(factory)
+        shell._boot.start()
+        for _ in range(100):
+            if shell.window.loaded:
+                break
+            shell._boot.join(0.05)
+        shell.window.url = ORIGIN + "/projects/1/"
+        self.assertTrue(shell.api.set_unsaved(True))
+        self.assertTrue(shell.window.confirm_close)
+        # Mientras la ventana pregunta, el cierre aún se puede cancelar: el servidor sigue.
+        shell._on_closing()
+        self.assertFalse(shell._closed.is_set())
+        shell._on_loaded()
+        self.assertFalse(shell.window.confirm_close)
+        for value in ("true", 1, None):
+            shell.api.set_unsaved(value)
+            self.assertFalse(shell.window.confirm_close)
+        shell.window.url = "https://example.com/"
+        self.assertFalse(shell.api.set_unsaved(True))
+        self.assertFalse(shell.window.confirm_close)
+        shell._on_closing()
+        shell._boot.join(10)
+        self.assertFalse(shell._boot.is_alive())
 
     def test_boot_failure_opens_the_recovery_screen(self):
         @contextmanager

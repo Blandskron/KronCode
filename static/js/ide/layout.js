@@ -184,6 +184,14 @@
     return region.name + (open ? ' abierto' : ' cerrado');
   }
 
+  /* En una ventana estrecha, los paneles laterales tapan el editor. */
+  function showEditor() {
+    if (!narrow.matches || !(regions.side.open || regions.aside.open)) return;
+    show('side', false);
+    show('aside', false);
+    fit();
+  }
+
   function adapt() {
     Object.keys(regions).forEach(function (key) { show(key, state[key + '_open']); });
     if (narrow.matches && regions.side.open) show('aside', false);
@@ -267,5 +275,5 @@
     save();
   }
 
-  window.KronCode.ide = { openView: openView, openPanelView: openPanelView, toggle: toggle };
+  window.KronCode.ide = { openView: openView, openPanelView: openPanelView, toggle: toggle, showEditor: showEditor };
 })();

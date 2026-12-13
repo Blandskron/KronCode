@@ -80,10 +80,10 @@ def _new_entry(workspace, relative, acknowledge):
     # Windows quita los espacios y puntos finales: se crearía un nombre distinto del pedido.
     if name != name.rstrip(" .") or any(ord(char) < 32 for char in name):
         raise FileOperationError("invalid_name", "El nombre no puede terminar en espacio o punto.", 422)
-    entry, _ = _entry(workspace, relative, acknowledge)
+    entry, sensitive = _entry(workspace, relative, acknowledge)
     if not entry.parent.is_dir():
         raise FileOperationError("not_found", "La carpeta de destino no existe.", 404)
-    return entry
+    return entry, sensitive
 
 
 def _binary(size):
@@ -209,7 +209,7 @@ def save(workspace, relative, content, etag, *, to_utf8=False, acknowledge=False
 
 
 def create(workspace, relative, *, folder=False, acknowledge=False):
-    entry = _new_entry(workspace, relative, acknowledge)
+    entry, _ = _new_entry(workspace, relative, acknowledge)
     try:
         if folder:
             entry.mkdir()
@@ -222,7 +222,7 @@ def create(workspace, relative, *, folder=False, acknowledge=False):
 
 def rename(workspace, relative, new_relative, *, etag=None, acknowledge=False):
     source, _ = _entry(workspace, relative, acknowledge)
-    target = _new_entry(workspace, new_relative, acknowledge)
+    target, sensitive = _new_entry(workspace, new_relative, acknowledge)
     if not source.exists():
         raise _missing()
     if target != source and target.is_relative_to(source):
@@ -233,7 +233,7 @@ def rename(workspace, relative, new_relative, *, etag=None, acknowledge=False):
         if os.path.lexists(target) and not target.samefile(source):
             raise _exists(target)
         source.rename(target)
-    return {"path": Path(new_relative).as_posix(), "is_dir": target.is_dir()}
+    return {"path": Path(new_relative).as_posix(), "is_dir": target.is_dir(), "sensitive": sensitive}
 
 
 def _inspect_folder(folder):

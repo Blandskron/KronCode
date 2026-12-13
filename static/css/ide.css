@@ -65,6 +65,16 @@
 .ide__home { max-width: var(--kron-measure); padding: var(--kron-page-padding); }
 .ide__home h2, .ide__home .path { overflow-wrap: anywhere; }
 
+/* Archivo abierto. La pestaña y su botón de cierre se ven como una sola. */
+.ide__tab { display: flex; flex: none; align-items: center; padding-right: var(--kron-space-1); border-right: 1px solid var(--kron-border); }
+.ide__tab > .tab { padding-right: var(--kron-space-1); border-right: 0; background: none; box-shadow: none; }
+.ide__tab:has(> [aria-selected="true"]) { background: var(--kron-surface); box-shadow: inset 0 2px 0 var(--kron-accent-solid); }
+.ide__file { display: flex; flex: 1; flex-direction: column; min-height: 0; background: var(--kron-surface); }
+.ide__filebar { display: flex; flex: none; align-items: center; gap: var(--kron-space-3); min-height: 36px; padding: 0 var(--kron-space-2) 0 var(--kron-space-4); border-bottom: 1px solid var(--kron-border); }
+.ide__monaco { flex: 1; min-height: 0; overflow: hidden; font-family: var(--kron-font-mono); }
+.ide__center[aria-busy="true"] { cursor: progress; }
+.ide__ask-actions { display: contents; }
+
 .ide__panel { display: flex; flex: none; flex-direction: column; height: var(--ide-panel, 220px); min-height: 0; background: var(--kron-surface); }
 .ide__panel-head { display: flex; flex: none; align-items: center; padding-right: var(--kron-space-1); border-bottom: 1px solid var(--kron-border); background: var(--kron-bg-subtle); }
 .ide__panel-head > .tabs { flex: 1; border-bottom: 0; }
@@ -86,15 +96,26 @@
 .ide__head h2, .ide__aside h3 { font-size: var(--kron-font-size-13); }
 .ide__aside > .ide__head { border-bottom: 1px solid var(--kron-border); }
 .ide__block { padding: var(--kron-space-1) var(--kron-space-4) var(--kron-space-4); }
-.ide__crumbs { padding: 0 var(--kron-space-3) var(--kron-space-2); overflow-wrap: anywhere; }
+.ide__actions { display: flex; flex-wrap: wrap; gap: var(--kron-space-1); padding: 0 var(--kron-space-4) var(--kron-space-3); }
 .ide__tree { padding: 0 var(--kron-space-2); }
+.ide__tree .tree { margin-left: var(--kron-space-4); }
+.ide__tree .tree__row { cursor: pointer; }
+.ide__tree .tree__row:hover { background: var(--kron-hover); }
+.ide__tree [aria-selected="true"] > .tree__row { background: var(--kron-selected); }
+.ide__tree [role="treeitem"]:focus-visible { outline: none; }
+.ide__tree [role="treeitem"]:focus-visible > .tree__row { outline: var(--kron-focus-width) solid var(--kron-focus-ring); outline-offset: -2px; }
+.ide__tree [aria-expanded="true"] > .tree__row > .icon:first-child { transform: rotate(90deg); }
+.ide__tree [role="treeitem"]:not([aria-expanded]) > .tree__row { padding-left: calc(var(--kron-space-4) + var(--kron-icon-size-sm)); }
 .ide__note { padding: var(--kron-space-3) var(--kron-space-4); color: var(--kron-text-secondary); font-size: var(--kron-font-size-12); }
 .ide__wrap { overflow-wrap: anywhere; }
 
 .ide__results { padding: 0; list-style: none; }
-.ide__results > li { padding: var(--kron-space-2) var(--kron-space-4); border-top: 1px solid var(--kron-border); overflow-wrap: anywhere; }
+.ide__results > li { border-top: 1px solid var(--kron-border); }
+.ide__result { display: block; width: 100%; padding: var(--kron-space-2) var(--kron-space-4); overflow-wrap: anywhere; text-align: left; }
+.ide__result:hover { background: var(--kron-hover); }
+.ide__result:focus-visible { outline-offset: -2px; }
 .ide__results code { font-size: var(--kron-font-size-12); }
-.ide__result-file { font-size: var(--kron-font-size-12); font-weight: var(--kron-font-weight-medium); }
+.ide__result-file { display: block; font-size: var(--kron-font-size-12); font-weight: var(--kron-font-weight-medium); }
 
 /* Divisor: la línea mide 1 px y el área sensible, 9 px. */
 .splitter {
@@ -117,6 +138,7 @@
 .ide__status { flex: none; overflow: hidden; white-space: nowrap; }
 .ide__status-item { display: inline-flex; flex: none; align-items: center; gap: var(--kron-space-1); }
 .ide__status-item > .truncate { max-width: 220px; }
+.ide__file-status { display: inline-flex; flex: none; gap: var(--kron-space-4); }
 
 /* Ventana estrecha: cada panel abierto ocupa el sitio del editor, sin divisores. */
 @media (max-width: 960px) {

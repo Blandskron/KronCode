@@ -33,10 +33,6 @@ def project_list(request):
 
     return render(request, 'projects/list.html', {'workspaces': workspaces, 'form': form})
 
-def _crumbs(path):
-    parts = [part for part in path.replace('\\', '/').split('/') if part]
-    return [{'name': part, 'path': '/'.join(parts[:index])} for index, part in enumerate(parts, 1)]
-
 
 def _models(user, workspace):
     """Modelo elegido para cada tarea, sin cargarlo ni contactar con su proveedor."""
@@ -63,19 +59,17 @@ def _models(user, workspace):
 def project_detail(request, pk):
     """IDE de un workspace."""
     workspace = get_object_or_404(Workspace, pk=pk, user=request.user)
-    current_path = request.GET.get('path', '')
     query = request.GET.get('q', '').strip()
     layout = LayoutForm.restore(workspace.layout)
     if request.GET.get('view') in dict(LayoutForm.VIEWS):
         layout.update(view=request.GET['view'], side_open=True)
 
-    tree = results = None
-    try:
-        tree = WorkspaceService.get_tree(workspace, current_path)
-        if query:
+    results = None
+    if query:
+        try:
             results = WorkspaceService.search_text(workspace, query)
-    except FileSystemException as e:
-        messages.error(request, str(e))
+        except FileSystemException as e:
+            messages.error(request, str(e))
 
     events = list(AuditEvent.objects.filter(user=request.user).order_by('-created_at', '-pk')[:8])
     for event in events:
@@ -87,9 +81,6 @@ def project_detail(request, pk):
         'layout': layout,
         'limits': LayoutForm.LIMITS,
         'panel_views': LayoutForm.PANEL_VIEWS,
-        'current_path': current_path,
-        'crumbs': _crumbs(current_path),
-        'tree': tree,
         'query': query,
         'results': results,
         'sessions': workspace.agentsession_set.filter(user=request.user)[:10],

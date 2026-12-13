@@ -1,5 +1,5 @@
 // Pantallas, axe, teclado y Lighthouse. Lo inicia tests/smoke/ui_quality.py.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -36,6 +36,20 @@ const screens = [
   { name: 'workspace-atajos', path: `/projects/${ids.workspace}/`, open: 'shortcuts-dialog' },
   { name: 'workspace-busqueda', path: `/projects/${ids.workspace}/?view=search&q=total` },
   { name: 'workspace-sin-coincidencias', path: `/projects/${ids.workspace}/?view=search&q=inexistente` },
+  { name: 'workspace-archivo', path: `/projects/${ids.editor}/?view=explorer`, act: (page) => openFile(page, 'app.py') },
+  { name: 'workspace-credenciales', path: `/projects/${ids.editor}/?view=explorer`, act: openSecret, expected: /^403 .*\/fs\/file\/$/ },
+  { name: 'workspace-eliminar', path: `/projects/${ids.editor}/?view=explorer`, act: async (page) => {
+    await page.locator('#ide-tree [data-path="datos.json"]').focus();
+    await page.keyboard.press('F2');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Delete');
+    await page.waitForSelector('#ide-ask[open]');
+  } },
+  { name: 'workspace-nuevo', path: `/projects/${ids.editor}/?view=explorer`, act: async (page) => {
+    await page.click('[data-explorer="file"]');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#ide-name-error:not([hidden])');
+  } },
   { name: 'workspace-git', path: `/projects/${ids.workspace}/?view=git` },
   { name: 'workspace-agente', path: `/projects/${ids.workspace}/?view=agents` },
   { name: 'workspace-modelos', path: `/projects/${ids.workspace}/?view=models` },
@@ -92,6 +106,20 @@ function context(user, options) {
   return browser.newContext({ locale: 'es-CL', storageState: user ? sessions.get(user) : undefined, reducedMotion: 'reduce', ...options });
 }
 
+const row = (page, path) => page.locator(`#ide-tree [data-path="${path}"] > .tree__row`);
+
+async function openFile(page, path) {
+  await row(page, path).click();
+  await page.waitForFunction((name) => document.querySelector('#ide-file [data-file="path"]').textContent === name, path);
+  await page.waitForSelector('#ide-monaco .view-line');
+}
+
+async function openSecret(page) {
+  await row(page, '.env').click();
+  await page.click('#ide-ask [data-ask-actions] button');
+  await page.waitForSelector('#ide-monaco .view-line');
+}
+
 async function inspect({ screen, viewport, colorScheme }) {
   const user = screen.user === undefined ? 'dev-local' : screen.user;
   const ctx = await context(user, { colorScheme, viewport: { width: viewport.width, height: viewport.height } });
@@ -103,7 +131,8 @@ async function inspect({ screen, viewport, colorScheme }) {
     if (!request.url().startsWith(origin) && !/^(data|blob):/.test(request.url())) external.push(request.url());
   });
   page.on('response', (response) => {
-    if (response.status() >= 400 && !(screen.name === '404' && response.request().isNavigationRequest())) errors.push(`${response.status()} ${new URL(response.url()).pathname}`);
+    const line = `${response.status()} ${new URL(response.url()).pathname}`;
+    if (response.status() >= 400 && !(screen.name === '404' && response.request().isNavigationRequest()) && !screen.expected?.test(line)) errors.push(line);
   });
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (message) => {
@@ -111,6 +140,7 @@ async function inspect({ screen, viewport, colorScheme }) {
   });
   await page.goto(origin + screen.path, { waitUntil: 'networkidle' });
   if (screen.click) await page.click(screen.click);
+  if (screen.act) await screen.act(page);
   if (screen.open) {
     await page.evaluate((id) => document.querySelector(`[data-dialog-open="${id}"]`).click(), screen.open);
     await page.waitForSelector(`#${screen.open}[open]`);
@@ -145,6 +175,9 @@ async function inspect({ screen, viewport, colorScheme }) {
   for (const error of errors) failures.push(`${label}: consola ${error}`);
   await ctx.close();
 }
+
+const onDisk = (path) => readFile(join(ids.editorFolder, path), 'utf8');
+const exists = (path) => access(join(ids.editorFolder, path)).then(() => true, () => false);
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -376,6 +409,180 @@ const flows = {
     await page.waitForFunction(() => document.getElementById('ide-aside').getClientRects().length > 0);
     check(await page.isVisible('#ide-side'), 'Al ensanchar no vuelven los paneles');
   },
+  async 'el editor abre, edita y guarda varios lenguajes sin conexión'(page) {
+    const problems = [];
+    await page.route((url) => url.origin !== origin, (route) => { problems.push(`petición externa ${route.request().url()}`); return route.abort(); });
+    page.on('pageerror', (error) => problems.push(String(error)));
+    page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
+    const workers = [];
+    page.on('worker', (worker) => workers.push(worker.url()));
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`);
+    await row(page, 'web').click();
+    for (const path of ['app.py', 'main.js', 'tipos.ts', 'datos.json', 'web/estilo.css', 'web/index.html']) {
+      await openFile(page, path);
+      await page.waitForFunction(() => new Set([...document.querySelectorAll('#ide-monaco .view-line span span')].map((el) => getComputedStyle(el).color)).size > 1);
+    }
+    check(await page.locator('#ide-editor-tabs .ide__tab').count() === 6, 'Faltan pestañas');
+    await page.waitForFunction(() => document.querySelector('#ide-file-status [data-file="language"]').textContent === 'HTML');
+    await page.click('#ide-editor-tabs [title="main.js"]');
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('tot');
+    await page.keyboard.press('Control+Space');
+    await page.locator('.suggest-widget.visible .monaco-list-row', { hasText: 'total' }).first().waitFor();
+    await page.keyboard.press('Escape');
+    const tab = page.locator('#ide-editor-tabs [title="main.js"]');
+    check((await tab.innerText()).includes('sin guardar'), 'No marca los cambios sin guardar');
+    await page.keyboard.press('Control+z');
+    await page.waitForFunction(() => !document.querySelector('#ide-editor-tabs [title="main.js"]').textContent.includes('sin guardar'));
+    await page.keyboard.type('// fin');
+    await page.keyboard.press('Control+s');
+    await page.waitForFunction(() => !document.querySelector('#ide-editor-tabs [title="main.js"]').textContent.includes('sin guardar'));
+    check((await onDisk('main.js')) === 'const total = 1;\n// fin', 'No guarda en el disco');
+    await page.keyboard.press('Control+f');
+    await page.waitForSelector('.find-widget.visible');
+    check(await page.getAttribute('.find-widget textarea', 'placeholder') === 'Buscar', 'La interfaz del editor no está en español');
+    await page.keyboard.press('Escape');
+    const background = () => page.evaluate(() => getComputedStyle(document.querySelector('#ide-monaco .monaco-editor')).backgroundColor);
+    const light = await background();
+    await page.evaluate(() => window.KronCode.theme.apply('dark'));
+    await page.waitForFunction((before) => getComputedStyle(document.querySelector('#ide-monaco .monaco-editor')).backgroundColor !== before, light);
+    check(await background() === await page.evaluate(() => getComputedStyle(document.getElementById('ide-file')).backgroundColor), 'El editor no usa el fondo del tema');
+    check(workers.length >= 2, `Sólo arrancaron ${workers.length} procesos del editor`);
+    check(!problems.length, problems.join(' | '));
+  },
+  async 'el editor conserva cursor, pestañas, codificación y finales de línea'(page) {
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`);
+    await openFile(page, 'app.py');
+    await page.keyboard.press('Control+End');
+    const position = () => page.innerText('#ide-file-status [data-file="position"]');
+    const last = await position();
+    check(last.startsWith('Línea 7'), `El cursor no baja: ${last}`);
+    await openFile(page, 'windows.txt');
+    check(await page.innerText('#ide-file-status [data-file="ending"]') === 'CRLF', 'No indica CRLF');
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('tres\ncuatro');
+    await page.click('#ide-file [data-file="save"]');
+    await page.waitForFunction(() => !document.querySelector('#ide-editor-tabs [aria-selected="true"]').textContent.includes('sin guardar'));
+    check((await onDisk('windows.txt')) === 'uno\r\ndos\r\ntres\r\ncuatro', 'No conserva CRLF');
+    await page.click('#ide-editor-tabs [title="app.py"]');
+    check(await position() === last, 'No recuerda el cursor');
+    await openFile(page, 'mezcla.txt');
+    await page.locator('#toasts', { hasText: 'mezcla finales de línea' }).waitFor();
+    await openFile(page, 'antiguo.txt');
+    check(await page.innerText('#ide-file-status [data-file="encoding"]') === 'Windows-1252', 'No indica la codificación');
+    await page.keyboard.type('日');
+    await page.keyboard.press('Control+s');
+    await page.getByRole('button', { name: 'Guardar como UTF-8' }).click();
+    await page.waitForFunction(() => document.querySelector('#ide-file-status [data-file="encoding"]').textContent === 'UTF-8');
+    check((await onDisk('antiguo.txt')) === '日año\n', 'No guarda como UTF-8');
+    await page.reload();
+    await page.waitForSelector('#ide-editor-tabs [title="antiguo.txt"][aria-selected="true"]');
+    check(await page.locator('#ide-editor-tabs .ide__tab').count() === 4, 'No recupera las pestañas');
+    await row(page, 'imagen.bin').click();
+    await page.locator('#toasts', { hasText: 'binario' }).waitFor();
+  },
+  async 'el editor avisa de conflictos y de cambios sin guardar'(page) {
+    const file = join(ids.editorFolder, 'datos.json');
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`);
+    await openFile(page, 'datos.json');
+    const edit = async (text) => { await page.locator('#ide-monaco .monaco-editor').first().click(); await page.keyboard.press('Control+End'); await page.keyboard.type(text); };
+    const clean = () => page.waitForFunction(() => !document.querySelector('#ide-editor-tabs [aria-selected="true"]').textContent.includes('sin guardar'));
+    await edit('1');
+    await writeFile(file, '{"otro": 1}\n');
+    await page.keyboard.press('Control+s');
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    check((await onDisk('datos.json')) === '{"otro": 1}\n', 'Sobrescribió sin permiso');
+    await page.keyboard.press('Control+s');
+    await page.getByRole('button', { name: 'Cargar la del disco' }).click();
+    await clean();
+    check((await page.innerText('#ide-monaco .view-lines')).includes('otro'), 'No carga la versión del disco');
+    await edit('2');
+    await writeFile(file, '{"otro": 3}\n');
+    await page.keyboard.press('Control+s');
+    await page.getByRole('button', { name: 'Sobrescribir' }).click();
+    await clean();
+    check((await onDisk('datos.json')) === '{"otro": 1}\n2', 'No sobrescribe');
+    await edit('3');
+    await page.keyboard.press('Alt+w');
+    await page.waitForSelector('#ide-ask[open]');
+    check((await focused(page)).label === 'Cancelar', 'El foco no empieza en Cancelar');
+    await page.keyboard.press('Escape');
+    check(await page.locator('#ide-editor-tabs .ide__tab').count() === 1, 'Cancelar cierra la pestaña');
+    const dialogs = [];
+    page.on('dialog', (dialog) => { dialogs.push(dialog.type()); return dialog.dismiss(); });
+    await page.evaluate(() => { location.href = '/chat/'; });
+    await page.waitForTimeout(500);
+    check(dialogs[0] === 'beforeunload' && page.url().includes('/projects/'), 'Salir descarta los cambios sin avisar');
+    await page.fill('#ide-task', 'Revisa los datos');
+    await page.click('#ide-aside button[type="submit"]');
+    await page.getByText('Hay cambios sin guardar en: datos.json').waitFor();
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await page.keyboard.press('Alt+w');
+    await page.getByRole('button', { name: 'Guardar y cerrar' }).click();
+    await page.waitForFunction(() => !document.querySelector('#ide-editor-tabs .ide__tab'));
+    check((await onDisk('datos.json')) === '{"otro": 1}\n23', 'No guarda al cerrar');
+    check((await focused(page)).id === 'ide-tab-home', 'Cerrar la última pestaña pierde el foco');
+  },
+  async 'el explorador crea, renombra y elimina con teclado'(page) {
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`);
+    await page.locator('#ide-tree [data-path="web"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForSelector('#ide-tree [data-path="web/pages"]');
+    await page.keyboard.press('ArrowRight');
+    check((await focused(page)).label === 'pages', 'La flecha derecha no entra en la carpeta');
+    await page.click('[data-explorer="file"]');
+    check(await page.inputValue('#ide-name-path') === 'web/pages/', 'No propone la carpeta elegida');
+    await page.keyboard.press('End');
+    await page.keyboard.type('app.py');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#ide-name-error:not([hidden])');
+    await page.fill('#ide-name-path', 'web/pages/nuevo.py');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#ide-editor-tabs [title="web/pages/nuevo.py"]');
+    await page.waitForSelector('#ide-monaco .view-line');
+    await page.locator('#ide-monaco .monaco-editor').first().click();
+    await page.keyboard.type('x = 1');
+    await page.locator('#ide-tree [data-path="web/pages"]').focus();
+    await row(page, 'web/pages/nuevo.py').click();
+    await page.locator('#ide-tree [data-path="web/pages/nuevo.py"]').focus();
+    await page.keyboard.press('F2');
+    check(await page.evaluate(() => getSelection().toString()) === 'nuevo', 'No selecciona el nombre');
+    await page.keyboard.type('hecho');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#ide-editor-tabs [title="web/pages/hecho.py"]');
+    await page.waitForFunction(() => document.activeElement.dataset.path === 'web/pages/hecho.py');
+    check((await page.innerText('#ide-editor-tabs [title="web/pages/hecho.py"]')).includes('sin guardar'), 'Renombrar pierde los cambios');
+    await page.keyboard.press('Control+s');
+    await page.waitForFunction(() => !document.querySelector('#ide-editor-tabs [aria-selected="true"]').textContent.includes('sin guardar'));
+    check((await onDisk('web/pages/hecho.py')) === 'x = 1', 'No guarda en la ruta nueva');
+    await page.locator('#ide-tree [data-path="web/pages"]').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Delete');
+    await page.getByRole('button', { name: 'Eliminar', exact: true }).last().click();
+    await page.getByText('contiene 2 elementos').waitFor();
+    await page.getByRole('button', { name: 'Eliminar todo' }).click();
+    await page.waitForFunction(() => !document.querySelector('#ide-editor-tabs .ide__tab'));
+    check(!(await exists('web/pages')), 'No elimina la carpeta');
+    await page.waitForFunction(() => document.activeElement.dataset.path === 'web');
+    await openSecret(page);
+    check(await page.isVisible('#ide-file [data-file="sensitive"]'), 'No avisa de que el archivo está excluido');
+    await page.reload();
+    await page.waitForSelector('#ide-tree [data-path=".env"]');
+    check(await page.locator('#ide-editor-tabs .ide__tab').count() === 0, 'Reabre un archivo con credenciales sin preguntar');
+  },
+  async 'buscar abre el resultado y conserva las pestañas'(page) {
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`);
+    await openFile(page, 'windows.txt');
+    await page.keyboard.type('sin guardar ');
+    await page.keyboard.press('Control+Shift+F');
+    await page.keyboard.type('return sum');
+    await page.keyboard.press('Enter');
+    await page.click('[data-open="app.py"]');
+    await page.waitForFunction(() => document.querySelector('#ide-file-status [data-file="position"]').textContent.startsWith('Línea 6,'));
+    check(await page.locator('#ide-editor-tabs .ide__tab').count() === 2, 'La búsqueda pierde las pestañas');
+    await page.click('[data-search-clear]');
+    await page.waitForFunction(() => !document.querySelector('[data-open]'));
+  },
   async 'una conversación completa se envía y se puede copiar'(page) {
     await page.goto(origin + `/chat/${ids.emptyThread}/`, { waitUntil: 'networkidle' });
     await page.keyboard.type('Hola desde el teclado');
@@ -431,8 +638,9 @@ try {
       }
     }
   }));
-  if (!config.only || config.only === 'flujos') {
-    for (const [name, flow] of Object.entries(flows)) {
+  if (!config.only || config.only.startsWith('flujos')) {
+    const wanted = (config.only || '').split(':')[1] || '';
+    for (const [name, flow] of Object.entries(flows).filter(([title]) => title.includes(wanted))) {
       const ctx = await context('dev-local', { viewport: { width: 1280, height: 800 } });
       const page = await ctx.newPage();
       page.setDefaultTimeout(10000);
@@ -442,6 +650,7 @@ try {
       } catch (reason) {
         error = String(reason.message || reason).split('\n')[0];
         failures.push(`flujo «${name}»: ${error}`);
+        if (config.shots) await page.screenshot({ path: join(config.shots, `flujo-${report.flows.length + 1}.png`) });
       }
       report.flows.push({ name, ok: !error, error });
       await ctx.close();

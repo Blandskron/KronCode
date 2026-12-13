@@ -38,7 +38,7 @@ class VendorIntegrityTests(SimpleTestCase):
         manifest = Path(finders.find('vendor/manifest.json'))
         vendors = json.loads(manifest.read_text(encoding='utf-8'))['libraries']
         self.assertEqual({entry['name'] for entry in vendors}, {
-            'DOMPurify', 'marked', 'highlight.js', 'Inter', 'JetBrains Mono', 'Lucide',
+            'DOMPurify', 'marked', 'highlight.js', 'Inter', 'JetBrains Mono', 'Lucide', 'Monaco Editor',
         })
         for entry in vendors:
             files = entry['files']

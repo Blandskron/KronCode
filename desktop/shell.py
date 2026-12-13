@@ -22,7 +22,11 @@ from desktop.recovery import RECOVERY_HTML, SPLASH_HTML, RecoveryActions, failur
 
 
 TITLE = "KronCode"
-SHELL_METHODS = frozenset({"select_workspace_folder", "select_gguf_file", "reveal_path"})
+SHELL_METHODS = frozenset({"select_workspace_folder", "select_gguf_file", "reveal_path", "set_unsaved"})
+_CLOSE_QUESTION = {
+    "global.quitConfirmation": "Hay archivos con cambios sin guardar. Si cierras KronCode se perderán. ¿Quieres cerrarlo?",
+    "global.quit": "Cerrar", "global.cancel": "Cancelar",
+}
 RECOVERY_METHODS = frozenset({"recovery_details", "read_log", "restore_backup", "restart"})
 _STOP_TIMEOUT = 20
 _SPLASH_TIMEOUT = 15
@@ -144,6 +148,13 @@ class DesktopApi:
         if not target.is_dir() or target.is_symlink() or target.is_junction():
             return False
         return self._file_manager(target)
+
+    def set_unsaved(self, unsaved):
+        """La página avisa de si hay cambios sin guardar: la ventana preguntará antes de cerrarse."""
+        if not self._trusted_page():
+            return False
+        self._window.confirm_close = unsaved is True
+        return True
 
     def recovery_details(self):
         return self._recovery.details() if self._recovery else None
@@ -384,8 +395,14 @@ class DesktopShell:
         if not self._closed.is_set():
             self.window.load_html(RECOVERY_HTML)
 
+    def _on_loaded(self):
+        # Los avisos de la página anterior ya no valen: salir de ella guardó o descartó sus cambios.
+        self.window.confirm_close = False
+
     def _on_closing(self):
-        self._closed.set()
+        # Si la ventana va a preguntar, aún se puede cancelar el cierre; `run` avisa cuando termina.
+        if not self.window.confirm_close:
+            self._closed.set()
 
     def run(self):
         import webview
@@ -401,10 +418,12 @@ class DesktopShell:
         if bridge.needs_eval_free_bridge():
             bridge.install(self.window)
         self.tracker.connect(self.window.events)
+        self.window.events.loaded += self._on_loaded
         self.window.events.closing += self._on_closing
         storage = self._paths.data / "webview"
         storage.mkdir(mode=0o700, parents=True, exist_ok=True)
-        webview.start(self._boot.start, private_mode=False, storage_path=str(storage))
+        webview.start(self._boot.start, private_mode=False, storage_path=str(storage),
+                      localization=_CLOSE_QUESTION)
         self._closed.set()
         self._boot.join(timeout=_STOP_TIMEOUT)
         if self._boot.is_alive():

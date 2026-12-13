@@ -26,11 +26,19 @@
     'j': toggle('panel'),
     'shift+e': view('explorer'),
     'shift+f': view('search'),
-    'shift+g': view('git')
+    'shift+g': view('git'),
+    's': ide.tabs.saveActive
   };
 
   document.addEventListener('keydown', function (e) {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open]')) return;
+    // Ctrl+W es del navegador.
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyW') {
+      e.preventDefault();
+      if (!e.repeat) ide.tabs.closeActive();
+      return;
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     var action = actions[(e.shiftKey ? 'shift+' : '') + e.key.toLowerCase()];
     if (!action) return;
     e.preventDefault();

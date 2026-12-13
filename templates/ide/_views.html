@@ -1,49 +1,38 @@
 {% load kron %}
 <section class="ide__view" role="tabpanel" id="ide-view-explorer" aria-labelledby="ide-tab-explorer" tabindex="0"{% if layout.view != 'explorer' %} hidden{% endif %}>
-    <div class="ide__head"><h2>Explorador</h2></div>
-    <nav class="crumbs ide__crumbs" aria-label="Ruta actual">
-        {% if crumbs %}<a href="?view=explorer">raíz</a>{% else %}<span class="crumbs__current" aria-current="page">raíz</span>{% endif %}
-        {% for crumb in crumbs %}<span class="crumbs__sep" aria-hidden="true">/</span>{% if forloop.last %}<span class="crumbs__current" aria-current="page">{{ crumb.name }}</span>{% else %}<a href="?view=explorer&amp;path={{ crumb.path|urlencode }}">{{ crumb.name }}</a>{% endif %}{% endfor %}
-    </nav>
-    {% if tree %}
-    <ul class="tree ide__tree">
-        {% for item in tree %}
-        <li>
-            {% if item.is_dir %}
-            <a class="tree__row" href="?view=explorer&amp;path={{ item.rel_path|urlencode }}">{% icon "folder" "sm" %}<span class="tree__name">{{ item.name }}</span></a>
-            {% else %}
-            <div class="tree__row tree__row--file">{% icon "file" "sm" %}<span class="tree__name">{{ item.name }}</span></div>
-            {% endif %}
-        </li>
-        {% endfor %}
-    </ul>
-    {% elif tree is None %}
-        {% include 'components/empty.html' with icon="folder" text="No se pudo leer esta carpeta." compact=True only %}
-    {% else %}
-        {% include 'components/empty.html' with icon="folder" text="Esta carpeta está vacía." compact=True only %}
-    {% endif %}
-    <p class="ide__note">No se muestran los archivos protegidos ni <code>.git</code>, <code>__pycache__</code>, <code>venv</code> y <code>node_modules</code>.</p>
+    <div class="ide__head">
+        <h2>Explorador</h2>
+        <button type="button" class="btn btn--sm btn--ghost" data-explorer="refresh">Actualizar</button>
+    </div>
+    <div class="ide__actions" role="group" aria-label="Acciones del explorador">
+        <button type="button" class="btn btn--sm" data-explorer="file">{% icon "plus" "sm" %}Archivo</button>
+        <button type="button" class="btn btn--sm" data-explorer="folder">{% icon "plus" "sm" %}Carpeta</button>
+        <button type="button" class="btn btn--sm" data-explorer="rename" disabled>Renombrar</button>
+        <button type="button" class="btn btn--sm" data-explorer="remove" disabled>Eliminar</button>
+    </div>
+    <ul class="tree ide__tree" id="ide-tree" role="tree" aria-label="Archivos del workspace" hidden></ul>
+    <div id="ide-tree-empty">{% include 'components/empty.html' with icon="folder" text="Cargando los archivos…" compact=True only %}</div>
+    <p class="ide__note">No se muestran <code>.git</code>, <code>__pycache__</code>, <code>venv</code> ni <code>node_modules</code>.</p>
 </section>
 
 <section class="ide__view" role="tabpanel" id="ide-view-search" aria-labelledby="ide-tab-search" tabindex="0"{% if layout.view != 'search' %} hidden{% endif %}>
     <div class="ide__head"><h2>Búsqueda</h2></div>
     <form class="ide__block stack stack-3" method="get" role="search">
         <input type="hidden" name="view" value="search">
-        {% if current_path %}<input type="hidden" name="path" value="{{ current_path }}">{% endif %}
         <div class="field">
             <label for="q">Texto exacto en los archivos</label>
             <input type="search" id="q" name="q" value="{{ query }}" spellcheck="false" required data-page-focus>
         </div>
         <div class="row">
             <button type="submit" class="btn btn--sm">Buscar</button>
-            {% if query %}<a class="btn btn--sm btn--ghost" href="?view=search">Limpiar</a>{% endif %}
+            {% if query %}<a class="btn btn--sm btn--ghost" href="?view=search" data-search-clear>Limpiar</a>{% endif %}
         </div>
     </form>
     {% if results %}
-    <p class="ide__note">{{ results|length }} coincidencia{{ results|length|pluralize }} en todo el workspace. Se muestran hasta 5 por archivo y 50 en total.</p>
+    <p class="ide__note" data-search-summary>{{ results|length }} coincidencia{{ results|length|pluralize }} en todo el workspace. Se muestran hasta 5 por archivo y 50 en total.</p>
     <ul class="ide__results">
         {% for result in results %}
-        <li><p class="ide__result-file">{{ result.file }}<span class="muted">, línea {{ result.line_number }}</span></p><code>{{ result.content }}</code></li>
+        <li><button type="button" class="ide__result" data-open="{{ result.file }}" data-line="{{ result.line_number }}"><span class="ide__result-file">{{ result.file }}<span class="muted">, línea {{ result.line_number }}</span></span><code>{{ result.content }}</code></button></li>
         {% endfor %}
     </ul>
     {% elif query and results is not None %}

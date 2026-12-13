@@ -4,3 +4,5 @@
 /packaging/**/*.sh text eol=lf
 /packaging/linux/kroncode.desktop text eol=lf
 *.ico binary
+# Monaco se publica tal como viene de npm: sus hashes están en static/vendor/manifest.json.
+/static/vendor/monaco/** -text -diff linguist-vendored

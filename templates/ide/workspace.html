@@ -4,6 +4,7 @@
 {% block title %}{{ workspace.name }} · KronCode{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="{% static 'kds/patterns/workbench.css' %}">
+<link rel="stylesheet" href="{% static 'css/code-theme.css' %}">
 <link rel="stylesheet" href="{% static 'css/ide.css' %}">
 {% endblock %}
 
@@ -31,7 +32,7 @@
     <form id="ide-layout" action="{% url 'project_layout' workspace.id %}" method="post" hidden>{% csrf_token %}</form>
     {{ layout|json_script:"ide-layout-state" }}
 
-    <div class="ide__body" id="ide-body">
+    <div class="ide__body" id="ide-body" data-workspace="{{ workspace.id }}" data-tree-url="{% url 'fs_tree' workspace.id %}">
         <div class="ide__bar" role="tablist" aria-label="Vistas del workspace" aria-orientation="vertical">
             {% include 'ide/_tab.html' with view="explorer" label="Explorador" icon="folder" hint="Ctrl+Shift+E" %}
             {% include 'ide/_tab.html' with view="search" label="Búsqueda" icon="search" hint="Ctrl+Shift+F" %}
@@ -57,7 +58,7 @@
                         <h2>{{ workspace.name }}</h2>
                         <p class="path">{{ workspace.root_path }}</p>
                     </div>
-                    <p class="muted">Explora las carpetas, busca texto y encarga cambios al agente. Los archivos todavía no se pueden abrir ni editar desde aquí.</p>
+                    <p class="muted">Abre un archivo desde el explorador para editarlo, busca texto en todo el workspace o encarga cambios al agente.</p>
                     <dl class="desc desc--start">
                         <dt>Privacidad</dt>
                         <dd>{% if workspace.local_only %}Sólo modelos locales{% else %}Admite modelos remotos{% endif %}. <a href="{% url 'project_list' %}">Cambiar en Workspaces</a></dd>
@@ -65,6 +66,15 @@
                     </dl>
                     <div><button type="button" class="btn" data-dialog-open="shortcuts-dialog">{% icon "keyboard" "sm" %}Ver atajos de teclado</button></div>
                 </div>
+            </div>
+            <div class="ide__file" id="ide-file" role="tabpanel" hidden>
+                <div class="ide__filebar">
+                    <span class="path truncate hide-mobile" data-file="path"></span>
+                    <span class="badge badge--warning" data-file="sensitive" hidden>{% icon "lock" "sm" %}Excluido del contexto de la IA</span>
+                    <span class="badge" data-file="read-only" hidden>Sólo lectura</span>
+                    <button type="button" class="btn btn--sm push" data-file="save" title="Guardar (Ctrl+S)">Guardar</button>
+                </div>
+                <div class="ide__monaco" id="ide-monaco" data-monaco="{% static 'vendor/monaco/vs' %}"></div>
             </div>
 
             {% include 'ide/_splitter.html' with region="panel" orientation="horizontal" label="Alto del panel inferior" limits=limits.panel size=layout.panel_size open=layout.panel_open only %}
@@ -119,13 +129,47 @@
     <div class="statusbar ide__status" role="group" aria-label="Estado" data-health-url="{% url 'health_check' %}">
         <span class="truncate" title="{{ workspace.root_path }}">{{ workspace.root_path }}</span>
         <span class="ide__status-item">{% if workspace.local_only %}{% icon "lock" "sm" %}Sólo modelos locales{% else %}{% icon "triangle-alert" "sm" %}Admite modelos remotos{% endif %}</span>
+        <span class="ide__file-status hide-mobile" id="ide-file-status" hidden>
+            <span class="num" data-file="position"></span><span data-file="language"></span><span data-file="encoding"></span><span data-file="ending"></span>
+        </span>
         <span class="ide__status-item push hide-mobile">Chat: <span class="truncate" data-health="model">—</span></span>
         <span class="ide__status-item hide-mobile">Memoria: <span class="num" data-health="ram">—</span></span>
         <span class="ide__status-item hide-mobile">KronCode: <span data-health="status">—</span></span>
     </div>
+    <dialog id="ide-ask" aria-labelledby="ide-ask-title" aria-describedby="ide-ask-text">
+        {% include 'components/dialog_head.html' with id="ide-ask" title="Confirmar" only %}
+        <div class="dialog__body"><p class="muted ide__wrap" id="ide-ask-text" data-ask-text></p></div>
+        <div class="dialog__foot">
+            <button type="button" class="btn" data-dialog-close data-autofocus>Cancelar</button>
+            <span class="ide__ask-actions" data-ask-actions></span>
+        </div>
+    </dialog>
+    <dialog id="ide-name" aria-labelledby="ide-name-title">
+        {% include 'components/dialog_head.html' with id="ide-name" title="Nuevo archivo" only %}
+        <form novalidate>
+            <div class="dialog__body">
+                <div class="field">
+                    <label for="ide-name-path">Ruta dentro del workspace</label>
+                    <input type="text" id="ide-name-path" autocomplete="off" spellcheck="false" data-autofocus aria-describedby="ide-name-hint ide-name-error">
+                    <p class="field__hint" id="ide-name-hint">Separa las carpetas con <code>/</code>. Las carpetas ya deben existir.</p>
+                    <p class="field__error" id="ide-name-error" role="alert" hidden>{% icon "circle-alert" "sm" %}<span></span></p>
+                </div>
+            </div>
+            <div class="dialog__foot">
+                <button type="button" class="btn" data-dialog-close>Cancelar</button>
+                <button type="submit" class="btn btn--primary">Crear</button>
+            </div>
+        </form>
+    </dialog>
     {# Aplica los tamaños guardados antes de pintar. #}
     <script src="{% static 'js/ide/layout.js' %}"></script>
 </main>
 {% endblock %}
 
-{% block scripts %}<script src="{% static 'js/ide/shortcuts.js' %}"></script>{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/ide/files.js' %}"></script>
+<script src="{% static 'js/ide/editor.js' %}"></script>
+<script src="{% static 'js/ide/tabs.js' %}"></script>
+<script src="{% static 'js/ide/explorer.js' %}"></script>
+<script src="{% static 'js/ide/shortcuts.js' %}"></script>
+{% endblock %}

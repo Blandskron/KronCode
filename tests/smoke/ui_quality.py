@@ -43,6 +43,17 @@ folder = data / "kron-demo"
 (folder / "README.md").write_text("# Demo\n\ndef total no es código.\n", encoding="utf-8")
 (folder / "src" / "orders.py").write_text("def total(items):\n    return sum(items)\n", encoding="utf-8")
 workspace = Workspace.objects.create(user=user, name="kron-demo", root_path=str(folder))
+
+editor_files = data / "editor"
+(editor_files / "web" / "pages").mkdir(parents=True)
+for name, content in {
+    "app.py": b"import os\n\n\ndef total(items):\n    # Suma\n    return sum(items)\n", "datos.json": b'{"activo": true}\n', "main.js": b"const total = 1;\n",
+    "tipos.ts": b"interface Pedido { id: number }\nconst p: Pedido = { id: 1 };\n", "web/estilo.css": b".a { color: red; }\n",
+    "web/index.html": b"<h1>Hola</h1>\n", "web/pages/app.py": b"x = 1\n", "windows.txt": b"uno\r\ndos\r\n",
+    "antiguo.txt": "año\n".encode("cp1252"), "mezcla.txt": b"a\r\nb\nc\n", "imagen.bin": b"\x89PNG\x00\x00", ".env": b"CLAVE=ejemplo\n",
+}.items():
+    (editor_files / name).write_bytes(content)
+editor = Workspace.objects.create(user=user, name="editor", root_path=str(editor_files))
 open_panels = Workspace.objects.create(
     user=user, name="servicio-con-un-nombre-largo-para-probar-el-recorte", root_path=str(folder / "src"), local_only=False,
     layout={"panel_open": True, "view": "audit"},
@@ -113,7 +124,7 @@ manager.assign_served(user, "fast", remote, "gpt-ejemplo", input_price=1.5, outp
 for name, status, done, error in (("Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/qwen2.5-coder-7b-instruct-q5_k_m.gguf", "paused", 2_100_000_000, ""), ("otro/modelo.gguf", "failed", 10, "El archivo descargado no coincide con el original. Vuelve a intentarlo.")):
     DownloadTask.objects.create(user=user, url="https://huggingface.co/ejemplo", file_name=name, sha256="a" * 64, status=status, total_bytes=5_440_000_000, downloaded_bytes=done, error_message=error)
 print("SEED=" + json.dumps({
-    "workspace": workspace.pk, "openPanels": open_panels.pk, "thread": thread.pk, "emptyThread": empty.pk,
+    "editor": editor.pk, "editorFolder": str(editor_files), "workspace": workspace.pk, "openPanels": open_panels.pk, "thread": thread.pk, "emptyThread": empty.pk,
     "waiting": waiting.pk, "running": running.pk, "failed": failed.pk, "completed": completed.pk,
     "model": model.pk, "provider": remote.pk,
 }))
@@ -127,7 +138,7 @@ def main():
     parser.add_argument("--report", type=Path, help="Guardar el resultado en este archivo JSON.")
     parser.add_argument("--channel", default="chrome", help="Navegador instalado: chrome, msedge o chromium.")
     parser.add_argument("--lighthouse", action="store_true", help="Ejecutar también Lighthouse.")
-    parser.add_argument("--only", help="Revisar sólo las pantallas cuyo nombre empieza así; omite flujos y Lighthouse.")
+    parser.add_argument("--only", help="Revisar sólo las pantallas cuyo nombre empieza así; omite flujos y Lighthouse. `flujos` o `flujos:TEXTO` ejecuta los flujos.")
     options = parser.parse_args()
     with TemporaryDirectory(prefix="kroncode-ui-", ignore_cleanup_errors=True) as directory:
         data = Path(directory)
@@ -163,7 +174,7 @@ def main():
                 config["origin"] = wait_for_url(process, log)
                 result = subprocess.run(
                     ["node", "tests/browser/ui-quality.mjs"], cwd=ROOT,
-                    env={**env, "KRON_UI_CONFIG": json.dumps(config)}, timeout=900,
+                    env={**env, "KRON_UI_CONFIG": json.dumps(config)}, timeout=1800,
                 )
             finally:
                 process.terminate()

@@ -21,7 +21,7 @@ Todo Pull Request o entrega de agente debe satisfacer estos controles antes de s
 - **`SEC-WEB-02` (Content Security Policy Offline):** Cabecera HTTP obligatoria en todas las respuestas HTML:
   `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws://127.0.0.1:*; worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'`
   *(Nota: `'unsafe-inline'` en `style-src` y `worker-src 'self' blob:` permiten el funcionamiento nativo de Monaco Editor y medidores dinámicos CSS bloqueando al 100 % scripts inline, scripts remotos y exfiltración a dominios externos. El arranque del tema es un archivo externo, por lo que `script-src 'self'` no necesita `'unsafe-inline'`).*
-- **`SEC-WEB-03` (Superficie Mínima de `pywebview.js_api`):** El objeto Python expuesto al WebView solo puede abrir selectores nativos del sistema operativo (devolviendo rutas al usuario o registrándolas tras confirmación), nunca exponer `eval`, `exec`, lectura arbitraria de rutas ni ejecución de procesos.
+- **`SEC-WEB-03` (Superficie Mínima de `pywebview.js_api`):** El objeto Python expuesto al WebView solo puede abrir selectores nativos del sistema operativo (devolviendo rutas al usuario o registrándolas tras confirmación), nunca exponer `eval`, `exec`, lectura arbitraria de rutas ni ejecución de procesos. `set_unsaved(bool)` sólo indica si hay archivos sin guardar, para que la ventana pregunte antes de cerrarse.
 
 ### 1.3 Sistema de Archivos, Subprocesos y Secretos
 - **`SEC-FS-01` (Canonical Path & Symlink Guard):** Toda operación sobre archivos del workspace debe usar `CanonicalPathGuard.resolve_in_workspace(workspace, rel_path)` con resolución real de enlaces simbólicos (`Path.resolve()`), bloqueo de *reparse points/junctions* externos y escritura atómica mediante archivo temporal en el mismo directorio (`os.replace`). Los archivos con credenciales (`.env`, `*.pem`, `*.key`, `id_rsa*`) están vedados para el agente, la búsqueda y el contexto de la IA. Sólo la API del editor los admite (`allow_secrets`), porque actúa por orden directa de una persona, y exige que ésta confirme el aviso en cada operación. `.git` no es accesible desde el editor.
@@ -42,7 +42,7 @@ Todo Pull Request o entrega de agente debe satisfacer estos controles antes de s
 | `SEC-AUTH-01` | Implementado | `KC-01-T05` |
 | `SEC-AUTH-02` | Implementado | `KC-02-T02` |
 | `SEC-WEB-01`, `SEC-WEB-02` | Implementado | `KC-01-T03`, `KC-01-T05` |
-| `SEC-WEB-03` | Implementado | `KC-02-T04` |
+| `SEC-WEB-03` | Implementado | `KC-02-T04`, `KC-05-T03` |
 | `SEC-FS-01` | Implementado | `KC-01-T01`, `KC-05-T02` |
 | `SEC-PROC-01` | Implementado | `KC-01-T01`, `KC-01-T08` |
 | `SEC-SEC-01` | Cumplido: la clave de Django y las API keys (`apps/accounts/vault.py`) usan el llavero. La pantalla de proveedores sólo muestra una versión enmascarada y exige escribir la clave de nuevo si cambia el servidor | `KC-02-T01`, `KC-03-T04`, `KC-04-T06` |

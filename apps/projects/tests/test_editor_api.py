@@ -227,7 +227,9 @@ class ManageTests(EditorApiTestCase):
         self.assertIn("B.txt", os.listdir(self.root))
         self.call("post", "rename", 422, path="src", new_path="src/in/src")
         self.call("post", "rename", 404, path="nada", new_path="x")
-        self.assertEqual(self.call("post", "rename", 200, path="src", new_path="lib"), {"path": "lib", "is_dir": True})
+        self.assertEqual(
+            self.call("post", "rename", 200, path="src", new_path="lib"), {"path": "lib", "is_dir": True, "sensitive": False},
+        )
         self.assertEqual((self.root / "lib" / "c.txt").read_bytes(), b"a")
 
     def test_changed_file_is_not_renamed_or_deleted_with_an_old_etag(self):
@@ -358,6 +360,8 @@ class BoundaryTests(EditorApiTestCase):
         self.assertTrue(data["sensitive"])
         self.assertEqual(self.save(".env", "CLAVE=2\n", data["etag"], 403)["code"], "sensitive")
         self.save(".env", "CLAVE=2\n", data["etag"], acknowledge=True)
+        self.assertTrue(self.call("post", "rename", 200, path="a.txt", new_path="tls.key", acknowledge=True)["sensitive"])
+        self.call("post", "rename", 200, path="tls.key", new_path="a.txt", acknowledge=True)
         self.assertEqual(path.read_bytes(), b"CLAVE=2\n")
         for name, body in (
             ("create", {"path": "tls.key", "kind": "file"}), ("delete", {"path": ".env"}),

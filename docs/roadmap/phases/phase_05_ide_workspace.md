@@ -1,6 +1,6 @@
 # Etapa 5 — Development Workspace (IDE)
 
-> **Estado de la Etapa:** `En progreso` (`26 SP` · 5 tareas · Hito objetivo: **`v0.5.0-mvp`**)
+> **Estado de la Etapa:** `En progreso` (`18 SP` · 4 tareas · Hito objetivo: **`v0.5.0-mvp`**)
 > **Objetivo de la Etapa:** Construir el entorno de desarrollo integrado de KronCode sobre Django Templates, tokens CSS BLANDSKRON y JavaScript modular 100 % offline, incorporando layout multipanel redimensionable, explorador completo CRUD, **Monaco Editor** multipestaña, visor de diferencias, terminal interactiva real **xterm.js** (ConPTY/POSIX PTY), búsqueda global y Panel de Problemas.
 
 ---
@@ -10,32 +10,14 @@
 
 > El layout (`KC-05-T01`) está terminado. Para integrarse en él, una tarea usa `KronCode.ide` (`openView`, `openPanelView`, `toggle`) y escucha el evento `kroncode:layout`, que avisa de cada cambio de tamaño.
 >
-> La API de archivos (`KC-05-T02`) está terminada: `apps/projects/editor_api.py` y `apps/projects/files.py`, bajo `/api/projects/<id>/fs/`. Su contrato está en [`current_architecture.md`](../../architecture/current_architecture.md). Todavía no la usa ninguna pantalla: `KC-05-T03` la conecta.
+> La API de archivos (`KC-05-T02`) está terminada: `apps/projects/editor_api.py` y `apps/projects/files.py`, bajo `/api/projects/<id>/fs/`. Su contrato está en [`current_architecture.md`](../../architecture/current_architecture.md).
 
 ---
 
 ## Épica E5.2 — Monaco Editor Offline, Diff Viewer y Terminal Interactiva Real
 ### Historia Técnica H5.2 — Edición Multipestaña, Comparación de Versiones y Pseudo-Terminal Multiplataforma
 
-#### `KC-05-T03` — Vendorizar e integrar Monaco Editor 100 % offline con pestañas múltiples, estado dirty, búsqueda/reemplazo y temas BLANDSKRON
-- **Identificador único:** `KC-05-T03`
-- **Título:** Vendorizar e integrar Monaco Editor 100 % offline con pestañas múltiples, estado dirty, búsqueda/reemplazo y temas BLANDSKRON
-- **Descripción:** Empaquetar localmente **Monaco Editor** (MIT) y sus Web Workers esenciales en `static/vendor/monaco/`, configurar `MonacoEnvironment.getWorkerUrl` hacia rutas estáticas locales (cero CDN), definir dos temas personalizados de Monaco sincronizados en vivo con los tokens claro y oscuro de `base.css`/`code-theme.css`, e implementar `static/js/ide/editor.js`: gestor de modelos en memoria (`monaco.editor.createModel`), pestañas múltiples reordenables/cerrables, indicador de cambios sin guardar (*dirty dot*), guardado `Ctrl+S` con resolución de conflictos `409`, migas de ruta, autocompletado léxico/lenguaje base y búsqueda/reemplazo local (`Ctrl+F` / `Ctrl+H`). Conectar también el explorador a la API de archivos: árbol que se expande sin recargar y acciones de crear, renombrar y eliminar, con confirmación antes de eliminar. Avisar antes de abrir un archivo con credenciales y marcarlo como *«Excluido del contexto de la IA»*.
-- **Objetivo:** Entregar un editor de código de nivel VS Code funcionando 100 % offline dentro de KronCode.
-- **Justificación técnica:** Cumple el núcleo de la Sección 10 (`ADR-0006`).
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-05-T01`, `KC-05-T02`.
-- **Archivos o componentes afectados:** `static/vendor/monaco/`, `static/js/ide/editor.js`, `static/js/ide/explorer.js`, `static/js/ide/tabs.js`, `templates/ide/workspace.html`, `tests/e2e/test_monaco_offline.py`.
-- **Cambios requeridos:** Integración AMD/ESM local de Monaco, sincronizador con `KronCodeTheme`, preservación de estado de scroll/cursor al cambiar entre pestañas y alerta `beforeunload` / cierre de pestaña si `isDirty == true`.
-- **Riesgos:** Fugas de memoria si no se invoca `model.dispose()` al cerrar definitivamente una pestaña sin cambios pendientes.
-- **Consideraciones de seguridad:** Compatible con CSP `script-src 'self'; worker-src 'self' blob:`.
-- **Criterios de aceptación:** Abre y edita simultáneamente 5+ archivos de distintos lenguajes con syntax highlighting, autocompletado base y búsqueda/reemplazo sin conexión a Internet; cambia instantáneamente entre tema claro y oscuro; advierte antes de cerrar una pestaña con cambios sin guardar; permite crear, renombrar y eliminar desde el explorador.
-- **Pruebas requeridas:** Test de integración/E2E con red bloqueada verificando carga de workers Monaco, edición, estado dirty y guardado real en disco.
-- **Evidencias esperadas:** Ejecución exitosa de `test_monaco_offline.py` con `0` errores de consola ni peticiones externas.
-- **Definition of Done:** Cumple `RF-IDE-02`, `ADR-0006` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `8` (`XL`)
-- **Skills requeridas:** `UX/UI Engineer`, `Desktop Application Engineer`.
+> El editor (`KC-05-T03`) está terminado: Monaco 0.58.0 en `static/vendor/monaco/`, cargado por `static/js/ide/editor.js` al abrir el primer archivo. `KronCode.ide.editor.load()` devuelve `monaco`; `KronCode.ide.tabs.open(ruta, línea)` abre un archivo, y el evento `kroncode:file` avisa del archivo activo. El idioma (`nls/lang/es.js`) se carga como script antes del cargador AMD, porque no es un módulo.
 
 #### `KC-05-T04` — Integrar Monaco Diff Editor (lado a lado e inline) y paleta rápida de navegación de archivos (`Ctrl+P`)
 - **Identificador único:** `KC-05-T04`
