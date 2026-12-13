@@ -1,0 +1,135 @@
+/*
+ * KronCode — IDE de un workspace: barra de actividad, paneles redimensionables
+ * y barra de estado. Las pestañas, el árbol y la barra de estado son del KDS.
+ * `js/ide/layout.js` fija --ide-side, --ide-aside y --ide-panel.
+ */
+.ide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ide:focus { outline: none; }
+.ide__toggles { display: flex; gap: 2px; }
+.ide__toggles .icon-btn[aria-expanded="true"] { background: var(--kron-selected); color: var(--kron-text); }
+
+.ide__body { display: flex; flex: 1; min-width: 0; min-height: 0; }
+
+/* Barra de actividad */
+.ide__bar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 48px;
+  overflow-y: auto;
+  border-right: 1px solid var(--kron-border);
+  background: var(--kron-bg-subtle);
+}
+
+.ide__activity {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 44px;
+  color: var(--kron-text-secondary);
+}
+
+.ide__activity:hover { background: var(--kron-hover); color: var(--kron-text); }
+.ide__activity:focus-visible { outline-offset: -2px; }
+.ide__activity[aria-selected="true"] { background: var(--kron-selected); color: var(--kron-text); }
+
+.ide__activity[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 2px;
+  background: var(--kron-nav-indicator);
+}
+
+/* Paneles */
+.ide__side, .ide__aside {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--kron-bg-subtle);
+}
+
+.ide__side { width: var(--ide-side, 280px); }
+.ide__aside { width: var(--ide-aside, 320px); }
+.ide__center { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.ide__center > .tabs { flex: none; }
+.ide__editor { flex: 1; min-height: 0; overflow: auto; background: var(--kron-surface); }
+.ide__home { max-width: var(--kron-measure); padding: var(--kron-page-padding); }
+.ide__home h2, .ide__home .path { overflow-wrap: anywhere; }
+
+.ide__panel { display: flex; flex: none; flex-direction: column; height: var(--ide-panel, 220px); min-height: 0; background: var(--kron-surface); }
+.ide__panel-head { display: flex; flex: none; align-items: center; padding-right: var(--kron-space-1); border-bottom: 1px solid var(--kron-border); background: var(--kron-bg-subtle); }
+.ide__panel-head > .tabs { flex: 1; border-bottom: 0; }
+
+.ide__view, .ide__scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.ide__scroll { padding: var(--kron-space-4); }
+.ide__view:focus-visible, .ide__editor:focus-visible { outline-offset: -2px; }
+
+.ide__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kron-space-2);
+  min-height: 36px;
+  padding: 0 var(--kron-space-4);
+}
+
+.ide__head h2, .ide__aside h3 { font-size: var(--kron-font-size-13); }
+.ide__aside > .ide__head { border-bottom: 1px solid var(--kron-border); }
+.ide__block { padding: var(--kron-space-1) var(--kron-space-4) var(--kron-space-4); }
+.ide__crumbs { padding: 0 var(--kron-space-3) var(--kron-space-2); overflow-wrap: anywhere; }
+.ide__tree { padding: 0 var(--kron-space-2); }
+.ide__note { padding: var(--kron-space-3) var(--kron-space-4); color: var(--kron-text-secondary); font-size: var(--kron-font-size-12); }
+.ide__wrap { overflow-wrap: anywhere; }
+
+.ide__results { padding: 0; list-style: none; }
+.ide__results > li { padding: var(--kron-space-2) var(--kron-space-4); border-top: 1px solid var(--kron-border); overflow-wrap: anywhere; }
+.ide__results code { font-size: var(--kron-font-size-12); }
+.ide__result-file { font-size: var(--kron-font-size-12); font-weight: var(--kron-font-weight-medium); }
+
+/* Divisor: la línea mide 1 px y el área sensible, 9 px. */
+.splitter {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 9px;
+  margin: 0 -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.splitter::after { content: ""; position: absolute; inset: 0 4px; background: var(--kron-border); }
+.splitter--horizontal { width: auto; height: 9px; margin: -4px 0; cursor: row-resize; }
+.splitter--horizontal::after { inset: 4px 0; }
+.splitter:hover::after, .splitter.is-dragging::after { background: var(--kron-accent-solid); }
+.splitter:focus-visible { outline-offset: -2px; }
+.ide.is-resizing { user-select: none; }
+
+.ide__status { flex: none; overflow: hidden; white-space: nowrap; }
+.ide__status-item { display: inline-flex; flex: none; align-items: center; gap: var(--kron-space-1); }
+.ide__status-item > .truncate { max-width: 220px; }
+
+/* Ventana estrecha: cada panel abierto ocupa el sitio del editor, sin divisores. */
+@media (max-width: 960px) {
+  .ide__side, .ide__aside { flex: 1; width: auto; }
+  .ide__body > .splitter { display: none; }
+  .ide__side:not([hidden]) ~ .ide__center,
+  .ide__side:not([hidden]) ~ .ide__aside,
+  .ide__body:has(> .ide__aside:not([hidden])) > .ide__center { display: none; }
+}
+
+@media (pointer: coarse) {
+  .splitter { width: 25px; margin: 0 -12px; }
+  .splitter::after { inset: 0 12px; }
+  .splitter--horizontal { width: auto; height: 25px; margin: -12px 0; }
+  .splitter--horizontal::after { inset: 12px 0; }
+}

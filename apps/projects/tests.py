@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -9,6 +10,10 @@ from django.contrib.auth import get_user_model
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
 
+from apps.agents.models import AgentSession
+from apps.audit.models import AuditEvent
+from apps.models_registry.models import ModelRoleAssignment, ProviderConfig
+from apps.projects.forms import LayoutForm
 from apps.projects.models import Workspace
 from apps.projects.services import CanonicalPathGuard, FileSystemException, WorkspaceService
 
@@ -107,3 +112,151 @@ class TestWorkspaceService(SimpleTestCase):
         redirected = SimpleNamespace(root_path=str(junction))
         with self.assertRaises(FileSystemException):
             CanonicalPathGuard.workspace_root(redirected)
+
+
+class WorkspaceIdeTests(TestCase):
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve() / "repo"
+        (self.root / "src" / "api & web").mkdir(parents=True)
+        (self.root / "src" / "main.py").write_text("print('<b>needle</b>')\n", encoding="utf-8")
+        self.client = Client(headers={"host": "localhost", "origin": "http://localhost"})
+        User = get_user_model()
+        self.user = User.objects.create_user("ide")
+        self.other = User.objects.create_user("otra")
+        self.client.force_login(self.user)
+        self.workspace = Workspace.objects.create(user=self.user, name="Repo", root_path=str(self.root))
+        self.url = reverse("project_detail", args=[self.workspace.pk])
+        self.layout_url = reverse("project_layout", args=[self.workspace.pk])
+
+    def page(self, query=""):
+        response = self.client.get(self.url + query)
+        self.assertEqual(response.status_code, 200)
+        return response, response.content.decode()
+
+    def element(self, html, identifier):
+        match = re.search(rf'<[^>]*\sid="{identifier}"[^>]*>', html)
+        self.assertIsNotNone(match, identifier)
+        return match[0]
+
+    def test_every_tab_controls_an_existing_labelled_panel(self):
+        _, html = self.page()
+        tabs = re.findall(r'<(?:a|button)[^>]*role="tab"[^>]*>', html)
+        self.assertEqual(len(tabs), len(LayoutForm.VIEWS) + len(LayoutForm.PANEL_VIEWS) + 1)
+        for tab in tabs:
+            identifier = re.search(r'\sid="([^"]+)"', tab)[1]
+            panel = self.element(html, re.search(r'aria-controls="([^"]+)"', tab)[1])
+            self.assertIn('role="tabpanel"', panel)
+            self.assertIn(f'aria-labelledby="{identifier}"', panel)
+            self.assertRegex(tab, r'aria-selected="(true|false)"')
+        self.assertEqual(html.count('role="tablist"'), 3)
+        self.assertEqual(len(re.findall(r"\sid=\"", html)), len(set(re.findall(r'\sid="([^"]+)"', html))))
+
+    def test_splitters_and_toggles_expose_their_state(self):
+        _, html = self.page()
+        for region, limits in LayoutForm.LIMITS.items():
+            splitter = re.search(rf'<div class="splitter[^>]*data-ide-splitter="{region}"[^>]*>', html)[0]
+            self.assertIn('role="separator" tabindex="0"', splitter)
+            self.assertIn(f'aria-valuemin="{limits[0]}" aria-valuemax="{limits[1]}"', splitter)
+            self.assertIn(f'aria-valuenow="{LayoutForm.DEFAULTS[region + "_size"]}"', splitter)
+            is_open = LayoutForm.DEFAULTS[region + "_open"]
+            self.assertEqual(" hidden" in splitter, not is_open)
+            self.assertRegex(html, rf'data-ide-toggle="{region}" aria-controls="ide-{region}" aria-expanded="{str(is_open).lower()}"')
+
+    def test_layout_is_saved_and_restored_per_workspace(self):
+        second = Workspace.objects.create(user=self.user, name="Otro", root_path=str(self.root / "src"))
+        layout = {
+            "view": "audit", "panel_view": "problems", "side_open": "false", "aside_open": "false",
+            "panel_open": "true", "side_size": "333", "aside_size": "400", "panel_size": "150",
+        }
+        self.assertEqual(self.client.post(self.layout_url, layout).status_code, 204)
+        response, html = self.page()
+        self.assertEqual(response.context["layout"], {
+            "view": "audit", "panel_view": "problems", "side_open": False, "aside_open": False,
+            "panel_open": True, "side_size": 333, "aside_size": 400, "panel_size": 150,
+        })
+        self.assertIn(" hidden", self.element(html, "ide-side"))
+        self.assertNotIn(" hidden", self.element(html, "ide-panel"))
+        self.assertNotIn(" hidden", self.element(html, "ide-view-problems"))
+        self.assertEqual(
+            self.client.get(reverse("project_detail", args=[second.pk])).context["layout"], LayoutForm.DEFAULTS,
+        )
+
+    def test_layout_can_be_saved_without_the_folder(self):
+        Workspace.objects.filter(pk=self.workspace.pk).update(root_path=str(self.root / "desconectada"))
+        self.assertEqual(self.client.post(self.layout_url, LayoutForm.DEFAULTS).status_code, 204)
+        _, html = self.page()
+        self.assertIn("No se pudo leer esta carpeta.", html)
+
+    def test_invalid_layout_is_rejected_and_damaged_layout_is_ignored(self):
+        for change in ({"side_size": 9999}, {"view": "otra"}, {"panel_size": "x"}):
+            with self.subTest(change=change):
+                self.assertEqual(self.client.post(self.layout_url, {**LayoutForm.DEFAULTS, **change}).status_code, 400)
+        self.workspace.refresh_from_db()
+        self.assertEqual(self.workspace.layout, {})
+        for stored in ([], {"side_size": "x"}, {"view": "retirada"}):
+            with self.subTest(stored=stored):
+                self.assertEqual(LayoutForm.restore(stored), LayoutForm.DEFAULTS)
+
+    def test_layout_requires_owner_post_and_csrf(self):
+        self.assertEqual(self.client.get(self.layout_url).status_code, 405)
+        strict = Client(enforce_csrf_checks=True, headers={"host": "localhost"})
+        strict.force_login(self.user)
+        self.assertEqual(strict.post(self.layout_url, LayoutForm.DEFAULTS).status_code, 403)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(self.layout_url, LayoutForm.DEFAULTS).status_code, 404)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.post(self.layout_url, LayoutForm.DEFAULTS).status_code, 302)
+
+    def test_views_work_as_links_without_javascript(self):
+        self.client.post(self.layout_url, {**LayoutForm.DEFAULTS, "side_open": "false"})
+        for view, _ in LayoutForm.VIEWS:
+            with self.subTest(view=view):
+                _, html = self.page(f"?view={view}")
+                self.assertIn('aria-selected="true"', self.element(html, f"ide-tab-{view}"))
+                self.assertNotIn(" hidden", self.element(html, f"ide-view-{view}"))
+                self.assertNotIn(" hidden", self.element(html, "ide-side"))
+        self.assertFalse(self.page("?view=inexistente")[0].context["layout"]["side_open"])
+
+    def test_explorer_and_search_escape_names_and_content(self):
+        _, html = self.page("?view=explorer&path=src")
+        self.assertIn("?view=explorer&amp;path=src/api%20%26%20web", html)
+        self.assertIn("main.py", html)
+        _, html = self.page("?view=search&q=needle")
+        self.assertIn("1 coincidencia en todo", html)
+        self.assertIn("&lt;b&gt;needle&lt;/b&gt;", html)
+        self.assertNotIn("<b>needle", html)
+        self.assertIn("Ningún archivo legible", self.page("?view=search&q=ausente")[1])
+        self.assertIn("No se pudo leer esta carpeta.", self.page("?path=../fuera")[1])
+
+    def test_side_views_only_show_own_data(self):
+        AgentSession.objects.create(user=self.user, workspace=self.workspace, task_description="Tarea propia")
+        theirs = Workspace.objects.create(user=self.other, name="Ajeno", root_path=str(self.root))
+        AgentSession.objects.create(user=self.other, workspace=theirs, task_description="Tarea ajena")
+        AuditEvent.objects.create(user=self.user, action="system", description="Evento propio")
+        AuditEvent.objects.create(user=self.other, action="system", description="Evento ajeno")
+        _, html = self.page()
+        self.assertIn("Tarea propia", html)
+        self.assertIn("Evento propio", html)
+        self.assertNotIn("Tarea ajena", html)
+        self.assertNotIn("Evento ajeno", html)
+
+    def test_remote_agent_model_is_marked_as_blocked_by_the_workspace(self):
+        provider = ProviderConfig.objects.create(user=self.user, name="Remoto", kind="anthropic")
+        for role in ("agent", "chat"):
+            ModelRoleAssignment.objects.create(user=self.user, role=role, provider=provider, model="modelo-remoto")
+        agent, chat = self.page()[0].context["models"]
+        self.assertTrue(agent["blocked"])
+        self.assertFalse(chat["blocked"])
+        Workspace.objects.filter(pk=self.workspace.pk).update(local_only=False)
+        self.assertFalse(self.page()[0].context["models"][0]["blocked"])
+
+    def test_unfinished_areas_say_so(self):
+        _, html = self.page()
+        for text in (
+            "El panel de Git aún no está disponible", "La terminal integrada aún no está disponible",
+            "aún no administra skills", "Los archivos todavía no se pueden abrir ni editar",
+        ):
+            self.assertIn(text, html)

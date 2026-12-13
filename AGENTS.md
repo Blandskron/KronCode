@@ -13,7 +13,7 @@ El proyecto es un **Monolito Modular Django**. El código de dominio reside en `
 - `apps/core`: Salud del sistema y configuración transversal (evoluciona con `HardwareManager` y `platformdirs`).
 - `apps/accounts`: Autenticación local, usuarios y preferencias (evoluciona con handshake Desktop y bóveda `keyring`).
 - `apps/chat`: Hilos conversacionales y streaming SSE sobre `InferenceGateway`, con cancelación, métricas y selector de modelo.
-- `apps/projects`: Registro y exploración de workspaces locales (evoluciona con API para Monaco, `GitManager` y `Context Engine`).
+- `apps/projects`: Registro de workspaces locales y su IDE (`templates/ide/`, `static/js/ide/`, `static/css/ide.css`): paneles, explorador y búsqueda; aún no abre ni edita archivos (evoluciona con API para Monaco, `GitManager` y `Context Engine`).
 - `apps/agents`: Sesiones y pasos del agente de IA (evoluciona al `Secure Agentic Core` asíncrono de 7 fases, 4 modos, `CheckpointManager` y multiagente).
 - `apps/tools`: Catálogo de herramientas con esquemas Pydantic (evoluciona con `PermissionEngine` determinista y `shell=False` estricto).
 - `apps/inference`: Contratos Pydantic y adaptadores de inferencia (evoluciona al `Universal Inference Gateway` BYOM/BYOK/BYOE).

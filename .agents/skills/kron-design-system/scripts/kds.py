@@ -28,9 +28,9 @@ MANIFEST = ROOT / "static" / "vendor" / "manifest.json"
 # Únicos archivos que pueden contener colores en bruto.
 COLOR_SOURCES = {TOKENS / "primitives.css", TOKENS / "semantic.css", BRAND, ROOT / "static" / "css" / "code-theme.css"}
 ICONS = (
-    "arrow-up bot check chevron-right circle-alert circle-check copy cpu file file-text folder folder-open hard-drive "
-    "info keyboard layout-dashboard loader-circle lock log-out message-square messages-square monitor moon panel-left "
-    "play plus search settings shield sliders-horizontal sparkles square sun terminal trash-2 triangle-alert wrench x"
+    "arrow-up bot check chevron-right circle-alert circle-check copy cpu file file-text folder folder-open git-branch hard-drive "
+    "info keyboard layout-dashboard loader-circle lock log-out menu message-square messages-square monitor moon "
+    "panel-bottom panel-left panel-right play plus search settings shield sliders-horizontal sparkles square sun terminal trash-2 triangle-alert wrench x"
 ).split()
 _FILLED = {"square"}
 

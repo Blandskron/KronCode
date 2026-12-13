@@ -1,0 +1,3 @@
+{% comment %}Divisor entre paneles. Las flechas, Inicio y Fin cambian el tamaño; el doble clic recupera el que tenía al abrir.{% endcomment %}<div class="splitter{% if orientation == 'horizontal' %} splitter--horizontal{% endif %}" role="separator" tabindex="0" data-ide-splitter="{{ region }}"
+     aria-orientation="{{ orientation }}" aria-controls="ide-{{ region }}" aria-label="{{ label }}"
+     aria-valuemin="{{ limits.0 }}" aria-valuemax="{{ limits.1 }}" aria-valuenow="{{ size }}"{% if not open %} hidden{% endif %}></div>

@@ -1,0 +1,131 @@
+{% extends 'base/base.html' %}
+{% load static kron %}
+
+{% block title %}{{ workspace.name }} · KronCode{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{% static 'kds/patterns/workbench.css' %}">
+<link rel="stylesheet" href="{% static 'css/ide.css' %}">
+{% endblock %}
+
+{% block app_attrs %} data-sidebar="collapsed" data-sidebar-transient{% endblock %}
+{% block sidebar_toggle %}
+<button type="button" class="icon-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false"
+        title="Menú de KronCode" aria-label="Menú de KronCode">{% icon "menu" %}</button>
+{% endblock %}
+{% block topbar_parent %}<a href="{% url 'project_list' %}">Workspaces</a>{% icon "chevron-right" "sm" %}{% endblock %}
+{% block topbar_title %}{{ workspace.name }}{% endblock %}
+{% block topbar_actions %}
+<div class="ide__toggles">
+    <button type="button" class="icon-btn" data-ide-toggle="side" aria-controls="ide-side" aria-expanded="{{ layout.side_open|yesno:'true,false' }}"
+            title="Panel lateral (Ctrl+B)" aria-label="Panel lateral">{% icon "panel-left" %}</button>
+    <button type="button" class="icon-btn" data-ide-toggle="panel" aria-controls="ide-panel" aria-expanded="{{ layout.panel_open|yesno:'true,false' }}"
+            title="Panel inferior (Ctrl+J)" aria-label="Panel inferior">{% icon "panel-bottom" %}</button>
+    <button type="button" class="icon-btn" data-ide-toggle="aside" aria-controls="ide-aside" aria-expanded="{{ layout.aside_open|yesno:'true,false' }}"
+            title="Panel del asistente" aria-label="Panel del asistente">{% icon "panel-right" %}</button>
+</div>
+{% endblock %}
+{% block shortcuts %}{% include 'base/_shortcuts.html' with ide=True %}{% endblock %}
+
+{% block main %}
+<main class="ide" id="content" tabindex="-1">
+    <form id="ide-layout" action="{% url 'project_layout' workspace.id %}" method="post" hidden>{% csrf_token %}</form>
+    {{ layout|json_script:"ide-layout-state" }}
+
+    <div class="ide__body" id="ide-body">
+        <div class="ide__bar" role="tablist" aria-label="Vistas del workspace" aria-orientation="vertical">
+            {% include 'ide/_tab.html' with view="explorer" label="Explorador" icon="folder" hint="Ctrl+Shift+E" %}
+            {% include 'ide/_tab.html' with view="search" label="Búsqueda" icon="search" hint="Ctrl+Shift+F" %}
+            {% include 'ide/_tab.html' with view="git" label="Git" icon="git-branch" hint="Ctrl+Shift+G, aún no disponible" %}
+            {% include 'ide/_tab.html' with view="agents" label="Agente" icon="bot" %}
+            {% include 'ide/_tab.html' with view="models" label="Modelos" icon="cpu" %}
+            {% include 'ide/_tab.html' with view="skills" label="Skills y MCP" icon="sparkles" hint="aún no disponible" %}
+            {% include 'ide/_tab.html' with view="audit" label="Auditoría" icon="shield" %}
+        </div>
+
+        <div class="ide__side" id="ide-side"{% if not layout.side_open %} hidden{% endif %}>
+            {% include 'ide/_views.html' %}
+        </div>
+        {% include 'ide/_splitter.html' with region="side" orientation="vertical" label="Ancho del panel lateral" limits=limits.side size=layout.side_size open=layout.side_open only %}
+
+        <div class="ide__center" id="ide-center">
+            <div class="tabs" role="tablist" aria-label="Pestañas abiertas" id="ide-editor-tabs">
+                <button type="button" class="tab" role="tab" id="ide-tab-home" aria-controls="ide-home" aria-selected="true">{% icon "info" "sm" %}Resumen</button>
+            </div>
+            <div class="ide__editor" id="ide-home" role="tabpanel" aria-labelledby="ide-tab-home" tabindex="0">
+                <div class="ide__home stack stack-6">
+                    <div class="stack stack-2">
+                        <h2>{{ workspace.name }}</h2>
+                        <p class="path">{{ workspace.root_path }}</p>
+                    </div>
+                    <p class="muted">Explora las carpetas, busca texto y encarga cambios al agente. Los archivos todavía no se pueden abrir ni editar desde aquí.</p>
+                    <dl class="desc desc--start">
+                        <dt>Privacidad</dt>
+                        <dd>{% if workspace.local_only %}Sólo modelos locales{% else %}Admite modelos remotos{% endif %}. <a href="{% url 'project_list' %}">Cambiar en Workspaces</a></dd>
+                        <dt>Tareas del agente</dt><dd>{{ sessions|length|default:"Ninguna" }}{% if sessions|length == 10 %} más recientes{% endif %}</dd>
+                    </dl>
+                    <div><button type="button" class="btn" data-dialog-open="shortcuts-dialog">{% icon "keyboard" "sm" %}Ver atajos de teclado</button></div>
+                </div>
+            </div>
+
+            {% include 'ide/_splitter.html' with region="panel" orientation="horizontal" label="Alto del panel inferior" limits=limits.panel size=layout.panel_size open=layout.panel_open only %}
+            <section class="ide__panel" id="ide-panel" aria-label="Panel inferior"{% if not layout.panel_open %} hidden{% endif %}>
+                <div class="ide__panel-head">
+                    <div class="tabs" role="tablist" aria-label="Vistas del panel inferior">
+                        {% for view, label in panel_views %}
+                        <button type="button" class="tab" role="tab" id="ide-tab-{{ view }}" data-ide-panel-view="{{ view }}" aria-controls="ide-view-{{ view }}"
+                                aria-selected="{% if layout.panel_view == view %}true{% else %}false{% endif %}">{{ label }}</button>
+                        {% endfor %}
+                    </div>
+                    <button type="button" class="icon-btn" data-ide-toggle="panel" title="Cerrar el panel inferior" aria-label="Cerrar el panel inferior">{% icon "x" "sm" %}</button>
+                </div>
+                <div class="ide__view" role="tabpanel" id="ide-view-terminal" aria-labelledby="ide-tab-terminal" tabindex="0"{% if layout.panel_view != 'terminal' %} hidden{% endif %}>
+                    {% include 'components/empty.html' with icon="terminal" text="La terminal integrada aún no está disponible. Usa la de tu sistema en la carpeta del workspace." compact=True only %}
+                </div>
+                <div class="ide__view" role="tabpanel" id="ide-view-output" aria-labelledby="ide-tab-output" tabindex="0"{% if layout.panel_view != 'output' %} hidden{% endif %}>
+                    {% include 'components/empty.html' with icon="play" text="Aún no se pueden ejecutar programas desde aquí. Los resultados del agente están en cada tarea." compact=True only %}
+                </div>
+                <div class="ide__view" role="tabpanel" id="ide-view-problems" aria-labelledby="ide-tab-problems" tabindex="0"{% if layout.panel_view != 'problems' %} hidden{% endif %}>
+                    {% include 'components/empty.html' with icon="circle-alert" text="KronCode aún no analiza el código en busca de problemas." compact=True only %}
+                </div>
+            </section>
+        </div>
+
+        {% include 'ide/_splitter.html' with region="aside" orientation="vertical" label="Ancho del panel del asistente" limits=limits.aside size=layout.aside_size open=layout.aside_open only %}
+        <section class="ide__aside" id="ide-aside" aria-labelledby="ide-aside-title"{% if not layout.aside_open %} hidden{% endif %}>
+            <div class="ide__head"><h2 id="ide-aside-title">Asistente</h2></div>
+            <div class="ide__scroll stack stack-6">
+                <form class="stack stack-3" action="{% url 'session_create' %}" method="post" data-busy="Ejecutando la primera iteración…">
+                    {% csrf_token %}
+                    <input type="hidden" name="workspace_id" value="{{ workspace.id }}">
+                    <div class="field">
+                        <label for="ide-task">Tarea para el agente</label>
+                        <textarea id="ide-task" name="task_description" rows="5" required aria-describedby="ide-task-hint"></textarea>
+                        <p class="field__hint" id="ide-task-hint">Describe el resultado que esperas. El agente pedirá tu aprobación antes de escribir en un archivo.</p>
+                    </div>
+                    <button type="submit" class="btn btn--primary">Iniciar tarea</button>
+                </form>
+                <div class="stack stack-3">
+                    <h3>Conversación</h3>
+                    <p class="small muted">Las conversaciones se abren en su propia página y no leen los archivos de este workspace.</p>
+                    <form action="{% url 'create_thread' %}" method="post" data-busy>
+                        {% csrf_token %}
+                        <button type="submit" class="btn">{% icon "message-square" "sm" %}Nueva conversación</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="statusbar ide__status" role="group" aria-label="Estado" data-health-url="{% url 'health_check' %}">
+        <span class="truncate" title="{{ workspace.root_path }}">{{ workspace.root_path }}</span>
+        <span class="ide__status-item">{% if workspace.local_only %}{% icon "lock" "sm" %}Sólo modelos locales{% else %}{% icon "triangle-alert" "sm" %}Admite modelos remotos{% endif %}</span>
+        <span class="ide__status-item push hide-mobile">Chat: <span class="truncate" data-health="model">—</span></span>
+        <span class="ide__status-item hide-mobile">Memoria: <span class="num" data-health="ram">—</span></span>
+        <span class="ide__status-item hide-mobile">KronCode: <span data-health="status">—</span></span>
+    </div>
+    {# Aplica los tamaños guardados antes de pintar. #}
+    <script src="{% static 'js/ide/layout.js' %}"></script>
+</main>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/ide/shortcuts.js' %}"></script>{% endblock %}

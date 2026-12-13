@@ -3,8 +3,8 @@
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
 > **Fecha de consolidación:** 2026-12-12
-> **Etapa Actual:** **Etapa 5 — Development Workspace (`Por hacer`)**. Las etapas 0 a 4 están terminadas y ya no aparecen en el roadmap; su resumen está en [`CHANGELOG.md`](../../CHANGELOG.md) y su detalle en el historial de Git.
-> **Siguiente tarea ejecutable:** **`KC-05-T01`** (*Shell IDE multipanel*, ver [`phases/phase_05_ide_workspace.md`](phases/phase_05_ide_workspace.md))
+> **Etapa Actual:** **Etapa 5 — Development Workspace (`En progreso`)**. Las etapas 0 a 4 están terminadas y ya no aparecen en el roadmap; su resumen está en [`CHANGELOG.md`](../../CHANGELOG.md) y su detalle en el historial de Git.
+> **Siguiente tarea ejecutable:** **`KC-05-T02`** (*API segura de archivos para el IDE*, ver [`phases/phase_05_ide_workspace.md`](phases/phase_05_ide_workspace.md))
 
 ---
 
@@ -29,7 +29,7 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 
 | Etapa | Nombre | Hito de Versión Asociado | Entregable Funcional Verificable al Cerrar la Etapa | Tareas | Story Points | Estado |
 |---|---|---|---|:---:|---:|---|
-| [**Etapa 5**](phases/phase_05_ide_workspace.md) | **Development Workspace (IDE)** | **`v0.5.0-mvp`** | Layout IDE multipanel redimensionable con **Monaco Editor** offline multipestaña, visor Diff, terminal interactiva **xterm.js** (ConPTY/PTY), paleta de comandos, búsqueda global rápida y Panel de Problemas. | 7 | 39 | Por hacer |
+| [**Etapa 5**](phases/phase_05_ide_workspace.md) | **Development Workspace (IDE)** | **`v0.5.0-mvp`** | Layout IDE multipanel redimensionable con **Monaco Editor** offline multipestaña, visor Diff, terminal interactiva **xterm.js** (ConPTY/PTY), paleta de comandos, búsqueda global rápida y Panel de Problemas. | 6 | 31 | En progreso |
 | [**Etapa 6**](phases/phase_06_context_engine.md) | **Context Intelligence** | `v0.6.0-beta.1` | `Context Engine` incremental: `pathspec` (`.gitignore` + `Privacy Guard`), AST **Tree-sitter** (*Repo-Map* + símbolos + grafo de imports), SQLite `FTS5`, `sqlite-vec` opcional, `watchdog` y empaquetador por presupuesto real de `n_ctx` + *Context Inspector*. | 6 | 31 | Por hacer |
 | [**Etapa 7**](phases/phase_07_agentic_core.md) | **Secure Agentic Core** | `v0.7.0-beta.2` | `PermissionEngine` determinista, 4 modos (`Ask`, `Plan`, `Agent`, `Autonomous`), bucle asíncrono de 7 fases en worker, presupuestos (tokens/iteraciones/USD), `CheckpointManager` no destructivo, aprobaciones/rechazos por paso y sandboxing honesto por SO. | 7 | 42 | Por hacer |
 | [**Etapa 8**](phases/phase_08_git_changes.md) | **Git & Change Management** | `v0.8.0-beta.3` | `GitManager` seguro (`shell=False`) + Panel Git completo (estado, staging selectivo, ramas, historial, diffs en Monaco, revisión de cambios del agente, resolución asistida de conflictos y soporte opcional GitFlow/BLANDSKRON). | 5 | 21 | Por hacer |
@@ -38,7 +38,7 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 | [**Etapa 11**](phases/phase_11_advanced_dx.md) | **Advanced Developer Experience** | `v0.9.8-rc.2` | Puente **LSP** (diagnósticos en vivo, autocompletado semántico, ir a definición), puente inicial **DAP** (`debugpy`), asistencia inline en Monaco y pulido de accesibilidad WCAG AA. | 5 | 26 | Por hacer |
 | [**Etapa 12**](phases/phase_12_production.md) | **Production Readiness** | **`v1.0.0` (Estable)** | Endurecimiento final y pentest interno, matriz CI/CD completa GitHub Actions (`.exe`, `.AppImage`, `.deb`, `.dmg`), firma/notarización, SBOM CycloneDX, `Update Manager` verificado, pruebas clean-install/upgrade/offline y documentación v1.0. | 7 | 32 | Por hacer |
 | [**Etapa 13**](phases/phase_13_ecosystem.md) | **Ecosystem Evolution** | `v1.1.0+` | Exposición opcional de KronCode como Servidor MCP, puertos/adaptadores desacoplados para `Agnara`, `KronForge`, `KronShield`, `KronDocs`, `KronPlan`, `KronLearn` y backend experimental Intel SYCL. | 4 | 18 | Por hacer |
-| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.3` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **50** | **256** | **9 por hacer** |
+| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.3` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **49** | **248** | **1 en progreso · 8 por hacer** |
 
 ---
 

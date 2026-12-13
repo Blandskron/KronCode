@@ -71,12 +71,15 @@
     var focusInside = document.getElementById('sidebar').contains(document.activeElement);
     setSidebar(state);
     if (state === 'collapsed' && focusInside) focusToggle();
+    if ('sidebarTransient' in app.dataset) return;
     try {
       localStorage.setItem(SIDEBAR_KEY, state);
     } catch (e) { /* sin persistencia */ }
   }
 
+  /* Las pantallas con `data-sidebar-transient` empiezan contraídas y no cambian lo guardado. */
   function savedSidebar() {
+    if ('sidebarTransient' in app.dataset) return 'collapsed';
     var saved = null;
     try {
       var current = localStorage.getItem(SIDEBAR_KEY);
@@ -463,6 +466,7 @@
   /* Siempre con modificador, para no interferir con la escritura (WCAG 2.1.4).
      La lista visible está en templates/base/_shortcuts.html. */
   document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented) return;
     if (e.key === 'Escape' && app && app.dataset.sidebar === 'open' && !document.querySelector('dialog[open]')) {
       closeDrawer();
       return;

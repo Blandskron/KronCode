@@ -30,7 +30,7 @@
     },
     "apps.projects": {
       "roadmap_action": "IMPROVE",
-      "status": "implemented_workspace_tree_and_search"
+      "status": "implemented_ide_shell_tree_and_search"
     },
     "apps.runtime": {
       "roadmap_action": "REFACTOR",

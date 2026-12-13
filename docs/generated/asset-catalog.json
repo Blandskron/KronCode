@@ -47,7 +47,7 @@
         "id": "apps.projects",
         "path": "apps/projects",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_workspace_tree_and_search"
+        "status": "implemented_ide_shell_tree_and_search"
       },
       {
         "id": "apps.runtime",
@@ -374,6 +374,10 @@
         "path": "apps/models_registry/forms.py"
       },
       {
+        "id": "LayoutForm",
+        "path": "apps/projects/forms.py"
+      },
+      {
         "id": "LinkForm",
         "path": "apps/models_registry/forms.py"
       },
@@ -422,6 +426,7 @@
       "apps/models_registry/migrations/0003_model_catalog.py",
       "apps/projects/migrations/0001_initial.py",
       "apps/projects/migrations/0002_inference_gateway.py",
+      "apps/projects/migrations/0003_workspace_layout.py",
       "apps/runtime/migrations/0001_initial.py",
       "apps/runtime/migrations/0002_download_task.py"
     ],
@@ -496,8 +501,9 @@
       "static/js/app.js",
       "static/js/chat.js",
       "static/js/desktop-handshake.js",
+      "static/js/ide/layout.js",
       "static/js/ide/model-manager.js",
-      "static/js/project-crumbs.js",
+      "static/js/ide/shortcuts.js",
       "static/js/theme-boot.js",
       "static/js/theme.js"
     ],
@@ -751,6 +757,10 @@
       "templates/components/toast.html",
       "templates/components/toasts.html",
       "templates/design_system/catalog.html",
+      "templates/ide/_splitter.html",
+      "templates/ide/_tab.html",
+      "templates/ide/_views.html",
+      "templates/ide/workspace.html",
       "templates/models_registry/_downloads.html",
       "templates/models_registry/_hardware.html",
       "templates/models_registry/_link_dialog.html",
@@ -762,7 +772,6 @@
       "templates/models_registry/provider_form.html",
       "templates/models_registry/providers.html",
       "templates/models_registry/roles.html",
-      "templates/projects/detail.html",
       "templates/projects/list.html"
     ],
     "tests": [
@@ -831,7 +840,7 @@
         "path": "apps/models_registry/tests/test_views.py"
       },
       {
-        "effective_test_count": 8,
+        "effective_test_count": 19,
         "path": "apps/projects/tests.py"
       },
       {
@@ -965,9 +974,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 5 — Development Workspace (Por hacer)",
+  "current_phase": "Etapa 5 — Development Workspace (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-05-T01",
+  "next_executable_task": "KC-05-T02",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

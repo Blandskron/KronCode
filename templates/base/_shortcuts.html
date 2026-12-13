@@ -1,8 +1,20 @@
 <dl class="desc">
+    {% if ide %}
+    <dt>Mostrar u ocultar el panel lateral</dt><dd><kbd>Ctrl</kbd> <kbd>B</kbd></dd>
+    <dt>Mostrar u ocultar el panel inferior</dt><dd><kbd>Ctrl</kbd> <kbd>J</kbd></dd>
+    <dt>Explorador</dt><dd><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd></dd>
+    <dt>Buscar en los archivos</dt><dd><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd></dd>
+    <dt>Git</dt><dd><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>G</kbd></dd>
+    <dt>Cambiar el tamaño del panel desde su divisor</dt><dd><kbd>Flechas</kbd></dd>
+    <dt>Tamaño mínimo o máximo desde su divisor</dt><dd><kbd>Inicio</kbd> <kbd>Fin</kbd></dd>
+    {% else %}
     <dt>Mostrar u ocultar la barra lateral</dt><dd><kbd>Ctrl</kbd> <kbd>B</kbd></dd>
     <dt>Ir al mensaje o al buscador de la página</dt><dd><kbd>Ctrl</kbd> <kbd>L</kbd></dd>
+    {% endif %}
     <dt>Ver estos atajos</dt><dd><kbd>Ctrl</kbd> <kbd>/</kbd></dd>
+    {% if not ide %}
     <dt>Enviar el mensaje</dt><dd><kbd>Enter</kbd></dd>
     <dt>Salto de línea en el mensaje</dt><dd><kbd>Shift</kbd> <kbd>Enter</kbd></dd>
+    {% endif %}
     <dt>Cerrar un diálogo</dt><dd><kbd>Esc</kbd></dd>
 </dl>

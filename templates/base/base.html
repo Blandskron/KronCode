@@ -9,7 +9,7 @@
 {% icon_sprite %}
 <a class="skip-link" href="#content">Ir al contenido</a>
 
-<div class="app" id="app" data-sidebar="expanded">
+<div class="app" id="app"{% block app_attrs %} data-sidebar="expanded"{% endblock %}>
     <div class="sidebar-scrim" data-sidebar-scrim></div>
 
     <aside class="sidebar" id="sidebar" aria-label="Barra lateral">
@@ -82,8 +82,10 @@
 
     <div class="main" id="main">
         <header class="topbar">
+            {% block sidebar_toggle %}
             <button type="button" class="icon-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true"
                     title="Barra lateral (Ctrl+B)" aria-label="Barra lateral">{% icon "panel-left" %}</button>
+            {% endblock %}
             <div class="topbar__title">
                 {% block topbar_parent %}{% endblock %}
                 <h1>{% block topbar_title %}{% endblock %}</h1>
@@ -111,7 +113,7 @@
 
 <dialog id="shortcuts-dialog" aria-labelledby="shortcuts-dialog-title">
     {% include 'components/dialog_head.html' with id="shortcuts-dialog" title="Atajos de teclado" only %}
-    <div class="dialog__body">{% include 'base/_shortcuts.html' %}</div>
+    <div class="dialog__body">{% block shortcuts %}{% include 'base/_shortcuts.html' %}{% endblock %}</div>
 </dialog>
 
 {% include 'components/toasts.html' %}

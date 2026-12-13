@@ -43,8 +43,9 @@ folder = data / "kron-demo"
 (folder / "README.md").write_text("# Demo\n\ndef total no es código.\n", encoding="utf-8")
 (folder / "src" / "orders.py").write_text("def total(items):\n    return sum(items)\n", encoding="utf-8")
 workspace = Workspace.objects.create(user=user, name="kron-demo", root_path=str(folder))
-Workspace.objects.create(
+open_panels = Workspace.objects.create(
     user=user, name="servicio-con-un-nombre-largo-para-probar-el-recorte", root_path=str(folder / "src"), local_only=False,
+    layout={"panel_open": True, "view": "audit"},
 )
 
 ANSWER = """Puedes reducirlo a una **función pura**. Cambia `total` para que ignore los valores nulos:
@@ -112,7 +113,7 @@ manager.assign_served(user, "fast", remote, "gpt-ejemplo", input_price=1.5, outp
 for name, status, done, error in (("Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/qwen2.5-coder-7b-instruct-q5_k_m.gguf", "paused", 2_100_000_000, ""), ("otro/modelo.gguf", "failed", 10, "El archivo descargado no coincide con el original. Vuelve a intentarlo.")):
     DownloadTask.objects.create(user=user, url="https://huggingface.co/ejemplo", file_name=name, sha256="a" * 64, status=status, total_bytes=5_440_000_000, downloaded_bytes=done, error_message=error)
 print("SEED=" + json.dumps({
-    "workspace": workspace.pk, "thread": thread.pk, "emptyThread": empty.pk,
+    "workspace": workspace.pk, "openPanels": open_panels.pk, "thread": thread.pk, "emptyThread": empty.pk,
     "waiting": waiting.pk, "running": running.pk, "failed": failed.pk, "completed": completed.pk,
     "model": model.pk, "provider": remote.pk,
 }))

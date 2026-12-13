@@ -12,6 +12,7 @@ class Workspace(models.Model):
         'Sólo modelos locales', default=True,
         help_text='Impide enviar contenido de este workspace a proveedores remotos.',
     )
+    layout = models.JSONField('Disposición del IDE', default=dict, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def clean(self):

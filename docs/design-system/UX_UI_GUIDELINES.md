@@ -26,13 +26,16 @@ Sólo para lo irreversible o lo que cambia la privacidad. El texto nombra el obj
 
 | Atajo | Acción |
 |---|---|
-| `Ctrl+B` | Mostrar u ocultar la barra lateral |
+| `Ctrl+B` | Mostrar u ocultar la barra lateral; en el IDE, su panel lateral |
 | `Ctrl+L` | Ir al mensaje o al buscador |
 | `Ctrl+/` | Ver los atajos |
+| `Ctrl+J` | IDE: mostrar u ocultar el panel inferior |
+| `Ctrl+Shift+E`, `F`, `G` | IDE: explorador, búsqueda y Git |
+| Flechas, `Inicio`, `Fin` | IDE: tamaño del panel, con el foco en su divisor |
 | `Enter`, `Shift+Enter` | Enviar; salto de línea |
 | `Esc` | Cerrar el diálogo o el cajón |
 
-En macOS, `Cmd`. Todo atajo global usa modificador (WCAG 2.1.4). `Ctrl+P`, `Ctrl+J` y `Ctrl+Shift+E/F/G` quedan reservados para la Etapa 5.
+En macOS, `Cmd`. Todo atajo global usa modificador (WCAG 2.1.4). `Ctrl+P` queda reservado para la Etapa 5.
 
 - El foco siempre se ve, entra en el diálogo o cajón que se abre y vuelve a quien lo abrió.
 - Lo oculto sale del orden de tabulación.
@@ -60,7 +63,7 @@ En macOS, `Cmd`. Todo atajo global usa modificador (WCAG 2.1.4). `Ctrl+P`, `Ctrl
 | Ayuda | Textos junto al campo y diálogo de atajos |
 
 ## Anchuras
-Comprueba 320, 390, 1024 y 1440 px. Por debajo de 960 px la barra lateral pasa a ser un cajón; por debajo de 600 px las tablas se apilan.
+Comprueba 320, 390, 1024 y 1440 px. Por debajo de 960 px la barra lateral pasa a ser un cajón; por debajo de 600 px las tablas se apilan. En el IDE, por debajo de 960 px cada panel lateral ocupa el sitio del editor y sólo se ve uno.
 
 ## Pendiente de verificar
 - La interfaz no se ha abierto en WebKitGTK (Linux, salvo el arranque de la ventana) ni en WKWebView (macOS).

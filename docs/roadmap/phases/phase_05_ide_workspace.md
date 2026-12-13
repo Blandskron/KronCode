@@ -1,6 +1,6 @@
 # Etapa 5 — Development Workspace (IDE)
 
-> **Estado de la Etapa:** `Por hacer` (`39 SP` · 7 tareas · Hito objetivo: **`v0.5.0-mvp`**)
+> **Estado de la Etapa:** `En progreso` (`31 SP` · 6 tareas · Hito objetivo: **`v0.5.0-mvp`**)
 > **Objetivo de la Etapa:** Construir el entorno de desarrollo integrado de KronCode sobre Django Templates, tokens CSS BLANDSKRON y JavaScript modular 100 % offline, incorporando layout multipanel redimensionable, explorador completo CRUD, **Monaco Editor** multipestaña, visor de diferencias, terminal interactiva real **xterm.js** (ConPTY/POSIX PTY), búsqueda global y Panel de Problemas.
 
 ---
@@ -8,25 +8,7 @@
 ## Épica E5.1 — Shell Multipanel IDE y Sistema Seguro de Archivos
 ### Historia Técnica H5.1 — Layout Redimensionable y API Atómica de Edición
 
-#### `KC-05-T01` — Diseñar e implementar el Shell IDE multipanel redimensionable con Activity Bar, atajos y persistencia de layout
-- **Identificador único:** `KC-05-T01`
-- **Título:** Diseñar e implementar el Shell IDE multipanel redimensionable con Activity Bar, atajos y persistencia de layout
-- **Descripción:** Evolucionar la experiencia de workspace (`templates/ide/workspace.html`, `static/css/ide.css`, `static/js/ide/layout.js`) respetando el Kron Design System (`docs/design-system/`, patrones en `static/kds/patterns/workbench.css`): *Activity Bar* izquierda (Explorador, Búsqueda, Git, Agentes/Planes, Modelos, Skills/MCP, Auditoría), panel lateral primario redimensionable, área central de pestañas de editor, panel inferior colapsable (Terminal, Ejecución, Problemas), panel derecho agéntico/conversacional, barra de estado inferior, atajos de teclado estándar (`Ctrl+B`, `Ctrl+J`, `Ctrl+Shift+E`, `Ctrl+Shift+F`, `Ctrl+Shift+G`) y accesibilidad ARIA completa.
-- **Objetivo:** Proveer la estructura ergonómica de un IDE profesional sin abandonar Django Templates ni introducir frameworks SPA pesados.
-- **Justificación técnica:** Cumple los requisitos de layout redimensionable, temas claro/oscuro/sistema y accesibilidad de la Sección 10.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-01-T07`.
-- **Archivos o componentes afectados:** `templates/ide/workspace.html`, `static/css/ide.css`, `static/js/ide/layout.js`, `static/js/ide/shortcuts.js`, `static/vendor/lucide/sprite.svg` (nuevos iconos con `kds.py icons`), `apps/projects/views.py`, `apps/projects/urls.py`.
-- **Cambios requeridos:** Divisores (*splitters*) accesibles con soporte puntero y teclado (`ArrowLeft`/`ArrowRight`), persistencia de tamaños por workspace y barra de estado reactiva.
-- **Riesgos:** Pérdida de rendimiento al arrastrar divisores sobre Monaco/xterm (usar `requestAnimationFrame` y notificar `layout()`/`fit()` sin reflujos síncronos forzados).
-- **Consideraciones de seguridad:** Cero estilos o fuentes externas; iconos 100 % en sprite SVG local.
-- **Criterios de aceptación:** Todos los paneles se redimensionan, colapsan y restauran su estado tras recargar; navegación completa por teclado y soporte impecable de temas `light`/`dark`/`system`.
-- **Pruebas requeridas:** Tests de vista Django de workspace + verificación de atributos ARIA (`role="tablist"`, `aria-expanded`) y atajos.
-- **Evidencias esperadas:** Tests de renderizado y layout IDE en verde.
-- **Definition of Done:** Cumple `RF-IDE-01` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `8` (`XL`)
-- **Skills requeridas:** `UX/UI Engineer`, `Python/Django Engineer`.
+> El layout (`KC-05-T01`) está terminado. Para integrarse en él, una tarea usa `KronCode.ide` (`openView`, `openPanelView`, `toggle`) y escucha el evento `kroncode:layout`, que avisa de cada cambio de tamaño.
 
 #### `KC-05-T02` — API backend segura de sistema de archivos para el IDE (lectura/escritura atómica, detección de binarios, `etag` anti-colisión, CRUD)
 - **Identificador único:** `KC-05-T02`

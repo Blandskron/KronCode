@@ -1,0 +1,121 @@
+{% load kron %}
+<section class="ide__view" role="tabpanel" id="ide-view-explorer" aria-labelledby="ide-tab-explorer" tabindex="0"{% if layout.view != 'explorer' %} hidden{% endif %}>
+    <div class="ide__head"><h2>Explorador</h2></div>
+    <nav class="crumbs ide__crumbs" aria-label="Ruta actual">
+        {% if crumbs %}<a href="?view=explorer">raíz</a>{% else %}<span class="crumbs__current" aria-current="page">raíz</span>{% endif %}
+        {% for crumb in crumbs %}<span class="crumbs__sep" aria-hidden="true">/</span>{% if forloop.last %}<span class="crumbs__current" aria-current="page">{{ crumb.name }}</span>{% else %}<a href="?view=explorer&amp;path={{ crumb.path|urlencode }}">{{ crumb.name }}</a>{% endif %}{% endfor %}
+    </nav>
+    {% if tree %}
+    <ul class="tree ide__tree">
+        {% for item in tree %}
+        <li>
+            {% if item.is_dir %}
+            <a class="tree__row" href="?view=explorer&amp;path={{ item.rel_path|urlencode }}">{% icon "folder" "sm" %}<span class="tree__name">{{ item.name }}</span></a>
+            {% else %}
+            <div class="tree__row tree__row--file">{% icon "file" "sm" %}<span class="tree__name">{{ item.name }}</span></div>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% elif tree is None %}
+        {% include 'components/empty.html' with icon="folder" text="No se pudo leer esta carpeta." compact=True only %}
+    {% else %}
+        {% include 'components/empty.html' with icon="folder" text="Esta carpeta está vacía." compact=True only %}
+    {% endif %}
+    <p class="ide__note">No se muestran los archivos protegidos ni <code>.git</code>, <code>__pycache__</code>, <code>venv</code> y <code>node_modules</code>.</p>
+</section>
+
+<section class="ide__view" role="tabpanel" id="ide-view-search" aria-labelledby="ide-tab-search" tabindex="0"{% if layout.view != 'search' %} hidden{% endif %}>
+    <div class="ide__head"><h2>Búsqueda</h2></div>
+    <form class="ide__block stack stack-3" method="get" role="search">
+        <input type="hidden" name="view" value="search">
+        {% if current_path %}<input type="hidden" name="path" value="{{ current_path }}">{% endif %}
+        <div class="field">
+            <label for="q">Texto exacto en los archivos</label>
+            <input type="search" id="q" name="q" value="{{ query }}" spellcheck="false" required data-page-focus>
+        </div>
+        <div class="row">
+            <button type="submit" class="btn btn--sm">Buscar</button>
+            {% if query %}<a class="btn btn--sm btn--ghost" href="?view=search">Limpiar</a>{% endif %}
+        </div>
+    </form>
+    {% if results %}
+    <p class="ide__note">{{ results|length }} coincidencia{{ results|length|pluralize }} en todo el workspace. Se muestran hasta 5 por archivo y 50 en total.</p>
+    <ul class="ide__results">
+        {% for result in results %}
+        <li><p class="ide__result-file">{{ result.file }}<span class="muted">, línea {{ result.line_number }}</span></p><code>{{ result.content }}</code></li>
+        {% endfor %}
+    </ul>
+    {% elif query and results is not None %}
+        {% include 'components/empty.html' with icon="search" text="Ningún archivo legible contiene ese texto. No se distinguen mayúsculas de minúsculas." compact=True only %}
+    {% endif %}
+</section>
+
+<section class="ide__view" role="tabpanel" id="ide-view-git" aria-labelledby="ide-tab-git" tabindex="0"{% if layout.view != 'git' %} hidden{% endif %}>
+    <div class="ide__head"><h2>Git</h2></div>
+    {% include 'components/empty.html' with icon="git-branch" text="El panel de Git aún no está disponible. Usa tu cliente habitual para ver y confirmar cambios." compact=True only %}
+</section>
+
+<section class="ide__view" role="tabpanel" id="ide-view-agents" aria-labelledby="ide-tab-agents" tabindex="0"{% if layout.view != 'agents' %} hidden{% endif %}>
+    <div class="ide__head"><h2>Agente</h2><a class="small" href="{% url 'session_list' %}">Ver todas</a></div>
+    {% if sessions %}
+    <ul class="list">
+        {% for session in sessions %}
+        <li class="list__item">
+            <div class="list__main stack stack-1">
+                <p class="list__title"><a href="{% url 'session_detail' session.id %}">{{ session.task_description|truncatechars:80 }}</a></p>
+                <div class="row row--wrap">{% include 'agents/_status_badge.html' with session=session only %}<span class="list__sub">{% include 'components/relative_time.html' with value=session.created_at only %}</span></div>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+        {% include 'components/empty.html' with icon="bot" text="Sin tareas en este workspace. Inicia una desde el panel del asistente." compact=True only %}
+    {% endif %}
+</section>
+
+<section class="ide__view" role="tabpanel" id="ide-view-models" aria-labelledby="ide-tab-models" tabindex="0"{% if layout.view != 'models' %} hidden{% endif %}>
+    <div class="ide__head"><h2>Modelos</h2><a class="small" href="{% url 'model_list' %}">Administrar</a></div>
+    <ul class="list">
+        {% for model in models %}
+        <li class="list__item">
+            <div class="list__main stack stack-1">
+                <p class="list__sub">{{ model.role }}</p>
+                {% if model.error %}
+                <p class="row small">{% icon "triangle-alert" "sm" %}{{ model.error }}</p>
+                {% else %}
+                <p class="list__title list__title--wrap">{{ model.name }}</p>
+                <p class="list__sub">{{ model.provider }}, {% if model.is_local %}en este equipo{% else %}remoto{% endif %}</p>
+                {% if model.blocked %}<p class="row small">{% icon "lock" "sm" %}Bloqueado: este workspace sólo admite modelos locales.</p>{% endif %}
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <p class="ide__note"><a href="{% url 'model_roles' %}">Cambiar el modelo de cada tarea</a></p>
+</section>
+
+<section class="ide__view" role="tabpanel" id="ide-view-skills" aria-labelledby="ide-tab-skills" tabindex="0"{% if layout.view != 'skills' %} hidden{% endif %}>
+    <div class="ide__head"><h2>Skills y MCP</h2></div>
+    {% include 'components/empty.html' with icon="sparkles" text="KronCode aún no administra skills ni servidores MCP." compact=True only %}
+</section>
+
+<section class="ide__view" role="tabpanel" id="ide-view-audit" aria-labelledby="ide-tab-audit" tabindex="0"{% if layout.view != 'audit' %} hidden{% endif %}>
+    <div class="ide__head"><h2>Auditoría</h2><a class="small" href="{% url 'audit_list' %}">Ver todo</a></div>
+    {% if events %}
+    <p class="ide__note">Últimos eventos de tu cuenta, de todos los workspaces.</p>
+    <ul class="list">
+        {% for event in events %}
+        <li class="list__item">
+            <div class="list__main">
+                <p class="list__title">{{ event.action_label }}</p>
+                <p class="list__sub ide__wrap">{{ event.description|truncatechars:160 }}</p>
+                <p class="list__sub">{% include 'components/relative_time.html' with value=event.created_at only %}</p>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+        {% include 'components/empty.html' with icon="shield" text="Sin eventos todavía." compact=True only %}
+    {% endif %}
+</section>

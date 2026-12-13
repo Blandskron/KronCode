@@ -31,7 +31,14 @@ const screens = [
   { name: 'workspaces-vacio', path: '/projects/', user: 'cuenta-nueva' },
   { name: 'workspaces-dialogo', path: '/projects/', open: 'new-workspace-dialog' },
   { name: 'workspace', path: `/projects/${ids.workspace}/` },
-  { name: 'workspace-busqueda', path: `/projects/${ids.workspace}/?q=total` },
+  { name: 'workspace-paneles', path: `/projects/${ids.openPanels}/` },
+  { name: 'workspace-asistente', path: `/projects/${ids.workspace}/`, click: '[data-ide-toggle="side"]' },
+  { name: 'workspace-atajos', path: `/projects/${ids.workspace}/`, open: 'shortcuts-dialog' },
+  { name: 'workspace-busqueda', path: `/projects/${ids.workspace}/?view=search&q=total` },
+  { name: 'workspace-sin-coincidencias', path: `/projects/${ids.workspace}/?view=search&q=inexistente` },
+  { name: 'workspace-git', path: `/projects/${ids.workspace}/?view=git` },
+  { name: 'workspace-agente', path: `/projects/${ids.workspace}/?view=agents` },
+  { name: 'workspace-modelos', path: `/projects/${ids.workspace}/?view=models` },
   { name: 'agentes', path: '/agents/' },
   { name: 'agentes-vacio', path: '/agents/', user: 'cuenta-nueva' },
   { name: 'agentes-dialogo', path: '/agents/', open: 'new-session-dialog' },
@@ -103,6 +110,7 @@ async function inspect({ screen, viewport, colorScheme }) {
     if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text());
   });
   await page.goto(origin + screen.path, { waitUntil: 'networkidle' });
+  if (screen.click) await page.click(screen.click);
   if (screen.open) {
     await page.evaluate((id) => document.querySelector(`[data-dialog-open="${id}"]`).click(), screen.open);
     await page.waitForSelector(`#${screen.open}[open]`);
@@ -156,7 +164,7 @@ const flows = {
     check((await focused(page)).id === 'content', 'El enlace no lleva el foco al contenido');
   },
   async 'cada control enfocado por teclado muestra un indicador'(page) {
-    for (const path of ['/accounts/profile/', '/chat/', '/audit/', `/agents/${ids.waiting}/`, '/models/', '/models/tasks/', '/accounts/settings/']) {
+    for (const path of ['/accounts/profile/', '/chat/', '/audit/', `/agents/${ids.waiting}/`, '/models/', '/models/tasks/', '/accounts/settings/', `/projects/${ids.openPanels}/`]) {
       await page.goto(origin + path, { waitUntil: 'networkidle' });
       await page.evaluate(() => { document.activeElement.blur(); });
       for (let step = 0; step < 45; step++) {
@@ -286,6 +294,88 @@ const flows = {
     check(await row.getByRole('button').count() === 0, 'Una descarga terminada conserva sus acciones');
     await page.getByText('Descarga completada: modelo.gguf').waitFor();
   },
+  async 'los paneles del IDE cambian de tamaño con ratón y teclado y lo recuerdan'(page) {
+    const path = origin + `/projects/${ids.workspace}/`;
+    const saved = () => page.waitForResponse((response) => response.url().endsWith('/layout/') && response.status() === 204);
+    const size = (id, side) => page.evaluate(([name, key]) => Math.round(document.getElementById(name).getBoundingClientRect()[key]), [id, side]);
+    await page.goto(path);
+    await Promise.all([saved(), page.keyboard.press('Control+Shift+E')]);
+    const before = await size('ide-side', 'width');
+    const box = await page.locator('[data-ide-splitter="side"]').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 30, box.y + 200);
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + 200);
+    await Promise.all([saved(), page.mouse.up()]);
+    check(await size('ide-side', 'width') === before + 60, 'Arrastrar no cambia el ancho');
+    await page.focus('[data-ide-splitter="side"]');
+    await Promise.all([saved(), page.keyboard.press('ArrowLeft')]);
+    check(await size('ide-side', 'width') === before + 44, 'Las flechas no cambian el ancho');
+    check(await page.getAttribute('[data-ide-splitter="side"]', 'aria-valuenow') === String(before + 44), 'aria-valuenow no se actualiza');
+    await page.focus('[data-ide-splitter="aside"]');
+    const aside = await size('ide-aside', 'width');
+    await page.keyboard.press('ArrowLeft');
+    check(await size('ide-aside', 'width') === aside + 16, 'La flecha izquierda no agranda el panel derecho');
+    await page.keyboard.press('End');
+    check(await size('ide-center', 'width') >= 240, 'El tamaño máximo deja al editor sin sitio');
+    await Promise.all([saved(), page.keyboard.press('Home')]);
+    await Promise.all([saved(), page.keyboard.press('Control+j')]);
+    await page.focus('[data-ide-splitter="panel"]');
+    const height = await size('ide-panel', 'height');
+    await Promise.all([saved(), page.keyboard.press('ArrowUp')]);
+    await Promise.all([saved(), page.click('[data-ide-panel-view="problems"]')]);
+    await page.reload();
+    check(await size('ide-side', 'width') === before + 44, 'No recuerda el ancho');
+    check(await size('ide-panel', 'height') === height + 16, 'No recuerda el alto del panel inferior');
+    check(await page.isVisible('#ide-view-problems'), 'No recuerda la vista del panel inferior');
+    await Promise.all([saved(), page.click('[aria-label="Cerrar el panel inferior"]')]);
+    check((await focused(page)).label === 'Panel inferior', 'Cerrar el panel pierde el foco');
+    await page.reload();
+    check(!(await page.isVisible('#ide-panel')), 'No recuerda que el panel estaba cerrado');
+  },
+  async 'los atajos y la barra de actividad del IDE funcionan con teclado'(page) {
+    await page.goto(origin + `/projects/${ids.workspace}/?view=explorer`);
+    check(!page.url().includes('view='), 'La vista sigue fijada en la dirección');
+    await page.keyboard.press('Control+b');
+    check(!(await page.isVisible('#ide-side')), 'Ctrl+B no cierra el panel lateral');
+    check(!(await page.isVisible('#sidebar')), 'Ctrl+B abre el menú general');
+    check(await page.locator('.ide__activity[aria-selected="true"]').count() === 0, 'Una vista oculta sigue seleccionada');
+    await page.keyboard.press('Control+Shift+F');
+    check((await focused(page)).id === 'q', 'Ctrl+Mayús+F no lleva al buscador');
+    await page.keyboard.press('Control+Shift+G');
+    check((await focused(page)).id === 'ide-view-git', 'Ctrl+Mayús+G no abre Git');
+    await page.keyboard.press('Control+Shift+E');
+    check(await page.isVisible('#ide-view-explorer'), 'Ctrl+Mayús+E no abre el explorador');
+    await page.focus('#ide-tab-explorer');
+    await page.keyboard.press('End');
+    check((await focused(page)).id === 'ide-tab-audit', 'Fin no lleva a la última vista');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+    check(await page.isVisible('#ide-view-search'), 'Espacio no abre la vista enfocada');
+    await page.keyboard.press('Enter');
+    check(!(await page.isVisible('#ide-side')), 'Activar la vista abierta no la cierra');
+    await page.keyboard.press('Enter');
+    await page.click('[aria-label="Menú de KronCode"]');
+    check(await page.isVisible('#sidebar'), 'El menú general no se abre');
+    await page.goto(origin + '/projects/');
+    check(await page.isVisible('#sidebar'), 'El IDE cambió el estado guardado de la barra lateral');
+  },
+  async 'en una ventana estrecha el IDE muestra un panel cada vez'(page) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + `/projects/${ids.workspace}/?view=explorer`);
+    check(await page.isVisible('#ide-side') && !(await page.isVisible('#ide-center')), 'El explorador no ocupa la ventana');
+    await page.click('[data-ide-toggle="aside"]');
+    check(await page.isVisible('#ide-aside') && !(await page.isVisible('#ide-side')), 'El asistente no sustituye al explorador');
+    await page.click('[data-ide-toggle="aside"]');
+    check(await page.isVisible('#ide-home'), 'Cerrar el panel no devuelve el editor');
+    await page.click('[data-ide-toggle="side"]');
+    await page.click('[data-ide-toggle="panel"]');
+    check(await page.isVisible('#ide-panel') && await page.isVisible('#ide-home'), 'El panel inferior no aparece');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForFunction(() => document.getElementById('ide-aside').getClientRects().length > 0);
+    check(await page.isVisible('#ide-side'), 'Al ensanchar no vuelven los paneles');
+  },
   async 'una conversación completa se envía y se puede copiar'(page) {
     await page.goto(origin + `/chat/${ids.emptyThread}/`, { waitUntil: 'networkidle' });
     await page.keyboard.type('Hola desde el teclado');
@@ -341,7 +431,7 @@ try {
       }
     }
   }));
-  if (!config.only) {
+  if (!config.only || config.only === 'flujos') {
     for (const [name, flow] of Object.entries(flows)) {
       const ctx = await context('dev-local', { viewport: { width: 1280, height: 800 } });
       const page = await ctx.newPage();

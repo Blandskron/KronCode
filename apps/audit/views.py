@@ -9,7 +9,7 @@ from .models import AuditEvent
 from .utils import redact_secrets
 
 
-_ACTION_LABELS = {
+ACTION_LABELS = {
     "login": "Inicio de sesión",
     "logout": "Cierre de sesión",
     "agent_action": "Herramienta del agente",
@@ -19,7 +19,7 @@ _ACTION_LABELS = {
 
 
 class AuditFilterForm(forms.Form):
-    action = forms.ChoiceField(required=False, label="Acción", choices=[("", "Todas"), *_ACTION_LABELS.items()])
+    action = forms.ChoiceField(required=False, label="Acción", choices=[("", "Todas"), *ACTION_LABELS.items()])
     user = forms.ModelChoiceField(
         required=False, label="Usuario", empty_label="Todos", queryset=get_user_model().objects.none(),
     )
@@ -70,7 +70,7 @@ def audit_list(request):
     page = Paginator(events, 25).get_page(request.GET.get("page"))
     for event in page:
         event.description = redact_secrets(event.description)
-        event.action_label = _ACTION_LABELS.get(event.action, event.get_action_display())
+        event.action_label = ACTION_LABELS.get(event.action, event.get_action_display())
     query = request.GET.copy()
     query.pop("page", None)
     return render(request, "audit/list.html", {

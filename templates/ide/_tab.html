@@ -1,0 +1,3 @@
+{% load kron %}{% comment %}Vista de la barra de actividad. Sin JavaScript es un enlace que abre la vista.{% endcomment %}<a class="ide__activity" role="tab" id="ide-tab-{{ view }}" href="?view={{ view }}" data-ide-view="{{ view }}"
+   aria-controls="ide-view-{{ view }}" aria-selected="{% if layout.side_open and layout.view == view %}true{% else %}false{% endif %}"
+   aria-label="{{ label }}" title="{{ label }}{% if hint %} ({{ hint }}){% endif %}">{% icon icon "lg" %}</a>

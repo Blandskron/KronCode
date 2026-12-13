@@ -51,14 +51,15 @@
 |---|---|
 | Pasos del agente (`timeline`, `step`) | `css/kroncode.css` |
 | Conversación (`turn`, `prose`, `composer`, `model-option`) | `css/chat.css` |
+| IDE: barra de actividad, paneles, divisor (`splitter`) y barra de estado | `css/ide.css` con `kds/patterns/workbench.css` (`tabs`, `tab`, `statusbar`) |
 | Resaltado de sintaxis | `css/code-theme.css` |
 
 ## Patrones reservados
-Maquetas en `kds/patterns/workbench.css`. **Ninguna corresponde a una función disponible.**
+Maquetas en `kds/patterns/workbench.css`. **Las de esta tabla no corresponden a una función disponible.**
 
 | Patrón | Etapa del roadmap |
 |---|---|
-| Editor, explorador, terminal, pestañas, barra de estado | 5 |
+| Editor y terminal | 5 |
 | Permisos | 7 |
 | Cambios Git (`change--added`, `--modified`, `--deleted`) | 8 |
 

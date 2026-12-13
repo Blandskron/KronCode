@@ -1,7 +1,7 @@
 # Arquitectura actual de KronCode
 
 > **Documento:** Arquitectura operativa de KronCode
-> **Última actualización:** 2026-12-12 (`KC-04-T06`)
+> **Última actualización:** 2026-12-12 (`KC-05-T01`)
 > **Importante:** Este documento describe **lo que el código fuente realmente ejecuta hoy**. El diseño futuro está en la [arquitectura objetivo](target_architecture.md).
 
 ---
@@ -15,7 +15,7 @@ Las pantallas de aplicación, autenticación y error comparten el isotipo, el fa
 ```mermaid
 flowchart TD
     subgraph Browser["Navegador web o ventana pywebview"]
-        UI["Django Templates + Vanilla JS\n(theme.js, app.js, chat.js, model-manager.js)"]
+        UI["Django Templates + Vanilla JS\n(theme.js, app.js, chat.js, ide/*.js)"]
     end
 
     subgraph Desktop["Paquete desktop/ (kroncode_app.py)"]
@@ -61,6 +61,7 @@ flowchart TD
     ViewsAgent -->|"Valida argumentos, propietario y aprobación en ToolRegistry.execute_tool"| ToolReg
     ToolReg -->|"Registra ejecuciones y vistas previas"| AuditUI
 
+    ViewsProj -->|"Consulta el modelo elegido"| InfReg
     ViewsModels -->|"Carga, libera, mide y comprueba"| InfReg
     ViewsModels --> GGUF
     ViewsModels --> SQLite
@@ -83,7 +84,7 @@ flowchart TD
 | `apps.core` | Ninguno | `/api/core/ping/`, `/api/core/health/`, `/api/core/hardware/` | Expone disponibilidad mínima. La sesión autenticada habilita las métricas de CPU y RAM vía `psutil` y el estado del modelo del chat, sin rutas del equipo. `hardware.py` describe procesador, memoria, disco y gráficas; los motores locales lo consultan antes de cargar un modelo y `/models/` lo muestra en vivo. |
 | `apps.accounts` | `User`, `UserPreferences` | `/accounts/login/`, `logout/`, `register/`, `profile/`, `settings/`, `settings/theme/`, `settings/password/` | Autenticación y cambio de contraseña. La preferencia de tema persistida prevalece sobre la del navegador. |
 | `apps.chat` | `ChatThread`, `ChatMessage` | `/chat/`, `new/`, `<id>/`, `<id>/settings/`, `<id>/delete/`, `<id>/messages/delete/`, `<id>/stream/`, `<id>/cancel/<request_id>/`, `models/` | Edición de título e instrucciones, borrado de hilos y mensajes, streaming SSE con cancelación en el servidor, métricas por respuesta y selector de modelo. |
-| `apps.projects` | `Workspace` | `/projects/`, `<pk>/`, `<pk>/delete/` | Registra carpetas locales, navega árbol de directorios y ejecuta búsqueda lineal en Python. No abre contenido de archivos. |
+| `apps.projects` | `Workspace` | `/projects/`, `<pk>/` (IDE), `<pk>/layout/`, `<pk>/privacy/`, `<pk>/delete/` | Registra carpetas locales y abre cada una en el IDE: barra de actividad, panel lateral, pestañas, panel inferior, asistente y barra de estado. Navega el árbol de directorios y ejecuta búsqueda lineal en Python. No abre el contenido de los archivos. Git, Skills y MCP, Terminal, Ejecución y Problemas tienen su sitio reservado e indican que aún no están disponibles. La disposición se guarda en `Workspace.layout` y no en el navegador, porque el puerto de la aplicación de escritorio cambia en cada arranque. |
 | `apps.agents` | `AgentSession`, `AgentStep` | `/agents/`, `new/`, `<pk>/`, `<pk>/approve/` | Ejecuta una iteración ReAct síncrona por POST. Pide aprobación por paso para editar archivos y ejecutar subprocesos. |
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
 | `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores: `LlamaCppBackend` / `MockBackend` en el proceso llamador, `LlamaServerAdapter` en un proceso supervisado y los clientes `httpx` de proveedores (`openai_compatible.py`, `anthropic.py`, `gemini.py`). `optimizer.py` valida el GGUF, ajusta la carga a la memoria libre y repite en el procesador si falla la gráfica. `InferenceGateway` elige el modelo por tarea, aplica la política del workspace y mantiene un único modelo local cargado. El chat y los agentes lo usan. |
