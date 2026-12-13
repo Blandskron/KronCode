@@ -111,6 +111,28 @@ class ProcessSupervisor:
             self._services[name] = service
             return service.process.pid
 
+    def adopt(self, name, process):
+        """Custodiar un proceso que otro componente ya lanzó; el supervisor lo detiene al cerrar.
+
+        `process` ofrece `pid`, `poll()`, `request_stop(grace)`, `force_stop()` y un `close()`
+        idempotente. Un proceso adoptado nunca se reinicia.
+        """
+        if any(not hasattr(process, attribute) for attribute in ("pid", "poll", "request_stop", "force_stop", "close")):
+            raise ValueError("El proceso adoptado no ofrece la interfaz de custodia.")
+        service = _Service((), Path(), {}, None, 0, None, None, process=process, heartbeat_at=time.monotonic())
+        with self._lock:
+            if self._closing.is_set() or name in self._services:
+                raise RuntimeError("El supervisor está cerrado o ya registró ese nombre.")
+            self._services[name] = service
+            return process.pid
+
+    def release(self, name):
+        """Dejar de custodiar un proceso adoptado sin detenerlo: su dueño lo cierra."""
+        with self._lock:
+            service = self._services.get(name)
+            if service is not None and not service.argv:
+                del self._services[name]
+
     def status(self, name):
         with self._lock:
             service = self._services[name]

@@ -7,6 +7,7 @@ import os
 import subprocess
 import time
 from contextlib import contextmanager
+from threading import Lock
 from ctypes import wintypes
 
 
@@ -19,6 +20,8 @@ _EXTENDED_STARTUPINFO_PRESENT = 0x80000
 _CREATE_NO_WINDOW = 0x08000000
 _HANDLE_LIST = 0x00020002
 _JOB_LIST = 0x0002000D
+# PROCESS_TERMINATE | PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION | SYNCHRONIZE
+_CUSTODY_ACCESS = 0x0001 | 0x0100 | 0x0400 | 0x00100000
 
 
 class _BasicLimits(ctypes.Structure):
@@ -118,6 +121,10 @@ _kernel.CreateProcessW.argtypes = [
     ctypes.POINTER(_StartupInfoEx), ctypes.POINTER(_ProcessInfo),
 ]
 _kernel.CreateProcessW.restype = wintypes.BOOL
+_kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+_kernel.OpenProcess.restype = wintypes.HANDLE
+_kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+_kernel.AssignProcessToJobObject.restype = wintypes.BOOL
 
 
 def _new_job():
@@ -251,3 +258,79 @@ class JobProcess:
                 finally:
                     _winapi.CloseHandle(self._process)
                     self._process = None
+
+
+class JobCustody(JobProcess):
+    """Pone bajo un Job Object un proceso que otra API ya creó, como la shell de ConPTY.
+
+    El proceso queda fuera del Job durante el instante que separa su creación de la
+    asignación; los procesos que cree después ya nacen dentro y mueren con él.
+    """
+
+    def __init__(self, pid):
+        self._job = _new_job()
+        self._process = None
+        self.pid = pid
+        try:
+            handle = _kernel.OpenProcess(_CUSTODY_ACCESS, False, pid)
+            if not handle:
+                raise ctypes.WinError(ctypes.get_last_error())
+            self._process = handle
+            if not _kernel.AssignProcessToJobObject(self._job, handle):
+                raise ctypes.WinError(ctypes.get_last_error())
+        except BaseException:
+            if self._process is not None:
+                _winapi.TerminateProcess(self._process, 1)
+            self.close()
+            raise
+
+
+class _BasicInformation(ctypes.Structure):
+    _fields_ = [
+        ("ExitStatus", ctypes.c_long), ("PebBaseAddress", ctypes.c_void_p),
+        ("AffinityMask", ctypes.c_size_t), ("BasePriority", ctypes.c_long),
+        ("UniqueProcessId", ctypes.c_size_t), ("InheritedFromUniqueProcessId", ctypes.c_size_t),
+    ]
+
+
+_kernel.SetConsoleCtrlHandler.argtypes = [ctypes.c_void_p, wintypes.BOOL]
+_kernel.SetConsoleCtrlHandler.restype = wintypes.BOOL
+_CTRL_C_LOCK = Lock()
+
+
+def _ignores_ctrl_c():
+    """Leer `ConsoleFlags` de los parámetros del proceso; `None` si no se puede saber."""
+    ntdll = ctypes.WinDLL("ntdll")
+    query = ntdll.NtQueryInformationProcess
+    query.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.ULONG, ctypes.c_void_p]
+    query.restype = ctypes.c_long
+    info = _BasicInformation()
+    if query(_winapi.GetCurrentProcess(), 0, ctypes.byref(info), ctypes.sizeof(info), None) != 0:
+        return None
+    wide = ctypes.sizeof(ctypes.c_void_p) == 8
+    parameters = ctypes.c_void_p.from_address(info.PebBaseAddress + (0x20 if wide else 0x10)).value
+    if not parameters:
+        return None
+    return bool(wintypes.ULONG.from_address(parameters + (0x18 if wide else 0x14)).value & 1)
+
+
+@contextmanager
+def children_receive_ctrl_c():
+    """Crear procesos que procesen Ctrl+C aunque este proceso lo ignore.
+
+    Windows hereda a los hijos el atributo «ignorar Ctrl+C». Una shell de ConPTY lo
+    necesita activo para que `\\x03` interrumpa el comando en curso.
+    """
+    with _CTRL_C_LOCK:
+        try:
+            ignored = _ignores_ctrl_c()
+        except (OSError, ValueError):
+            ignored = None
+        if not ignored:
+            yield
+            return
+        _kernel.SetConsoleCtrlHandler(None, False)
+        try:
+            yield
+        finally:
+            _kernel.SetConsoleCtrlHandler(None, True)

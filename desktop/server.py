@@ -16,6 +16,7 @@ from apps.core.middleware import guard_local_asgi
 from apps.core.paths import local_config_path
 from apps.core.static_asgi import serve_local_static
 from apps.runtime.supervisor import ProcessSupervisor
+from apps.runtime.terminal import terminal_router
 from desktop.config import DesktopState
 from desktop.launcher import BootstrapError, bootstrap, launcher_log
 
@@ -33,7 +34,7 @@ class EmbeddedASGIServer:
         self.supervisor = supervisor
         config = uvicorn.Config(
             application, host=LOOPBACK, port=self.port, loop="asyncio",
-            ws="none", lifespan="off", workers=1, proxy_headers=False, access_log=False,
+            ws="wsproto", lifespan="off", workers=1, proxy_headers=False, access_log=False,
             timeout_graceful_shutdown=3,
         )
         self._server = uvicorn.Server(config)
@@ -112,7 +113,8 @@ def desktop_server(username: str | None = None, *, require_password: bool | None
             session = DesktopSession(user_id, locked)
             if not settings.FROZEN:
                 call_command("collectstatic", interactive=False, verbosity=0)
-            application = bind_desktop_session(get_asgi_application(), session)
+            application = terminal_router(get_asgi_application(), supervisor=supervisor)
+            application = bind_desktop_session(application, session)
             application = guard_local_asgi(serve_local_static(application), desktop_authority=f"{LOOPBACK}:{port}")
             server = EmbeddedASGIServer(listener, application, supervisor=supervisor)
             try:

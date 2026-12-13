@@ -17,4 +17,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         with ProcessSupervisor() as supervisor:
             register_worker(supervisor, settings.LOCAL_PATHS, settings.BASE_DIR)
-            uvicorn.run("config.asgi:application", host="127.0.0.1", port=options["port"], proxy_headers=False)
+            from config.asgi import build_application
+
+            uvicorn.run(
+                build_application(supervisor=supervisor), host="127.0.0.1", port=options["port"],
+                ws="wsproto", proxy_headers=False,
+            )

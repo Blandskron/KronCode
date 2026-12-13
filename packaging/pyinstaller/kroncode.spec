@@ -59,6 +59,8 @@ hiddenimports = sorted(set().union(
     modules("django.templatetags"),
     modules("django.views"),
     modules("uvicorn"),
+    modules("wsproto"),
+    modules("winpty" if sys.platform == "win32" else "ptyprocess"),
     modules("keyring.backends"),
     modules("platformdirs"),
 ))

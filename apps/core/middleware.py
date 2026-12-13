@@ -85,7 +85,7 @@ def guard_local_asgi(application, *, desktop_authority=None):
             return await application(scope, receive, send)
 
         if websocket:
-            await send({"type": "websocket.close", "code": 1008})
+            await send({"type": "websocket.close", "code": 4403})
         else:
             await send({
                 "type": "http.response.start", "status": 403,

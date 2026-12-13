@@ -53,7 +53,7 @@
         "id": "apps.runtime",
         "path": "apps/runtime",
         "roadmap_action": "REFACTOR",
-        "status": "implemented_supervisor_and_local_worker"
+        "status": "implemented_supervisor_local_worker_and_terminal"
       },
       {
         "id": "apps.tools",
@@ -591,6 +591,10 @@
         "path": "apps/inference/gateway.py"
       },
       {
+        "id": "JobCustody",
+        "path": "apps/runtime/win32_job.py"
+      },
+      {
         "id": "JobProcess",
         "path": "apps/runtime/win32_job.py"
       },
@@ -629,6 +633,10 @@
       {
         "id": "RecoveryActions",
         "path": "desktop/recovery.py"
+      },
+      {
+        "id": "TerminalManager",
+        "path": "apps/runtime/terminal.py"
       },
       {
         "id": "ToolRegistry",
@@ -701,6 +709,10 @@
       {
         "id": "serve_local_static",
         "path": "apps/core/static_asgi.py"
+      },
+      {
+        "id": "terminal_router",
+        "path": "apps/runtime/terminal.py"
       }
     ],
     "skills": [
@@ -860,6 +872,10 @@
       {
         "effective_test_count": 8,
         "path": "apps/runtime/tests/test_supervisor.py"
+      },
+      {
+        "effective_test_count": 13,
+        "path": "apps/runtime/tests/test_terminal_pty.py"
       },
       {
         "effective_test_count": 8,
@@ -1101,7 +1117,7 @@
   },
   "current_phase": "Etapa 5 — Development Workspace (En progreso)",
   "last_updated": "2026-12-12",
-  "next_executable_task": "KC-05-T05",
+  "next_executable_task": "KC-05-T06",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

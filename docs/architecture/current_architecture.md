@@ -37,6 +37,7 @@ flowchart TD
 
     subgraph Workers["Procesos supervisados"]
         Runtime["apps.runtime\n(worker de InferenceJob vía run_local_web)"]
+        Shells["Shells de terminal\n(ConPTY o PTY, una por WebSocket)"]
     end
 
     subgraph Storage["Sistema de Archivos Local"]
@@ -89,7 +90,7 @@ flowchart TD
 | `apps.tools` | Ninguno | Ninguna | Registra 9 herramientas en memoria al iniciar Django (`ToolsConfig.ready`). |
 | `apps.inference` | Ninguno | Ninguna | Define contratos Pydantic, errores normalizados, cancelación y los adaptadores: `LlamaCppBackend` / `MockBackend` en el proceso llamador, `LlamaServerAdapter` en un proceso supervisado y los clientes `httpx` de proveedores (`openai_compatible.py`, `anthropic.py`, `gemini.py`). `optimizer.py` valida el GGUF, ajusta la carga a la memoria libre y repite en el procesador si falla la gráfica. `InferenceGateway` elige el modelo por tarea, aplica la política del workspace y mantiene un único modelo local cargado. El chat y los agentes lo usan. |
 | `apps.models_registry` | `ProviderConfig`, `ModelRoleAssignment`, `LocalModel` | `/models/`, `<id>/`, `explore/`, `tasks/`, `providers/` y sus acciones por POST | `manager.py` mantiene el catálogo de modelos GGUF: los de la carpeta de KronCode, visibles para todas las cuentas, y los enlazados desde otra carpeta, visibles sólo para quien los enlazó. Busca y descarga de Hugging Face (`hf_client.py`), carga, libera, asigna por tarea, mide la velocidad (`benchmark.py`), elimina y comprueba proveedores. `gguf_inspector.py` lee cabeceras GGUF, agrupa modelos divididos y marca plantillas peligrosas; los motores locales lo usan antes de cargar un modelo. El chat permite elegir su modelo, también entre los registrados en el catálogo (`selection.py`). Cada acción es un formulario que funciona sin JavaScript; `static/js/ide/model-manager.js` añade la memoria y las descargas en vivo. Las tareas Rápido y Embeddings se pueden asignar, pero ninguna función las usa todavía. |
-| `apps.runtime` | `InferenceJob`, `DownloadTask` | `/runtime/downloads/` (JSON y SSE) | `downloader.py` descarga modelos en hilos del servidor, con pausa, reanudación y verificación SHA-256. Se inician y controlan desde `/models/`. `run_local_web` inicia un worker supervisado que procesa `InferenceJob`. Las vistas de chat y agentes aún ejecutan inferencia por sus propios flujos. |
+| `apps.runtime` | `InferenceJob`, `DownloadTask` | `/runtime/downloads/` (JSON y SSE) | `downloader.py` descarga modelos en hilos del servidor, con pausa, reanudación y verificación SHA-256. Se inician y controlan desde `/models/`. `run_local_web` inicia un worker supervisado que procesa `InferenceJob`. Las vistas de chat y agentes aún ejecutan inferencia por sus propios flujos. `terminal.py` abre la terminal de cada workspace por WebSocket (sección 3.8). |
 | `apps.audit` | `AuditEvent` | `/audit/` | Registra login, logout y ejecuciones de herramientas. La vista paginada muestra eventos propios y permite a superusuarios consultar por usuario. |
 
 ---
@@ -159,6 +160,16 @@ El punto de entrada ASGI valida host, puerto y origen antes de servir archivos e
 - **Apertura rápida:** `Ctrl+P` busca entre las rutas de `paths/` por letras en orden, con más peso a las del nombre del archivo, y muestra las 50 mejores; `ruta:12` abre en la línea 12 y `Ctrl+G` va a una línea del archivo activo. La lista se pide al abrir el diálogo y otra vez tras cambios en el explorador; filtrar no hace peticiones.
 - **Archivos con credenciales:** se abren tras un aviso y muestran *Excluido del contexto de la IA*. Sus palabras no se sugieren en otros archivos.
 - **Lenguajes:** resaltado, autocompletado por palabras y búsqueda y reemplazo para todos los de Monaco. JavaScript y TypeScript sólo validan la sintaxis, porque el editor no conoce el resto del proyecto.
+
+### 3.8 Terminal del workspace (`/ws/projects/<id>/terminal/`)
+
+`config/asgi.py` y el servidor Desktop envían las conexiones WebSocket a `terminal_router` antes de Django, que sólo atiende HTTP. Uvicorn usa `wsproto`. Cada conexión abre una shell en la raíz del workspace: PowerShell 7, Windows PowerShell o CMD sobre ConPTY (`pywinpty`) en Windows, y `$SHELL` sobre un PTY (`ptyprocess`) en Linux y macOS, donde es shell de login.
+
+- **Protocolo:** JSON. El cliente envía `{"type": "input", "data"}` y `{"type": "resize", "cols", "rows"}`; el tamaño inicial va en `?cols=&rows=`. El servidor envía `{"type": "output", "data"}` y, cuando la shell termina, `{"type": "exit", "code"}` y un cierre `1000`.
+- **Acceso:** antes de aceptar exige `Origin` igual a `http://<Host>`, la cookie de una sesión activa (en Desktop, la de este arranque) y que el workspace sea del usuario. Los rechazos se cierran con `4403` (origen o sesión), `4404` (workspace o ruta), `4429` (ya hay 8 terminales), `4400` (mensaje no válido) y `1011` (no se pudo abrir la shell). El guardián ASGI rechaza con `4403` cualquier WebSocket de otro host u origen.
+- **Procesos:** en Windows la shell queda en un Job Object que termina su árbol al cerrar la conexión o el servidor; ConPTY la crea un instante antes de la asignación. En POSIX la shell lidera su sesión y se cierra con `SIGKILL` a su grupo; los procesos que el usuario mueve a otra sesión (`setsid`, `nohup`) quedan fuera. El `ProcessSupervisor` del servidor custodia cada shell (`adopt`/`release`) y la detiene al apagarse.
+- **Entorno:** el del usuario, sin las variables `KRONCODE_*`, `DJANGO_*`, `LLAMA_API_KEY` ni las del bundle, con `TERM=xterm-256color`. Si KronCode ignora `Ctrl+C`, la shell lo recibe igualmente.
+- **Flujo:** la salida se lee en hilos propios por bloques de 16 KB y no se lee el siguiente hasta enviar el anterior.
 
 ---
 

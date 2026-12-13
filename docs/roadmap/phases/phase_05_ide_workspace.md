@@ -1,6 +1,6 @@
 # Etapa 5 — Development Workspace (IDE)
 
-> **Estado de la Etapa:** `En progreso` (`13 SP` · 3 tareas · Hito objetivo: **`v0.5.0-mvp`**)
+> **Estado de la Etapa:** `En progreso` (`8 SP` · 2 tareas · Hito objetivo: **`v0.5.0-mvp`**)
 > **Objetivo de la Etapa:** Construir el entorno de desarrollo integrado de KronCode sobre Django Templates, tokens CSS BLANDSKRON y JavaScript modular 100 % offline, incorporando layout multipanel redimensionable, explorador completo CRUD, **Monaco Editor** multipestaña, visor de diferencias, terminal interactiva real **xterm.js** (ConPTY/POSIX PTY), búsqueda global y Panel de Problemas.
 
 ---
@@ -20,26 +20,8 @@
 > El editor (`KC-05-T03`) está terminado: Monaco 0.58.0 en `static/vendor/monaco/`, cargado por `static/js/ide/editor.js` al abrir el primer archivo. `KronCode.ide.editor.load()` devuelve `monaco`; `KronCode.ide.tabs.open(ruta, línea)` abre un archivo, y el evento `kroncode:file` avisa del archivo activo. El idioma (`nls/lang/es.js`) se carga como script antes del cargador AMD, porque no es un módulo.
 >
 > La comparación y la apertura rápida (`KC-05-T04`) están terminadas. `KronCode.ide.diff.open({ key, path, original, originalLabel, modified | model, modifiedLabel })` abre una comparación en una pestaña: el lado modificado es texto de sólo lectura o el modelo de un archivo abierto, que se edita y se guarda con `Ctrl+S`. Las propuestas del agente (`KC-07-T07`) y los cambios de Git (`KC-08-T03`) pueden usarla así. Otras pestañas que no son archivos se añaden con `KronCode.ide.tabs.addView`. La lista de rutas para `Ctrl+P` está en `GET /api/projects/<id>/fs/paths/`.
-
-#### `KC-05-T05` — Construir Terminal Engine backend ASGI WebSocket sobre `pywinpty` (ConPTY Windows) y `ptyprocess` (POSIX PTY)
-- **Identificador único:** `KC-05-T05`
-- **Título:** Construir Terminal Engine backend ASGI WebSocket sobre `pywinpty` (ConPTY Windows) y `ptyprocess` (POSIX PTY)
-- **Descripción:** Implementar `apps/runtime/terminal.py` y el endpoint WebSocket ASGI `/ws/projects/<ws_id>/terminal/` en `config/asgi.py`: abstracción multiplataforma que abre una pseudo-terminal nativa (`pywinpty.PtyProcess` sobre ConPTY en Windows detectando PowerShell/CMD; `ptyprocess.PtyProcessUnicode` en Linux/macOS detectando `$SHELL`) iniciada en `workspace.root_path`, con soporte bidireccional asíncrono de entrada/salida, eventos `resize(cols, rows)`, límite de sesiones concurrentes y terminación garantizada al cerrar el WebSocket o el `ProcessSupervisor`.
-- **Objetivo:** Proveer una terminal real interactiva para el desarrollador humano dentro de KronCode.
-- **Justificación técnica:** Un simple formulario HTTP de comandos no permite usar REPLs (`python`, `manage.py shell`), `git` interactivo, colores ANSI ni `Ctrl+C`.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-01-T04` (paralelizable con `KC-05-T03`).
-- **Archivos o componentes afectados:** `apps/runtime/terminal.py`, `config/asgi.py`, `requirements.txt` (`pywinpty; sys_platform == 'win32'`, `ptyprocess; sys_platform != 'win32'`), `apps/runtime/tests/test_terminal_pty.py`.
-- **Cambios requeridos:** Router ASGI ligero para HTTP + WebSocket (sin requerir Redis), validación de sesión autenticada y cabecera `Origin` en el handshake WebSocket, registro del PID de la shell en `ProcessSupervisor`.
-- **Riesgos:** Bloqueo del event loop asyncio al leer descriptores PTY síncronos (ejecutar lecturas bloqueantes en `asyncio.to_thread` con cola acotada y *backpressure* ante salidas masivas como `cat` de un archivo grande).
-- **Consideraciones de seguridad:** **Crítico (`TM-13`/`TM-15`):** El handshake WebSocket debe verificar obligatoriamente cookie de sesión autenticada + `Host == 127.0.0.1:<port>` + `Origin == http://127.0.0.1:<port>` antes de aceptar (`websocket.accept()`); rechazar con `4403` cualquier conexión sin origen válido para impedir Cross-Site WebSocket Hijacking (CSWSH).
-- **Criterios de aceptación:** Conexión WebSocket autenticada abre shell real en el directorio del workspace, transmite stdout/stderr ANSI, procesa `resize`, envía `Ctrl+C` (`\x03`), mata el proceso PTY al desconectar y rechaza conexiones WebSocket anónimas o con `Origin` externo.
-- **Pruebas requeridas:** Tests asíncronos de integración WebSocket PTY (comando eco, resize, cierre sin proceso huérfano y test de seguridad CSWSH con `Origin: https://evil.com`).
-- **Evidencias esperadas:** `pytest apps/runtime/tests/test_terminal_pty.py` en verde.
-- **Definition of Done:** Cumple `RF-IDE-03`, `SEC-NET-02` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `Desktop Application Engineer`, `Python/Django Engineer`, `Cybersecurity Engineer`.
+>
+> El motor de terminal (`KC-05-T05`) está terminado: `apps/runtime/terminal.py` atiende `ws://127.0.0.1:<puerto>/ws/projects/<id>/terminal/?cols=N&rows=N`. El cliente envía `{"type": "input", "data"}` y `{"type": "resize", "cols", "rows"}`; recibe `{"type": "output", "data"}` y, al terminar la shell, `{"type": "exit", "code"}` y un cierre `1000`. Los rechazos se cierran con `4403` (origen o sesión), `4404` (workspace o ruta), `4429` (más de 8 terminales), `4400` (mensaje inválido) y `1011` (no se pudo abrir la shell). Es lo que usará `static/js/ide/terminal.js` en `KC-05-T06`.
 
 #### `KC-05-T06` — Vendorizar e integrar `xterm.js` offline (múltiples sesiones, resize automático, búsqueda, consola de ejecución)
 - **Identificador único:** `KC-05-T06`

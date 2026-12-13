@@ -26,3 +26,13 @@ El arranque de escritorio incorpora `keyring>=25.7,<26`, aprobado para acceder a
 
 - **`PyGObject==3.50.0` (sólo Linux, compilación):** Es el enlace que pywebview 6.2 necesita para WebKitGTK y la versión que fija en su extra `gtk`. Entra en el bundle; GTK, WebKitGTK y las bibliotecas base se toman del sistema. El paquete `.deb` las declara como dependencias y la AppImage las requiere instaladas. Copiarlas en el bundle mezclaría versiones con los controladores gráficos y los procesos auxiliares de WebKit.
 - **Herramientas de compilación:** Inno Setup 6 para Windows, `dpkg-deb` para Debian y `appimagetool` 1.9.1 con un runtime fijado por SHA-256 para AppImage. No forman parte de la aplicación.
+
+## Dependencias de KC-05-T05
+
+La terminal del IDE necesita WebSockets en Uvicorn y una pseudo-terminal nativa. Aprobadas el 2026-12-13:
+
+- **`wsproto>=1.2,<2`:** Implementación WebSocket de Uvicorn (`ws="wsproto"`). Es Python puro y se apoya en `h11`, que Uvicorn ya usa para HTTP. Se prefiere a `websockets` porque no añade extensiones compiladas al bundle.
+- **`pywinpty>=2.0.15,<3` (sólo Windows):** Enlace con ConPTY, la pseudo-consola nativa de Windows 10 1809 y posteriores. KronCode usa su API de bajo nivel (`winpty.PTY`) con lecturas no bloqueantes, porque una lectura bloqueante no vuelve si la shell muere, y pone la shell en un Job Object propio.
+- **`ptyprocess>=0.7,<1` (sólo Linux y macOS):** Crea la shell en un PTY como líder de su sesión, de modo que su grupo de procesos se puede cerrar entero.
+
+Las tres tienen licencia MIT y funcionan sin conexión. `packaging/pyinstaller/kroncode.spec` las incluye en el bundle.

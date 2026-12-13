@@ -66,8 +66,11 @@ class DesktopSession:
         request.session.cycle_key()
         request.session[_SESSION_KEY] = self._launch_id
 
+    def permits_session(self, session, user):
+        return session.get(_SESSION_KEY) == self._launch_id and self.permits_user(user)
+
     def permits_request(self, request):
-        return request.session.get(_SESSION_KEY) == self._launch_id and self.permits_user(request.user)
+        return self.permits_session(request.session, request.user)
 
 
 def select_desktop_profile(username, require_password, registered_profile_id=None):
@@ -92,12 +95,16 @@ def select_desktop_profile(username, require_password, registered_profile_id=Non
 
 
 def desktop_session_for(request):
-    return getattr(request, "scope", {}).get(_SCOPE_KEY)
+    return desktop_session_in_scope(getattr(request, "scope", {}))
+
+
+def desktop_session_in_scope(scope):
+    return scope.get(_SCOPE_KEY)
 
 
 def bind_desktop_session(application, session):
     async def with_session(scope, receive, send):
-        if scope["type"] == "http":
+        if scope["type"] in {"http", "websocket"}:
             scope = {**scope, _SCOPE_KEY: session}
         await application(scope, receive, send)
 

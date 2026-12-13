@@ -34,7 +34,7 @@
     },
     "apps.runtime": {
       "roadmap_action": "REFACTOR",
-      "status": "implemented_supervisor_and_local_worker"
+      "status": "implemented_supervisor_local_worker_and_terminal"
     },
     "apps.tools": {
       "roadmap_action": "REFACTOR",
@@ -105,6 +105,7 @@
     "HubClient": "apps/models_registry/hf_client.py",
     "InferenceError": "apps/inference/exceptions.py",
     "InferenceGateway": "apps/inference/gateway.py",
+    "JobCustody": "apps/runtime/win32_job.py",
     "JobProcess": "apps/runtime/win32_job.py",
     "KeyringVaultService": "apps/accounts/vault.py",
     "LlamaCppBackend": "apps/inference/backends/llamacpp.py",
@@ -114,6 +115,7 @@
     "ModelManager": "apps/models_registry/manager.py",
     "OpenAICompatibleAdapter": "apps/inference/backends/openai_compatible.py",
     "ProcessSupervisor": "apps/runtime/supervisor.py",
+    "TerminalManager": "apps/runtime/terminal.py",
     "RecoveryActions": "desktop/recovery.py",
     "ToolRegistry": "apps/tools/registry.py",
     "WorkspaceService": "apps/projects/services.py",
@@ -132,7 +134,8 @@
     "plan_load": "apps/inference/optimizer.py",
     "redact_secrets": "apps/audit/utils.py",
     "register_worker": "apps/runtime/local_worker.py",
-    "serve_local_static": "apps/core/static_asgi.py"
+    "serve_local_static": "apps/core/static_asgi.py",
+    "terminal_router": "apps/runtime/terminal.py"
   },
   "slogan": "Your Code. Your Models. Your Agents.",
   "standalone_tests": {

@@ -1,6 +1,9 @@
 Django>=5.2,<5.3
 python-dotenv>=1.0.1
 uvicorn>=0.30,<1
+wsproto>=1.2,<2
+pywinpty>=2.0.15,<3; sys_platform == "win32"
+ptyprocess>=0.7,<1; sys_platform != "win32"
 platformdirs>=4,<5
 httpx>=0.28,<1
 pydantic>=2.7.1

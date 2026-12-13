@@ -317,5 +317,5 @@ class ASGIHostGuardTests(SimpleTestCase):
         same_origin = [(b"origin", b"http://127.0.0.1:9000")]
         self.assertEqual((await self.request(headers=host, method="POST"))["status"], 403)
         self.assertEqual((await self.request(headers=host + same_origin, method="POST"))["status"], 204)
-        self.assertEqual((await self.request(headers=host, websocket=True))["code"], 1008)
+        self.assertEqual((await self.request(headers=host, websocket=True))["code"], 4403)
         self.assertEqual((await self.request(headers=host + same_origin, websocket=True))["type"], "websocket.accept")

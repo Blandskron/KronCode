@@ -18,7 +18,7 @@ El proyecto es un **Monolito Modular Django**. El código de dominio reside en `
 - `apps/tools`: Catálogo de herramientas con esquemas Pydantic (evoluciona con `PermissionEngine` determinista y `shell=False` estricto).
 - `apps/inference`: Contratos Pydantic y adaptadores de inferencia (evoluciona al `Universal Inference Gateway` BYOM/BYOK/BYOE).
 - `apps/models_registry`: `manager.py` administra el catálogo de modelos GGUF (`LocalModel`), las descargas de Hugging Face, la carga, la medición y la asignación por tarea (`ModelRoleAssignment`), y guarda y comprueba proveedores (`ProviderConfig`). Sus pantallas están en `/models/`.
-- `apps/runtime`: `ProcessSupervisor`, worker local supervisado y cola `InferenceJob`. Los adaptadores de inferencia persistente, terminal y descargas se incorporarán en tareas posteriores.
+- `apps/runtime`: `ProcessSupervisor`, worker local supervisado, cola `InferenceJob`, descargas (`downloader.py`) y motor de terminal por WebSocket sobre ConPTY/PTY (`terminal.py`).
 - `desktop/` y `kroncode_app.py`: launcher, servidor Uvicorn embebido, ventana `pywebview` y pantalla de recuperación. `packaging/` contiene el bundle `PyInstaller`.
 - `static/kds/`, `static/css/` y `templates/components/`: Kron Design System, identidad de KronCode y componentes de plantilla ([`docs/design-system/DESIGN_SYSTEM.md`](docs/design-system/DESIGN_SYSTEM.md)).
 - `apps/audit`: Censura de secretos (`redact_secrets`) y eventos de auditoría (`AuditEvent`, evoluciona al `Audit Engine & Privacy Inspector`).

@@ -133,6 +133,7 @@ class DesktopNetworkTests(SimpleTestCase):
                 ).status_code, 403)
                 self.assertEqual(client.get("/api/core/ping/", headers={
                     "Connection": "Upgrade", "Upgrade": "websocket", "Origin": "https://example.invalid",
+                    "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
                 }).status_code, 403)
                 self.assertEqual(client.post(HANDSHAKE, headers={"Origin": "https://example.invalid"}).status_code, 403)
                 self.assertEqual(client.post(HANDSHAKE, headers={"Origin": launch["origin"]}).status_code, 403)
