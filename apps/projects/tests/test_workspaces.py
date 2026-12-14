@@ -236,7 +236,7 @@ class WorkspaceIdeTests(TestCase):
         response, html = self.page()
         self.assertIn(f'data-tree-url="/api/projects/{self.workspace.pk}/fs/tree/"', html)
         self.assertIn('data-monaco="/static/vendor/monaco/vs"', html)
-        for name in ("files", "editor", "tabs", "diff-viewer", "explorer", "quick-open", "shortcuts"):
+        for name in ("files", "editor", "tabs", "diff-viewer", "explorer", "global-search", "quick-open", "problems-panel", "terminal", "shortcuts"):
             self.assertIn(f'src="/static/js/ide/{name}.js"', html)
         self.assertNotRegex(html, r'(?:src|href)="https?://')
         self.assertIn("script-src 'self'", response.headers["Content-Security-Policy"])
@@ -272,6 +272,8 @@ class WorkspaceIdeTests(TestCase):
             "El panel de Git aún no está disponible", "aún no administra skills",
         ):
             self.assertIn(text, html)
+        self.assertNotIn("KronCode aún no analiza el código en busca de problemas", html)
+        self.assertIn('data-problems="list"', html)
 
     def test_terminal_view_points_to_the_workspace_socket(self):
         _, html = self.page()

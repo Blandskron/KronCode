@@ -141,8 +141,25 @@
                     </div>
                     <div class="ide__termbox ide__xterm-screen" data-console="host" hidden></div>
                 </div>
-                <div class="ide__view" role="tabpanel" id="ide-view-problems" aria-labelledby="ide-tab-problems" tabindex="0"{% if layout.panel_view != 'problems' %} hidden{% endif %}>
-                    {% include 'components/empty.html' with icon="circle-alert" text="KronCode aún no analiza el código en busca de problemas." compact=True only %}
+                <div class="ide__view ide__problems-view" role="tabpanel" id="ide-view-problems" aria-labelledby="ide-tab-problems" tabindex="0"
+                     data-root="{{ workspace.root_path }}"{% if layout.panel_view != 'problems' %} hidden{% endif %}>
+                    <div class="ide__probbar">
+                        <span class="segmented" role="group" aria-label="Filtrar problemas por tipo">
+                            <button type="button" data-problems-filter="all" aria-pressed="true">Todos</button>
+                            <button type="button" data-problems-filter="error" aria-pressed="false">Errores</button>
+                            <button type="button" data-problems-filter="warning" aria-pressed="false">Advertencias</button>
+                        </span>
+                        <span class="small muted" data-problems="summary" role="status">Sin problemas</span>
+                        <span class="ide__filebar-actions push">
+                            <button type="button" class="btn btn--sm btn--ghost" data-problems="clear" disabled>Limpiar capturados</button>
+                        </span>
+                    </div>
+                    <div class="ide__probbox" role="region" aria-label="Lista de problemas" tabindex="0">
+                        <ul class="ide__problems" data-problems="list" aria-label="Problemas detectados" hidden></ul>
+                        <div data-problems="empty">
+                            {% include 'components/empty.html' with icon="circle-check" text="No hay problemas detectados en los archivos abiertos ni en las salidas recientes." compact=True only %}
+                        </div>
+                    </div>
                 </div>
             </section>
         </div>
@@ -229,7 +246,9 @@
 <script src="{% static 'js/ide/tabs.js' %}"></script>
 <script src="{% static 'js/ide/diff-viewer.js' %}"></script>
 <script src="{% static 'js/ide/explorer.js' %}"></script>
+<script src="{% static 'js/ide/global-search.js' %}"></script>
 <script src="{% static 'js/ide/quick-open.js' %}"></script>
+<script src="{% static 'js/ide/problems-panel.js' %}"></script>
 <script src="{% static 'js/ide/terminal.js' %}"></script>
 <script src="{% static 'js/ide/shortcuts.js' %}"></script>
 {% endblock %}

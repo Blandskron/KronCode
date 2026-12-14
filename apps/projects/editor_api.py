@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr, Valida
 
 from apps.audit.models import AuditEvent
 
-from . import files
+from . import files, search_service
 from .models import Workspace
 from .services import FileSystemException
 
@@ -44,6 +44,26 @@ class _Rename(_Body):
 class _Delete(_Body):
     recursive: StrictBool = False
     etag: StrictStr | None = None
+
+
+class _ReplaceTarget(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: StrictStr = Field(min_length=1, max_length=4096)
+    etag: StrictStr = Field(min_length=1, max_length=128)
+
+
+class _Replace(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: StrictStr = Field(min_length=1, max_length=1024)
+    replacement: StrictStr = Field(default="", max_length=4096)
+    regex: StrictBool = False
+    case_sensitive: StrictBool = False
+    glob: StrictStr = Field(default="", max_length=1024)
+    dry_run: StrictBool = True
+    detail_path: StrictStr | None = Field(default=None, max_length=4096)
+    targets: list[_ReplaceTarget] = Field(default_factory=list, max_length=search_service.MAX_REPLACE_FILES)
 
 
 def _error(code, message, status, **details):
@@ -144,4 +164,44 @@ def delete(request, workspace, body):
         workspace, body.path, recursive=body.recursive, etag=body.etag, acknowledge=body.acknowledge,
     )
     _audit(request, workspace, f"{'Carpeta eliminada' if result['is_dir'] else 'Archivo eliminado'} desde el editor: {result['path']}")
+    return result
+
+
+@_endpoint(GET=None)
+def search(request, workspace, body):
+    return search_service.search(
+        workspace,
+        request.GET.get("q", ""),
+        regex=request.GET.get("regex") in {"true", "1"},
+        case_sensitive=request.GET.get("case") in {"true", "1"},
+        glob=request.GET.get("glob", ""),
+    )
+
+
+@_endpoint(POST=_Replace)
+def replace(request, workspace, body):
+    if body.dry_run:
+        return search_service.preview_replace(
+            workspace,
+            body.query,
+            body.replacement,
+            regex=body.regex,
+            case_sensitive=body.case_sensitive,
+            glob=body.glob,
+            detail_path=body.detail_path,
+        )
+    result = search_service.apply_replace(
+        workspace,
+        body.query,
+        body.replacement,
+        [{"path": target.path, "etag": target.etag} for target in body.targets],
+        regex=body.regex,
+        case_sensitive=body.case_sensitive,
+    )
+    if result["replaced_files"]:
+        _audit(
+            request,
+            workspace,
+            f"Reemplazo global desde el editor en {result['replaced_files']} archivos ({result['total_replacements']} cambios)",
+        )
     return result

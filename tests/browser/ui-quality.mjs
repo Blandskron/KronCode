@@ -36,6 +36,19 @@ const screens = [
   { name: 'workspace-atajos', path: `/projects/${ids.workspace}/`, open: 'shortcuts-dialog' },
   { name: 'workspace-busqueda', path: `/projects/${ids.workspace}/?view=search&q=total` },
   { name: 'workspace-sin-coincidencias', path: `/projects/${ids.workspace}/?view=search&q=inexistente` },
+  { name: 'workspace-reemplazo', path: `/projects/${ids.workspace}/?view=search&q=total`, act: async (page) => {
+    await page.click('[data-search-mode="replace"]');
+    await page.fill('#ide-replace-input', 'subtotal');
+    await page.click('[data-replace-preview]');
+    await page.waitForSelector('.ide__replace-item');
+  } },
+  { name: 'workspace-problemas', path: `/projects/${ids.editor}/?view=explorer`, act: async (page) => {
+    await page.evaluate(() => {
+      window.KronCode.ide.openPanelView('problems');
+      window.KronCode.ide.problems.ingest('app.py:2:5: F401 variable sin usar\napp.py:1:1: warning: revisar tipo', 'linter');
+    });
+    await page.waitForSelector('.ide__problem');
+  } },
   { name: 'workspace-archivo', path: `/projects/${ids.editor}/?view=explorer`, act: (page) => openFile(page, 'app.py') },
   { name: 'workspace-credenciales', path: `/projects/${ids.editor}/?view=explorer`, act: openSecret, expected: /^403 .*\/fs\/file\/$/ },
   { name: 'workspace-eliminar', path: `/projects/${ids.editor}/?view=explorer`, act: async (page) => {
@@ -736,6 +749,72 @@ const flows = {
     check(await page.locator('#ide-editor-tabs .ide__tab').count() === 2, 'La búsqueda pierde las pestañas');
     await page.click('[data-search-clear]');
     await page.waitForFunction(() => !document.querySelector('[data-open]'));
+  },
+  async 'la búsqueda filtra con regex y glob, previsualiza el diff y reemplaza en varios archivos'(page) {
+    await page.goto(origin + `/projects/${ids.workspace}/?view=explorer`);
+    await row(page, 'src').click();
+    await page.waitForSelector('#ide-tree [data-path="src/orders.py"]');
+    await openFile(page, 'src/orders.py');
+    await page.keyboard.press('Control+Shift+F');
+    await page.click('[data-search-opt="regex"]');
+    await page.fill('#q', '(sin_cerrar');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#ide-search-error:not([hidden])');
+    check(await page.getAttribute('#q', 'aria-invalid') === 'true', 'No marca la regex inválida');
+
+    await page.fill('#q', 'total\\(');
+    await page.fill('#ide-search-glob', '*.py');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.ide__result[data-open="src/orders.py"]');
+    check(await page.locator('.ide__result').count() === 1, 'El filtro glob no excluyó README.md');
+
+    await page.click('[data-search-opt="regex"]');
+    await page.fill('#ide-search-glob', '');
+    await page.fill('#q', 'total');
+    await page.click('[data-search-mode="replace"]');
+    await page.fill('#ide-replace-input', 'importe_total');
+    await page.click('[data-replace-preview]');
+    await page.waitForSelector('.ide__replace-item');
+    check(await page.locator('.ide__replace-item').count() === 2, 'La vista previa no lista los 2 archivos');
+
+    await page.click('[data-replace-diff="src/orders.py"]');
+    await page.waitForFunction(() => !document.getElementById('ide-diff').hidden);
+    await page.waitForFunction(() => document.getElementById('ide-diff-host').innerText.replace(/\u00a0/g, ' ').includes('importe_total'));
+
+    await page.click('[data-replace-apply]');
+    await page.waitForSelector('#ide-ask[open]');
+    check((await focused(page)).label === 'Cancelar', 'El foco del reemplazo no empieza en Cancelar');
+    await page.click('#ide-ask [data-ask-actions] button');
+    await page.locator('#toasts', { hasText: 'Reemplazados' }).waitFor();
+    await page.click('#ide-editor-tabs [title="src/orders.py"]');
+    await page.waitForFunction(() => document.querySelector('#ide-monaco .view-lines').innerText.includes('importe_total'));
+  },
+  async 'el panel de problemas recoge errores del editor y de pruebas y salta a la línea'(page) {
+    await page.goto(origin + `/projects/${ids.editor}/?view=explorer`);
+    await page.evaluate(() => window.KronCode.ide.openPanelView('problems'));
+    await openFile(page, 'datos.json');
+    await page.locator('#ide-monaco .monaco-editor').first().click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('{invalido');
+    await page.waitForSelector('#ide-tab-problems [data-problems-badge]');
+
+    await page.click('#ide-tab-problems');
+    await page.waitForSelector('.ide__problem[data-problem-path="datos.json"]');
+    await page.evaluate(() => {
+      window.KronCode.ide.console.write('Traceback (most recent call last):\n  File "app.py", line 4, in total\n    return sum(items)\nTypeError: fallo simulado\n');
+    });
+    await page.waitForSelector('.ide__problem[data-problem-path="app.py"]');
+    await page.click('[data-problems-filter="error"]');
+    await page.click('.ide__problem[data-problem-path="app.py"]');
+    await page.waitForFunction(() => document.querySelector('#ide-file [data-file="path"]').textContent === 'app.py');
+    await page.waitForFunction(() => document.querySelector('#ide-file-status [data-file="position"]').textContent.startsWith('Línea 4,'));
+
+    await page.click('[data-problems="clear"]');
+    await page.waitForFunction(() => !document.querySelector('.ide__problem[data-problem-path="app.py"]'));
+    await page.click('#ide-editor-tabs [title="datos.json"]');
+    await page.keyboard.press('Alt+w');
+    await page.getByRole('button', { name: 'Cerrar sin guardar' }).click();
+    await page.waitForFunction(() => !document.querySelector('#ide-tab-problems [data-problems-badge]'));
   },
   async 'la terminal ejecuta comandos, se ajusta al panel y abre rutas en el editor'(page) {
     await page.goto(origin + `/projects/${ids.editor}/?view=explorer`, { waitUntil: 'networkidle' });

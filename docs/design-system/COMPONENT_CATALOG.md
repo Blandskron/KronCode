@@ -59,7 +59,6 @@ Maquetas en `kds/patterns/workbench.css`. **Las de esta tabla no corresponden a 
 
 | Patrón | Etapa del roadmap |
 |---|---|
-| Editor y terminal | 5 |
 | Permisos | 7 |
 | Cambios Git (`change--added`, `--modified`, `--deleted`) | 8 |
 

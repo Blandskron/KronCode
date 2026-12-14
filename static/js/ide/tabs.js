@@ -224,12 +224,12 @@
     else if (active) ide.editor.focus();
   }
 
-  async function open(path, line) {
+  async function open(path, line, column) {
     try {
       var doc = await getDoc(path);
       if (!doc || !docs.includes(doc)) return;
       activate(doc);
-      if (line) ide.editor.goTo(line);
+      if (line) ide.editor.goTo(line, column);
       ide.editor.focus();
     } catch (error) {
       fail(error);
@@ -484,6 +484,26 @@
       ide.editor.focus();
     },
     unsavedUnder: function (path) { return under(path).filter(isDirty).length; },
+    unsavedPaths: function (paths) {
+      var wanted = new Set(paths);
+      return docs.filter(function (doc) { return wanted.has(doc.path) && isDirty(doc); })
+        .map(function (doc) { return doc.path; });
+    },
+    savePaths: async function (paths) {
+      var wanted = new Set(paths);
+      for (var doc of docs) {
+        if (wanted.has(doc.path) && isDirty(doc) && !await save(doc)) return false;
+      }
+      return true;
+    },
+    syncReplaced: async function (items) {
+      for (var item of items) {
+        var doc = find(item.path);
+        if (doc && !isDirty(doc)) {
+          try { await reload(doc); } catch (e) { /* si se cerró mientras tanto, continúa */ }
+        }
+      }
+    },
     settle: function (path) { return Promise.all(under(path).map(function (doc) { return doc.saving; })); },
     renamed: renamed,
     removed: function (path) { under(path).forEach(discard); }

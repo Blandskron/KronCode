@@ -16,28 +16,61 @@
 </section>
 
 <section class="ide__view" role="tabpanel" id="ide-view-search" aria-labelledby="ide-tab-search" tabindex="0"{% if layout.view != 'search' %} hidden{% endif %}>
-    <div class="ide__head"><h2>Búsqueda</h2></div>
-    <form class="ide__block stack stack-3" method="get" role="search">
+    <div class="ide__head">
+        <h2>Búsqueda</h2>
+        <button type="button" class="btn btn--sm btn--ghost" data-search-mode="replace" aria-expanded="false" aria-controls="ide-search-replace">Reemplazar</button>
+    </div>
+    <form class="ide__block stack stack-3" id="ide-search-form" method="get" role="search">
         <input type="hidden" name="view" value="search">
+        <input type="hidden" name="case" value="{{ search_case|yesno:'1,' }}" data-search-hidden="case">
+        <input type="hidden" name="regex" value="{{ search_regex|yesno:'1,' }}" data-search-hidden="regex">
         <div class="field">
-            <label for="q">Texto exacto en los archivos</label>
-            <input type="search" id="q" name="q" value="{{ query }}" spellcheck="false" required data-page-focus>
+            <label for="q">Buscar en los archivos</label>
+            <input type="search" id="q" name="q" value="{{ query }}" autocomplete="off" spellcheck="false" required data-page-focus aria-describedby="ide-search-error">
+            <p class="field__error" id="ide-search-error" role="alert" hidden>{% icon "circle-alert" "sm" %}<span></span></p>
         </div>
-        <div class="row">
-            <button type="submit" class="btn btn--sm">Buscar</button>
-            {% if query %}<a class="btn btn--sm btn--ghost" href="?view=search" data-search-clear>Limpiar</a>{% endif %}
+        <div class="ide__search-opts" role="group" aria-label="Opciones de búsqueda">
+            <button type="button" class="btn btn--sm ide__toggle-btn" data-search-opt="case" aria-pressed="{{ search_case|yesno:'true,false' }}">Mayúsculas</button>
+            <button type="button" class="btn btn--sm ide__toggle-btn" data-search-opt="regex" aria-pressed="{{ search_regex|yesno:'true,false' }}">Expresión regular</button>
+        </div>
+        <div class="field">
+            <label for="ide-search-glob">Filtrar archivos</label>
+            <input type="text" id="ide-search-glob" name="glob" value="{{ search_glob }}" autocomplete="off" spellcheck="false" placeholder="Ej.: *.py, !tests/**">
+        </div>
+        <div class="stack stack-3" id="ide-search-replace" hidden>
+            <div class="field">
+                <label for="ide-replace-input">Reemplazar por</label>
+                <input type="text" id="ide-replace-input" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="row row--wrap">
+                <button type="button" class="btn btn--sm" data-replace-preview>Previsualizar reemplazo</button>
+                <button type="button" class="btn btn--sm" data-replace-apply hidden disabled>Reemplazar</button>
+            </div>
+        </div>
+        <div class="row row--wrap">
+            <button type="submit" class="btn btn--sm" data-search-submit>Buscar</button>
+            <a class="btn btn--sm btn--ghost" href="?view=search" data-search-clear{% if not query and not search_glob %} hidden{% endif %}>Limpiar</a>
         </div>
     </form>
-    {% if results %}
-    <p class="ide__note" data-search-summary>{{ results|length }} coincidencia{{ results|length|pluralize }} en todo el workspace. Se muestran hasta 5 por archivo y 50 en total.</p>
-    <ul class="ide__results">
-        {% for result in results %}
-        <li><button type="button" class="ide__result" data-open="{{ result.file }}" data-line="{{ result.line_number }}"><span class="ide__result-file">{{ result.file }}<span class="muted">, línea {{ result.line_number }}</span></span><code>{{ result.content }}</code></button></li>
-        {% endfor %}
-    </ul>
-    {% elif query and results is not None %}
-        {% include 'components/empty.html' with icon="search" text="Ningún archivo legible contiene ese texto. No se distinguen mayúsculas de minúsculas." compact=True only %}
-    {% endif %}
+    <div id="ide-search-output">
+        {% if search_data and results %}
+        <p class="ide__note" data-search-summary>
+            {% if search_data.total == 1 %}
+            1 coincidencia en todo el workspace (1 archivo de {{ search_data.scanned_files }} inspeccionado{{ search_data.scanned_files|pluralize }}).
+            {% else %}
+            {{ search_data.total }} coincidencias en {{ search_data.file_count }} archivo{{ search_data.file_count|pluralize }} (de {{ search_data.scanned_files }} inspeccionado{{ search_data.scanned_files|pluralize }}).
+            {% endif %}
+            {% if search_data.truncated %} Se muestran las primeras {{ results|length }}.{% endif %}
+        </p>
+        <ul class="ide__results">
+            {% for result in results %}
+            <li><button type="button" class="ide__result" data-open="{{ result.file }}" data-line="{{ result.line_number }}" data-col="{{ result.column|default:1 }}"><span class="ide__result-file">{{ result.file }}<span class="muted">, línea {{ result.line_number }}</span></span><code>{{ result.content }}</code></button></li>
+            {% endfor %}
+        </ul>
+        {% elif query and results is not None %}
+            {% include 'components/empty.html' with icon="search" text="Ningún archivo legible contiene ese texto." compact=True only %}
+        {% endif %}
+    </div>
 </section>
 
 <section class="ide__view" role="tabpanel" id="ide-view-git" aria-labelledby="ide-tab-git" tabindex="0"{% if layout.view != 'git' %} hidden{% endif %}>

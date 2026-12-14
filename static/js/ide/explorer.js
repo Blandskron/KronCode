@@ -274,53 +274,6 @@
     if (e.detail && find(e.detail)) select(e.detail);
   });
 
-  /* ---------------------------------------------------------------- Búsqueda */
-  /* La busca el servidor en esta misma dirección: sólo se cambia el panel, para
-     no recargar la página ni perder las pestañas. */
-  var search = document.getElementById('ide-view-search');
-  var searchTurn = 0;
-
-  async function runSearch(url) {
-    var mine = searchTurn += 1;
-    search.setAttribute('aria-busy', 'true');
-    try {
-      var response = await fetch(url);
-      if (!response.ok || response.redirected) throw new Error();
-      var page = new DOMParser().parseFromString(await response.text(), 'text/html');
-      if (mine !== searchTurn) return;
-      search.replaceChildren.apply(search, Array.from(page.getElementById(search.id).childNodes, function (node) {
-        return document.importNode(node, true);
-      }));
-      page.querySelectorAll('#toasts .toast').forEach(function (toast) {
-        KronCode.toast(toast.querySelector('.toast__text').textContent, toast.dataset.toast);
-      });
-      search.querySelector('[data-page-focus]').focus();
-      var summary = search.querySelector('[data-search-summary]');
-      if (summary) KronCode.announce(summary.textContent);
-    } catch (e) {
-      if (mine === searchTurn) KronCode.toast('No se pudo completar la búsqueda.', 'error');
-    } finally {
-      if (mine === searchTurn) search.removeAttribute('aria-busy');
-    }
-  }
-
-  search.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var url = new URL(location.pathname, location.href);
-    url.search = new URLSearchParams(new FormData(e.target));
-    runSearch(url);
-  });
-
-  search.addEventListener('click', function (e) {
-    var clear = e.target.closest('[data-search-clear]');
-    var result = e.target.closest('[data-open]');
-    if (clear) {
-      e.preventDefault();
-      runSearch(clear.href);
-    }
-    if (result) ide.tabs.open(result.dataset.open, Number(result.dataset.line));
-  });
-
   ide.explorer = { refresh: refresh };
   refresh();
   ide.restoreTabs();

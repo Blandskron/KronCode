@@ -47,7 +47,7 @@
         "id": "apps.projects",
         "path": "apps/projects",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_ide_editor_diff_quick_open_terminal_and_file_api"
+        "status": "implemented_ide_workspace_complete"
       },
       {
         "id": "apps.runtime",
@@ -288,10 +288,6 @@
         "path": "docs/distribution/packaging_strategy.md"
       },
       {
-        "id": "phase_05",
-        "path": "docs/roadmap/phases/phase_05_ide_workspace.md"
-      },
-      {
         "id": "phase_06",
         "path": "docs/roadmap/phases/phase_06_context_engine.md"
       },
@@ -501,8 +497,10 @@
       "static/js/ide/editor.js",
       "static/js/ide/explorer.js",
       "static/js/ide/files.js",
+      "static/js/ide/global-search.js",
       "static/js/ide/layout.js",
       "static/js/ide/model-manager.js",
+      "static/js/ide/problems-panel.js",
       "static/js/ide/quick-open.js",
       "static/js/ide/shortcuts.js",
       "static/js/ide/tabs.js",
@@ -708,6 +706,10 @@
         "path": "apps/runtime/local_worker.py"
       },
       {
+        "id": "search_service",
+        "path": "apps/projects/search_service.py"
+      },
+      {
         "id": "serve_local_static",
         "path": "apps/core/static_asgi.py"
       },
@@ -859,6 +861,10 @@
         "path": "apps/projects/tests/test_editor_api.py"
       },
       {
+        "effective_test_count": 13,
+        "path": "apps/projects/tests/test_global_search.py"
+      },
+      {
         "effective_test_count": 10,
         "path": "apps/projects/tests/test_quick_open.py"
       },
@@ -891,7 +897,7 @@
         "path": "tests/browser/local-security.mjs"
       },
       {
-        "effective_test_count": 11,
+        "effective_test_count": 13,
         "path": "tests/browser/ui-quality.mjs"
       },
       {
@@ -1119,9 +1125,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 5 — Development Workspace (En progreso)",
-  "last_updated": "2026-12-12",
-  "next_executable_task": "KC-05-T07",
+  "current_phase": "Etapa 6 — Context Intelligence (Por hacer)",
+  "last_updated": "2026-12-13",
+  "next_executable_task": "KC-06-T01",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

@@ -309,8 +309,10 @@
     };
     socket.onmessage = function (event) {
       var message = JSON.parse(event.data);
-      if (message.type === 'output') session.term.write(message.data);
-      else if (message.type === 'exit') exit = message.code;
+      if (message.type === 'output') {
+        session.term.write(message.data);
+        if (ide.problems) ide.problems.ingestChunk('terminal-' + session.number, message.data);
+      } else if (message.type === 'exit') exit = message.code;
     };
     socket.onclose = function (event) {
       if (session.socket !== socket) return;
@@ -513,7 +515,9 @@
 
   ide.console = {
     write: async function (text) {
-      (await openConsole()).write(String(text).replace(/\r?\n/g, '\r\n'));
+      var value = String(text);
+      if (ide.problems) ide.problems.ingest(value, 'ejecución');
+      (await openConsole()).write(value.replace(/\r?\n/g, '\r\n'));
     },
     clear: async function () {
       if (output) output.clear();

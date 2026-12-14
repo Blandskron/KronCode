@@ -30,7 +30,7 @@
     },
     "apps.projects": {
       "roadmap_action": "IMPROVE",
-      "status": "implemented_ide_editor_diff_quick_open_terminal_and_file_api"
+      "status": "implemented_ide_workspace_complete"
     },
     "apps.runtime": {
       "roadmap_action": "REFACTOR",
@@ -68,7 +68,6 @@
     "docs/quality/quality_gates.md": "quality_gates",
     "docs/roadmap/ROADMAP.md": "roadmap_master",
     "docs/roadmap/backlog.md": "roadmap_backlog",
-    "docs/roadmap/phases/phase_05_ide_workspace.md": "phase_05",
     "docs/roadmap/phases/phase_06_context_engine.md": "phase_06",
     "docs/roadmap/phases/phase_07_agentic_core.md": "phase_07",
     "docs/roadmap/phases/phase_08_git_changes.md": "phase_08",
@@ -82,7 +81,7 @@
     "docs/security/security_requirements.md": "sec_requirements",
     "docs/security/threat_model.md": "sec_threat_model"
   },
-  "last_updated": "2026-12-12",
+  "last_updated": "2026-12-13",
   "project": "KronCode (evolving from Blandskron AI)",
   "services": {
     "AgentOrchestrator": "apps/agents/orchestrator.py",
@@ -134,6 +133,7 @@
     "plan_load": "apps/inference/optimizer.py",
     "redact_secrets": "apps/audit/utils.py",
     "register_worker": "apps/runtime/local_worker.py",
+    "search_service": "apps/projects/search_service.py",
     "serve_local_static": "apps/core/static_asgi.py",
     "terminal_router": "apps/runtime/terminal.py"
   },
@@ -141,7 +141,7 @@
   "standalone_tests": {
     "tests/browser/chat-rendering.mjs": 2,
     "tests/browser/local-security.mjs": 1,
-    "tests/browser/ui-quality.mjs": 11,
+    "tests/browser/ui-quality.mjs": 13,
     "tests/smoke/desktop_window.py": 2,
     "tests/smoke/local_asgi.py": 1
   },

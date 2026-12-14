@@ -35,7 +35,7 @@ Sólo para lo irreversible o lo que cambia la privacidad. El texto nombra el obj
 | `Enter`, `Shift+Enter` | Enviar; salto de línea |
 | `Esc` | Cerrar el diálogo o el cajón |
 
-En macOS, `Cmd`. Todo atajo global usa modificador (WCAG 2.1.4). `Ctrl+P` queda reservado para la Etapa 5.
+En macOS, `Cmd`. Todo atajo global usa modificador (WCAG 2.1.4). `Ctrl+P` abre un archivo por su nombre en el IDE.
 
 - El foco siempre se ve, entra en el diálogo o cajón que se abre y vuelve a quien lo abrió.
 - Lo oculto sale del orden de tabulación.

@@ -1,7 +1,7 @@
 # Estrategia y Plan de Versiones — KronCode
 
 > **Documento:** Gobernanza de Versiones Semánticas y Requisitos Verificables de Promoción
-> **Última actualización:** 2026-12-12
+> **Última actualización:** 2026-12-13
 > **Regla Rectora:** Ninguna versión de KronCode puede declararse alcanzada ni mucho menos "Estable" por el mero hecho de cerrar tickets en un listado. Cada salto de madurez exige **evidencias objetivas de calidad, seguridad, empaquetado, instalación limpia y funcionamiento real**.
 
 ---
@@ -40,7 +40,7 @@ flowchart LR
   3. `ModelManager` descarga un archivo GGUF real desde Hugging Face, soporta pausa/reanudación, valida su `SHA-256`, inspecciona su cabecera binaria y `HardwareManager` previene cargas OOM con fallback comprobado a CPU.
 
 ### 2.3 Producto Mínimo Viable — MVP (`v0.5.0-mvp` — Cierre de Etapa 5)
-- **Estado:** Etapa 5 en progreso. El layout del IDE, la API de archivos, el editor Monaco, la comparación de versiones y la apertura rápida están terminados; faltan la terminal y la búsqueda con reemplazo junto al Panel de Problemas.
+- **Estado:** El código de la Etapa 5 está terminado desde el 2026-12-13: layout multipanel, API de archivos, editor Monaco offline, comparación de versiones, apertura rápida, terminal interactiva `xterm.js` (ConPTY/PTY), búsqueda global con reemplazo previsualizado y Panel de Problemas. Para publicar la etiqueta `v0.5.0-mvp` resta ejecutar el recorrido completo con un modelo GGUF local real en instalación limpia.
 - **Qué es:** KronCode deja de ser una app de chat con modelos para convertirse en un **entorno de desarrollo funcional**: el usuario puede abrir un repositorio, navegar y buscar en su árbol, editar múltiples archivos en **Monaco Editor** offline, comparar diffs, usar una terminal real **xterm.js** (ConPTY/PTY) y colaborar con el asistente local o remoto.
 - **Evidencias obligatorias para declarar MVP:**
   1. Prueba E2E completa **100 % desconectada de Internet (`air-gapped`)**: abrir workspace → abrir 3 archivos en pestañas Monaco → editar y guardar con detección de conflictos → visualizar diff → ejecutar pruebas reales del proyecto en la terminal integrada `xterm.js` → conversar con modelo GGUF local.

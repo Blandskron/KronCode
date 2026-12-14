@@ -173,44 +173,6 @@ class WorkspaceService:
 
     @classmethod
     def search_text(cls, workspace: "Workspace", query: str):
-        root = CanonicalPathGuard.workspace_root(workspace)
-        needle = query.lower()
-        results = []
-        for directory, dirnames, filenames in os.walk(root):
-            folder = Path(directory).relative_to(root)
-            allowed = []
-            for name in dirnames:
-                if name in cls._IGNORED_DIRS:
-                    continue
-                relative = folder / name
-                try:
-                    target = CanonicalPathGuard._resolve_within(root, relative)
-                except FileSystemException:
-                    continue
-                if target == root / relative:
-                    allowed.append(name)
-            dirnames[:] = allowed
-            for name in filenames:
-                relative = folder / name
-                try:
-                    target = CanonicalPathGuard._resolve_within(root, relative)
-                    if not target.is_file():
-                        continue
-                    with target.open(encoding="utf-8") as source:
-                        matches = []
-                        for number, line in enumerate(source, 1):
-                            if needle not in line.lower():
-                                continue
-                            matches.append({
-                                "file": relative.as_posix(),
-                                "line_number": number,
-                                "content": line.strip()[:200],
-                            })
-                            if len(matches) == 5:
-                                break
-                    results.extend(matches)
-                except (FileSystemException, OSError, UnicodeError):
-                    continue
-                if len(results) >= 50:
-                    return results[:50]
-        return results
+        from . import search_service
+
+        return search_service.search(workspace, query, limit=50)["matches"]

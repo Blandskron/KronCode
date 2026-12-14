@@ -11,9 +11,10 @@ from apps.audit.views import ACTION_LABELS
 from apps.inference.exceptions import InferenceError
 from apps.inference.gateway import InferenceGateway
 from apps.models_registry.models import ModelRoleAssignment
+from . import search_service
 from .forms import LayoutForm, WorkspaceForm
 from .models import Workspace
-from .services import WorkspaceService, FileSystemException
+from .services import FileSystemException
 
 @login_required
 def project_list(request):
@@ -60,14 +61,25 @@ def project_detail(request, pk):
     """IDE de un workspace."""
     workspace = get_object_or_404(Workspace, pk=pk, user=request.user)
     query = request.GET.get('q', '').strip()
+    search_regex = request.GET.get('regex') in {'1', 'true', 'on'}
+    search_case = request.GET.get('case') in {'1', 'true', 'on'}
+    search_glob = request.GET.get('glob', '').strip()
     layout = LayoutForm.restore(workspace.layout)
     if request.GET.get('view') in dict(LayoutForm.VIEWS):
         layout.update(view=request.GET['view'], side_open=True)
 
+    search_data = None
     results = None
     if query:
         try:
-            results = WorkspaceService.search_text(workspace, query)
+            search_data = search_service.search(
+                workspace,
+                query,
+                regex=search_regex,
+                case_sensitive=search_case,
+                glob=search_glob,
+            )
+            results = search_data['matches']
         except FileSystemException as e:
             messages.error(request, str(e))
 
@@ -82,6 +94,10 @@ def project_detail(request, pk):
         'limits': LayoutForm.LIMITS,
         'panel_views': LayoutForm.PANEL_VIEWS,
         'query': query,
+        'search_regex': search_regex,
+        'search_case': search_case,
+        'search_glob': search_glob,
+        'search_data': search_data,
         'results': results,
         'sessions': workspace.agentsession_set.filter(user=request.user)[:10],
         'models': _models(request.user, workspace),

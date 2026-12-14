@@ -3,7 +3,7 @@
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Evolución desde:** Blandskron AI v1.0.0 → **KronCode**
 > **Etapa actual y siguiente tarea ejecutable:** ver la cabecera del [roadmap](roadmap/ROADMAP.md)
-> **Última actualización:** 2026-12-12
+> **Última actualización:** 2026-12-13
 
 ---
 
@@ -41,7 +41,7 @@
 - [`roadmap/backlog.md`](roadmap/backlog.md) — Backlog de tareas pendientes.
 - [`roadmap/release_plan.md`](roadmap/release_plan.md) — Estrategia de versiones (`Prototipo → Alpha → MVP → Beta → RC → v1.0.0 Estable → v1.1+`).
 - **Fases detalladas (`roadmap/phases/`):**
-  - [`phase_05_ide_workspace.md`](roadmap/phases/phase_05_ide_workspace.md) · [`phase_06_context_engine.md`](roadmap/phases/phase_06_context_engine.md) · [`phase_07_agentic_core.md`](roadmap/phases/phase_07_agentic_core.md) · [`phase_08_git_changes.md`](roadmap/phases/phase_08_git_changes.md) · [`phase_09_skills_mcp.md`](roadmap/phases/phase_09_skills_mcp.md) · [`phase_10_multiagent.md`](roadmap/phases/phase_10_multiagent.md) · [`phase_11_advanced_dx.md`](roadmap/phases/phase_11_advanced_dx.md) · [`phase_12_production.md`](roadmap/phases/phase_12_production.md) · [`phase_13_ecosystem.md`](roadmap/phases/phase_13_ecosystem.md)
+  - [`phase_06_context_engine.md`](roadmap/phases/phase_06_context_engine.md) · [`phase_07_agentic_core.md`](roadmap/phases/phase_07_agentic_core.md) · [`phase_08_git_changes.md`](roadmap/phases/phase_08_git_changes.md) · [`phase_09_skills_mcp.md`](roadmap/phases/phase_09_skills_mcp.md) · [`phase_10_multiagent.md`](roadmap/phases/phase_10_multiagent.md) · [`phase_11_advanced_dx.md`](roadmap/phases/phase_11_advanced_dx.md) · [`phase_12_production.md`](roadmap/phases/phase_12_production.md) · [`phase_13_ecosystem.md`](roadmap/phases/phase_13_ecosystem.md)
 
 ### Kron Design System (`docs/design-system/`)
 - [`design-system/DESIGN_SYSTEM.md`](design-system/DESIGN_SYSTEM.md) — Principios, capas, Atomic Design, uso y extensión.

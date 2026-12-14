@@ -2,9 +2,9 @@
 
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
-> **Fecha de consolidación:** 2026-12-12
-> **Etapa Actual:** **Etapa 5 — Development Workspace (`En progreso`)**. Las etapas 0 a 4 están terminadas y ya no aparecen en el roadmap; su resumen está en [`CHANGELOG.md`](../../CHANGELOG.md) y su detalle en el historial de Git.
-> **Siguiente tarea ejecutable:** **`KC-05-T07`** (*búsqueda global con reemplazo y Panel de Problemas*, ver [`phases/phase_05_ide_workspace.md`](phases/phase_05_ide_workspace.md))
+> **Fecha de consolidación:** 2026-12-13
+> **Etapa Actual:** **Etapa 6 — Context Intelligence (`Por hacer`)**. Las etapas 0 a 5 están terminadas y ya no aparecen en el roadmap; su resumen está en [`CHANGELOG.md`](../../CHANGELOG.md) y su detalle en el historial de Git.
+> **Siguiente tarea ejecutable:** **`KC-06-T01`** (*analizador de workspace, `pathspec` y `Privacy Guard`*, ver [`phases/phase_06_context_engine.md`](phases/phase_06_context_engine.md))
 
 ---
 
@@ -29,7 +29,6 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 
 | Etapa | Nombre | Hito de Versión Asociado | Entregable Funcional Verificable al Cerrar la Etapa | Tareas | Story Points | Estado |
 |---|---|---|---|:---:|---:|---|
-| [**Etapa 5**](phases/phase_05_ide_workspace.md) | **Development Workspace (IDE)** | **`v0.5.0-mvp`** | Layout IDE multipanel redimensionable con **Monaco Editor** offline multipestaña, visor Diff, terminal interactiva **xterm.js** (ConPTY/PTY), paleta de comandos, búsqueda global rápida y Panel de Problemas. | 1 | 3 | En progreso |
 | [**Etapa 6**](phases/phase_06_context_engine.md) | **Context Intelligence** | `v0.6.0-beta.1` | `Context Engine` incremental: `pathspec` (`.gitignore` + `Privacy Guard`), AST **Tree-sitter** (*Repo-Map* + símbolos + grafo de imports), SQLite `FTS5`, `sqlite-vec` opcional, `watchdog` y empaquetador por presupuesto real de `n_ctx` + *Context Inspector*. | 6 | 31 | Por hacer |
 | [**Etapa 7**](phases/phase_07_agentic_core.md) | **Secure Agentic Core** | `v0.7.0-beta.2` | `PermissionEngine` determinista, 4 modos (`Ask`, `Plan`, `Agent`, `Autonomous`), bucle asíncrono de 7 fases en worker, presupuestos (tokens/iteraciones/USD), `CheckpointManager` no destructivo, aprobaciones/rechazos por paso y sandboxing honesto por SO. | 7 | 42 | Por hacer |
 | [**Etapa 8**](phases/phase_08_git_changes.md) | **Git & Change Management** | `v0.8.0-beta.3` | `GitManager` seguro (`shell=False`) + Panel Git completo (estado, staging selectivo, ramas, historial, diffs en Monaco, revisión de cambios del agente, resolución asistida de conflictos y soporte opcional GitFlow/BLANDSKRON). | 5 | 21 | Por hacer |
@@ -38,7 +37,7 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 | [**Etapa 11**](phases/phase_11_advanced_dx.md) | **Advanced Developer Experience** | `v0.9.8-rc.2` | Puente **LSP** (diagnósticos en vivo, autocompletado semántico, ir a definición), puente inicial **DAP** (`debugpy`), asistencia inline en Monaco y pulido de accesibilidad WCAG AA. | 5 | 26 | Por hacer |
 | [**Etapa 12**](phases/phase_12_production.md) | **Production Readiness** | **`v1.0.0` (Estable)** | Endurecimiento final y pentest interno, matriz CI/CD completa GitHub Actions (`.exe`, `.AppImage`, `.deb`, `.dmg`), firma/notarización, SBOM CycloneDX, `Update Manager` verificado, pruebas clean-install/upgrade/offline y documentación v1.0. | 7 | 32 | Por hacer |
 | [**Etapa 13**](phases/phase_13_ecosystem.md) | **Ecosystem Evolution** | `v1.1.0+` | Exposición opcional de KronCode como Servidor MCP, puertos/adaptadores desacoplados para `Agnara`, `KronForge`, `KronShield`, `KronDocs`, `KronPlan`, `KronLearn` y backend experimental Intel SYCL. | 4 | 18 | Por hacer |
-| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.3` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **44** | **220** | **1 en progreso · 8 por hacer** |
+| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.5` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **43** | **217** | **8 por hacer** |
 
 ---
 
@@ -74,16 +73,15 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 
 ```mermaid
 flowchart TD
-    E4(["Etapas 0 a 4 terminadas"])
-    E4 --> E5["Etapa 5: Development Workspace (IDE)\n(Layout IDE, Monaco Offline, xterm.js PTY, Diffs, File API)"]
+    E5(["Etapas 0 a 5 terminadas"])
     E5 --> E6["Etapa 6: Context Intelligence\n(pathspec, Privacy Guard, Tree-sitter AST, FTS5, sqlite-vec)"]
     E5 --> E8["Etapa 8: Git & Change Management\n(GitManager shell=False, Staging, Ramas, Diffs, Conflictos)"]
 
-    E5 & E6 --> E7["Etapa 7: Secure Agentic Core\n(PermissionEngine, 4 Modos, Ciclo 7 Fases, Checkpoints, Sandboxing)"]
+    E6 --> E7["Etapa 7: Secure Agentic Core\n(PermissionEngine, 4 Modos, Ciclo 7 Fases, Checkpoints, Sandboxing)"]
 
     E7 --> E9["Etapa 9: Skills & MCP\n(AGENTS.md/SKILL.md Hierarchy, Workspace Trust, MCP Client)"]
     E7 & E8 --> E10["Etapa 10: Multi-Agent Intelligence\n(10 Roles Especializados, Handoffs, Single/Multi-Model)"]
-    E5 & E6 --> E11["Etapa 11: Advanced Developer Experience\n(LSP Bridge, DAP Debug, Inline Assist, WCAG Polish)"]
+    E6 --> E11["Etapa 11: Advanced Developer Experience\n(LSP Bridge, DAP Debug, Inline Assist, WCAG Polish)"]
 
     E8 & E9 & E10 & E11 --> E12["Etapa 12: Production Readiness\n(Pentest, Matriz Instaladores Firmados, SBOM, Auto-Update, v1.0)"]
     E9 & E10 & E12 --> E13["Etapa 13: Ecosystem Evolution\n(MCP Server Opt-in, Adaptadores KronForge / Agnara / Kron*)"]
@@ -91,14 +89,12 @@ flowchart TD
 
 **Ruta crítica.** La secuencia mínima que determina la obtención de un **IDE Agéntico Seguro completo** es:
 
-**`Etapa 5` (IDE Monaco + Terminal)** → **`Etapa 6` (Context Engine)** → **`Etapa 7` (Secure Agentic Core & Checkpoints)** → **`Etapa 10` / `Etapa 12` (Estabilización y Empaquetado Firmado `v1.0.0`)**.
+**`Etapa 6` (Context Engine)** → **`Etapa 7` (Secure Agentic Core & Checkpoints)** → **`Etapa 10` / `Etapa 12` (Estabilización y Empaquetado Firmado `v1.0.0`)**.
 
 Cuando operen dos o más agentes autónomos (o desarrolladores humanos) simultáneamente, deben asignarse a **Pistas Sin Colisión de Archivos (*Zero-Conflict Parallel Tracks*)**:
 
-### Etapa 5 — Vigente (Pista Única)
-Las etapas siguientes dependen de ella. Dentro de la etapa, la columna *Paralelizable con* del [backlog](backlog.md) indica qué tareas pueden avanzar a la vez.
-
-### Ventana de Paralelización C — Tras Cerrar Etapa 5
+### Ventana de Paralelización C — Vigente (2 Etapas en Paralelo)
+Con las etapas 0 a 5 terminadas, **dos flujos mayores no tienen conflicto de archivos entre sí**:
 1. **Track Inteligencia de Contexto (`Etapa 6`):** Trabaja en `apps/projects/context_engine/`.
 2. **Track Gestión de Git (`Etapa 8`):** Trabaja en `apps/projects/git_manager.py` y `static/js/ide/git-panel.js`.
 

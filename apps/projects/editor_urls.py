@@ -9,4 +9,6 @@ urlpatterns = [
     path('create/', editor_api.create, name='fs_create'),
     path('rename/', editor_api.rename, name='fs_rename'),
     path('delete/', editor_api.delete, name='fs_delete'),
+    path('search/', editor_api.search, name='fs_search'),
+    path('replace/', editor_api.replace, name='fs_replace'),
 ]

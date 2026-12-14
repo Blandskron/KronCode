@@ -62,7 +62,35 @@
     editor.onDidChangeCursorPosition(function () {
       cursorListeners.forEach(function (listener) { listener(editor.getPosition()); });
     });
+    monaco.editor.onDidChangeMarkers(publishMarkers);
+    document.addEventListener('kroncode:model-closed', function () { setTimeout(publishMarkers, 0); });
+    publishMarkers();
     return monaco;
+  }
+
+  function publishMarkers() {
+    if (!monaco) return;
+    var severities = monaco.MarkerSeverity;
+    var openUris = new Set(monaco.editor.getModels()
+      .filter(function (model) { return model.uri.scheme === 'file'; })
+      .map(function (model) { return model.uri.toString(); }));
+    var items = monaco.editor.getModelMarkers({}).filter(function (marker) {
+      return openUris.has(marker.resource.toString());
+    }).map(function (marker) {
+      var severity = marker.severity === severities.Error ? 'error'
+        : marker.severity === severities.Warning ? 'warning' : 'info';
+      var code = typeof marker.code === 'object' && marker.code ? marker.code.value : (marker.code || '');
+      return {
+        severity: severity,
+        path: marker.resource.path.replace(/^\/+/, ''),
+        line: marker.startLineNumber || 1,
+        column: marker.startColumn || 1,
+        code: String(code || ''),
+        message: marker.message,
+        source: marker.source || 'editor'
+      };
+    });
+    document.dispatchEvent(new CustomEvent('kroncode:markers', { detail: items }));
   }
 
   /* Lo comparten el editor y el visor de diferencias. */
@@ -197,8 +225,8 @@
     if (doc.view) editor.restoreViewState(doc.view);
   }
 
-  function goTo(line) {
-    editor.setPosition({ lineNumber: line, column: 1 });
+  function goTo(line, column) {
+    editor.setPosition({ lineNumber: line, column: column || 1 });
     editor.revealLineInCenter(line);
   }
 

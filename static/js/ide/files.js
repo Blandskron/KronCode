@@ -151,6 +151,8 @@
     save: function (data) { return request('PUT', 'file', data); },
     create: function (data) { return request('POST', 'create', data); },
     rename: function (data) { return request('POST', 'rename', data); },
-    remove: function (data) { return request('POST', 'delete', data); }
+    remove: function (data) { return request('POST', 'delete', data); },
+    search: function (params) { return request('GET', 'search', params); },
+    replace: function (data) { return request('POST', 'replace', data); }
   };
 })();
