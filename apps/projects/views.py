@@ -29,6 +29,12 @@ def project_list(request):
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
+            try:
+                from .context_engine import analyze_workspace
+
+                analyze_workspace(workspace, persist=True)
+            except FileSystemException:
+                pass
             messages.success(request, 'Workspace registrado correctamente.')
             return redirect('project_detail', workspace.pk)
 

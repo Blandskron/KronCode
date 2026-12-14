@@ -3,7 +3,7 @@
 > **Documento:** Diseño del Entorno de Desarrollo Integrado (Monaco + xterm.js + Django Templates) y del Motor de Comprensión Incremental de Repositorios
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
 > **Fecha:** 2026-12-10
-> **Estado:** El layout, el explorador, el editor Monaco, la comparación y `Ctrl+P` ya existen (`KC-05-T01` a `KC-05-T04`) y se describen en la [arquitectura actual](current_architecture.md). El resto de este documento es diseño pendiente.
+> **Estado:** El IDE completo (`KC-05-T01` a `KC-05-T07`) y el escáner multicapa con `PrivacyGuard` y perfilado `WorkspaceProfile` (`KC-06-T01`) ya están implementados y se describen en la [arquitectura actual](current_architecture.md). El resto del `Context Engine` (`FTS5`, `Tree-sitter`, *Repo-Map*, `sqlite-vec` y *Context Inspector*) es diseño en implementación durante la Etapa 6.
 
 ---
 

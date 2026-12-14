@@ -13,6 +13,7 @@ class Workspace(models.Model):
         help_text='Impide enviar contenido de este workspace a proveedores remotos.',
     )
     layout = models.JSONField('Disposición del IDE', default=dict, blank=True, editable=False)
+    profile = models.JSONField('Perfil del workspace', default=dict, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def clean(self):

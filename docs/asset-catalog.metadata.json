@@ -30,7 +30,7 @@
     },
     "apps.projects": {
       "roadmap_action": "IMPROVE",
-      "status": "implemented_ide_workspace_complete"
+      "status": "implemented_ide_workspace_and_context_scanner_profile"
     },
     "apps.runtime": {
       "roadmap_action": "REFACTOR",
@@ -81,7 +81,7 @@
     "docs/security/security_requirements.md": "sec_requirements",
     "docs/security/threat_model.md": "sec_threat_model"
   },
-  "last_updated": "2026-12-13",
+  "last_updated": "2026-12-14",
   "project": "KronCode (evolving from Blandskron AI)",
   "services": {
     "AgentOrchestrator": "apps/agents/orchestrator.py",
@@ -113,11 +113,14 @@
     "MockBackend": "apps/inference/backends/mock.py",
     "ModelManager": "apps/models_registry/manager.py",
     "OpenAICompatibleAdapter": "apps/inference/backends/openai_compatible.py",
+    "PrivacyGuard": "apps/projects/context_engine/scanner.py",
     "ProcessSupervisor": "apps/runtime/supervisor.py",
     "TerminalManager": "apps/runtime/terminal.py",
     "RecoveryActions": "desktop/recovery.py",
     "ToolRegistry": "apps/tools/registry.py",
+    "WorkspaceScanner": "apps/projects/context_engine/scanner.py",
     "WorkspaceService": "apps/projects/services.py",
+    "analyze_workspace": "apps/projects/context_engine/project_analyzer.py",
     "bootstrap_desktop": "desktop/launcher.py",
     "build_bundle": "packaging/build_bundle.py",
     "build_installer": "packaging/build_installer.py",

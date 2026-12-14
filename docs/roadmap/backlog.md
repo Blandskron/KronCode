@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 43 tareas pendientes (217 puntos)
+> **Documento:** Inventario de las 42 tareas pendientes (212 puntos)
 > **Actualizado:** 2026-12-13
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,12 +10,11 @@
 
 ---
 
-## Etapa 6 — Context Intelligence (`31 SP`)
+## Etapa 6 — Context Intelligence (`26 SP`)
 *Detalle completo en [`phases/phase_06_context_engine.md`](phases/phase_06_context_engine.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-06-T01` | Analizador de workspace: detección de lenguajes/frameworks/convenciones, `pathspec` (`.gitignore`/`.kronignore`) y `Privacy Guard` | P0 | L | 5 | `KC-05-T02` | Etapa 8 | Por hacer |
 | `KC-06-T02` | Base de índice SQLite dedicada en `user_cache_dir` con motor incremental `SHA-256`/`mtime`, `watchdog` y búsqueda léxica `FTS5` | P0 | L | 5 | `KC-06-T01` | `KC-06-T03` | Por hacer |
 | `KC-06-T03` | Indexador sintáctico AST con **Tree-sitter** (`tree-sitter-language-pack`), extracción de símbolos, endpoints y grafo de dependencias | P0 | XL | 8 | `KC-06-T01` | `KC-06-T02` | Por hacer |
 | `KC-06-T04` | Generador de *Repo-Map* estructural compacto y resúmenes incrementales para modelos con contexto limitado | P1 | M | 3 | `KC-06-T02`, `KC-06-T03` | `KC-06-T05` | Por hacer |
@@ -120,7 +119,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 8 (`Etapa 6` a `Etapa 13`)
-- **Tareas pendientes:** **43** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **217 SP**
-- **Por estado:** `Por hacer`: 43
-- **Por prioridad:** `P0`: 19 · `P1`: 15 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **42** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **212 SP**
+- **Por estado:** `Por hacer`: 42
+- **Por prioridad:** `P0`: 18 · `P1`: 15 · `P2`: 7 · `P3`: 2

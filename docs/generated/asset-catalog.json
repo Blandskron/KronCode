@@ -47,7 +47,7 @@
         "id": "apps.projects",
         "path": "apps/projects",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_ide_workspace_complete"
+        "status": "implemented_ide_workspace_and_context_scanner_profile"
       },
       {
         "id": "apps.runtime",
@@ -419,6 +419,7 @@
       "apps/projects/migrations/0001_initial.py",
       "apps/projects/migrations/0002_inference_gateway.py",
       "apps/projects/migrations/0003_workspace_layout.py",
+      "apps/projects/migrations/0004_workspace_profile.py",
       "apps/runtime/migrations/0001_initial.py",
       "apps/runtime/migrations/0002_download_task.py"
     ],
@@ -626,6 +627,10 @@
         "path": "apps/inference/backends/openai_compatible.py"
       },
       {
+        "id": "PrivacyGuard",
+        "path": "apps/projects/context_engine/scanner.py"
+      },
+      {
         "id": "ProcessSupervisor",
         "path": "apps/runtime/supervisor.py"
       },
@@ -642,8 +647,16 @@
         "path": "apps/tools/registry.py"
       },
       {
+        "id": "WorkspaceScanner",
+        "path": "apps/projects/context_engine/scanner.py"
+      },
+      {
         "id": "WorkspaceService",
         "path": "apps/projects/services.py"
+      },
+      {
+        "id": "analyze_workspace",
+        "path": "apps/projects/context_engine/project_analyzer.py"
       },
       {
         "id": "bootstrap_desktop",
@@ -855,6 +868,10 @@
       {
         "effective_test_count": 25,
         "path": "apps/models_registry/tests/test_views.py"
+      },
+      {
+        "effective_test_count": 9,
+        "path": "apps/projects/tests/test_context_scanner.py"
       },
       {
         "effective_test_count": 33,
@@ -1125,9 +1142,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 6 — Context Intelligence (Por hacer)",
-  "last_updated": "2026-12-13",
-  "next_executable_task": "KC-06-T01",
+  "current_phase": "Etapa 6 — Context Intelligence (En progreso)",
+  "last_updated": "2026-12-14",
+  "next_executable_task": "KC-06-T02",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

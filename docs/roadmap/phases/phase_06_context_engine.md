@@ -1,6 +1,6 @@
 # Etapa 6 — Context Intelligence
 
-> **Estado de la Etapa:** `Por hacer` (`31 SP` · 6 tareas · Hito objetivo: `v0.6.0-beta.1`)
+> **Estado de la Etapa:** `En progreso` (`26 SP` · 5 tareas · Hito objetivo: `v0.6.0-beta.1`)
 > **Objetivo de la Etapa:** Construir el **Context Engine** híbrido e incremental de KronCode (`ADR-0009`) para que los agentes comprendan arquitecturas, símbolos, endpoints y dependencias de proyectos complejos sin enviar repositorios enteros al modelo, combinando `pathspec` + `Privacy Guard`, **Tree-sitter** AST, SQLite **FTS5**, **`sqlite-vec`**, *file watchers* (`watchdog`) y un ensamblador exacto por presupuesto de tokens con **Context & Privacy Inspector** visible.
 
 ---
@@ -8,25 +8,7 @@
 ## Épica E6.1 — Perfilado de Repositorios e Indexación Incremental Léxica + Sintáctica
 ### Historia Técnica H6.1 — Analizador de Proyecto, FTS5 con File Watchers y Árboles AST Tree-sitter
 
-#### `KC-06-T01` — Analizador de workspace: detección de lenguajes/frameworks/convenciones, `pathspec` (`.gitignore`/`.kronignore`) y `Privacy Guard`
-- **Identificador único:** `KC-06-T01`
-- **Título:** Analizador de workspace: detección de lenguajes/frameworks/convenciones, `pathspec` (`.gitignore`/`.kronignore`) y `Privacy Guard`
-- **Descripción:** Crear el paquete `apps/projects/context_engine/` comenzando por `scanner.py` y `project_analyzer.py`: filtrado multicapa con `pathspec` sobre `.gitignore` (raíz y anidados) + `.kronignore` + filtro inmutable `PrivacyGuard` (excluyendo `.env*`, llaves privadas, certificados, bases SQLite, secretos por patrón de alta entropía), junto con el detector determinista de lenguajes, frameworks (Django, FastAPI, Flask, React/Vite, Vue, Next, Rust, Go, etc.), gestor de dependencias, test runner, linters y archivos de instrucciones presentes.
-- **Objetivo:** Dotar a KronCode de comprensión instantánea del stack y garantías estrictas de exclusión de archivos sensibles antes de indexar un solo byte.
-- **Justificación técnica:** Cumple los requisitos de perfilado y protección de secretos de las Secciones 11 y 18.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-05-T02`.
-- **Archivos o componentes afectados:** `apps/projects/context_engine/__init__.py`, `apps/projects/context_engine/scanner.py`, `apps/projects/context_engine/project_analyzer.py`, `apps/projects/tests/test_context_scanner.py`.
-- **Cambios requeridos:** Evaluador jerárquico `pathspec.PathSpec`, reglas `PrivacyGuard` auditables y ficha `WorkspaceProfile` JSON persistida en `Workspace`.
-- **Riesgos:** Repositorios monorepo con múltiples `.gitignore` en subcarpetas (componer especificaciones relativas por subdirectorio).
-- **Consideraciones de seguridad:** `PrivacyGuard` actúa por encima de `.gitignore`: aunque un usuario olvidara poner `.env` o `id_rsa` en su `.gitignore`, `PrivacyGuard` **jamás** permite que ingrese al índice automático ni al contexto del LLM.
-- **Criterios de aceptación:** Identifica con precisión el stack de proyectos Python/Django, JS/TS y mixtos; excluye 100 % de patrones `.gitignore`, `.kronignore` y secretos `.env`/`*.pem`/`sk-*` incluso si están trackeados en disco.
-- **Pruebas requeridas:** Tests unitarios sobre repositorios fixture con `.gitignore` anidados y secretos señuelo (*canary secrets*).
-- **Evidencias esperadas:** `pytest apps/projects/tests/test_context_scanner.py` con `0` fugas de canarios.
-- **Definition of Done:** Cumple `RF-CTX-02`, `RNF-PRI-01` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `AI Engineer`, `Cybersecurity Engineer`, `Python/Django Engineer`.
+> El escáner y el analizador (`KC-06-T01`) están terminados en `apps/projects/context_engine/`: `WorkspaceScanner` aplica `CanonicalPathGuard`, el filtro inmutable `PrivacyGuard` (rutas sensibles, patrones de secretos y alta entropía de Shannon), composición jerárquica de `.gitignore` + `.kronignore` con `pathspec`, y descarte de binarios y bundles minificados. `analyze_workspace(workspace)` genera y persiste `WorkspaceProfile` en `Workspace.profile`. `KC-06-T02` y `KC-06-T03` deben usar `WorkspaceScanner` y `PrivacyGuard` como única puerta de admisión al índice.
 
 #### `KC-06-T02` — Base de índice SQLite dedicada en `user_cache_dir` con motor incremental `SHA-256`/`mtime`, `watchdog` y búsqueda léxica `FTS5`
 - **Identificador único:** `KC-06-T02`
