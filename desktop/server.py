@@ -123,5 +123,8 @@ def desktop_server(username: str | None = None, *, require_password: bool | None
                 launcher_log().info("Servidor Desktop disponible en loopback.")
                 yield server, session
             finally:
+                from apps.projects.context_engine import watcher_manager
+
+                watcher_manager.stop_all()
                 server.stop()
                 launcher_log().info("Servidor Desktop detenido.")

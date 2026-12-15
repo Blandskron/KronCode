@@ -47,7 +47,7 @@
         "id": "apps.projects",
         "path": "apps/projects",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_ide_workspace_and_context_scanner_profile"
+        "status": "implemented_ide_workspace_and_incremental_ast_fts_context_index"
       },
       {
         "id": "apps.runtime",
@@ -655,6 +655,10 @@
         "path": "apps/projects/services.py"
       },
       {
+        "id": "WorkspaceWatcherManager",
+        "path": "apps/projects/context_engine/watcher.py"
+      },
+      {
         "id": "analyze_workspace",
         "path": "apps/projects/context_engine/project_analyzer.py"
       },
@@ -691,8 +695,16 @@
         "path": "apps/core/secrets.py"
       },
       {
+        "id": "get_file_neighbors",
+        "path": "apps/projects/context_engine/dependency_graph.py"
+      },
+      {
         "id": "guard_local_asgi",
         "path": "apps/core/middleware.py"
+      },
+      {
+        "id": "index_file_ast",
+        "path": "apps/projects/context_engine/ast_indexer.py"
       },
       {
         "id": "instance_lock",
@@ -719,12 +731,24 @@
         "path": "apps/runtime/local_worker.py"
       },
       {
+        "id": "search_fts",
+        "path": "apps/projects/context_engine/index_store.py"
+      },
+      {
         "id": "search_service",
         "path": "apps/projects/search_service.py"
       },
       {
+        "id": "search_symbols",
+        "path": "apps/projects/context_engine/dependency_graph.py"
+      },
+      {
         "id": "serve_local_static",
         "path": "apps/core/static_asgi.py"
+      },
+      {
+        "id": "sync_workspace_index",
+        "path": "apps/projects/context_engine/index_store.py"
       },
       {
         "id": "terminal_router",
@@ -871,6 +895,10 @@
       },
       {
         "effective_test_count": 9,
+        "path": "apps/projects/tests/test_ast_indexer.py"
+      },
+      {
+        "effective_test_count": 9,
         "path": "apps/projects/tests/test_context_scanner.py"
       },
       {
@@ -880,6 +908,10 @@
       {
         "effective_test_count": 13,
         "path": "apps/projects/tests/test_global_search.py"
+      },
+      {
+        "effective_test_count": 8,
+        "path": "apps/projects/tests/test_incremental_fts.py"
       },
       {
         "effective_test_count": 10,
@@ -1143,8 +1175,8 @@
     }
   },
   "current_phase": "Etapa 6 — Context Intelligence (En progreso)",
-  "last_updated": "2026-12-14",
-  "next_executable_task": "KC-06-T02",
+  "last_updated": "2026-12-15",
+  "next_executable_task": "KC-06-T04",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

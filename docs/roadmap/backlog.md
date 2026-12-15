@@ -1,7 +1,7 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 42 tareas pendientes (212 puntos)
-> **Actualizado:** 2026-12-13
+> **Documento:** Inventario de las 40 tareas pendientes (199 puntos)
+> **Actualizado:** 2026-12-15
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
 > - **Tallas Fibonacci:** `XS (1)` · `S (2)` · `M (3)` · `L (5)` · `XL (8)`. *(Cero tareas `XXL (13)` sin descomponer).*
@@ -10,13 +10,11 @@
 
 ---
 
-## Etapa 6 — Context Intelligence (`26 SP`)
+## Etapa 6 — Context Intelligence (`13 SP`)
 *Detalle completo en [`phases/phase_06_context_engine.md`](phases/phase_06_context_engine.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-06-T02` | Base de índice SQLite dedicada en `user_cache_dir` con motor incremental `SHA-256`/`mtime`, `watchdog` y búsqueda léxica `FTS5` | P0 | L | 5 | `KC-06-T01` | `KC-06-T03` | Por hacer |
-| `KC-06-T03` | Indexador sintáctico AST con **Tree-sitter** (`tree-sitter-language-pack`), extracción de símbolos, endpoints y grafo de dependencias | P0 | XL | 8 | `KC-06-T01` | `KC-06-T02` | Por hacer |
 | `KC-06-T04` | Generador de *Repo-Map* estructural compacto y resúmenes incrementales para modelos con contexto limitado | P1 | M | 3 | `KC-06-T02`, `KC-06-T03` | `KC-06-T05` | Por hacer |
 | `KC-06-T05` | Indexación semántica vectorial local con `sqlite-vec` y fusión híbrida Reciprocal Rank Fusion (RRF = FTS5 + Vec) | P1 | L | 5 | `KC-03-T05`, `KC-06-T02`, `KC-06-T03` | `KC-06-T04` | Por hacer |
 | `KC-06-T06` | *Token-Budget Context Assembler*, menciones `@file`/`@symbol` y panel **Context & Privacy Inspector** en UI | P0 | L | 5 | `KC-06-T04`, `KC-06-T05` | — | Por hacer |
@@ -119,7 +117,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 8 (`Etapa 6` a `Etapa 13`)
-- **Tareas pendientes:** **42** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **212 SP**
-- **Por estado:** `Por hacer`: 42
-- **Por prioridad:** `P0`: 18 · `P1`: 15 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **40** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **199 SP**
+- **Por estado:** `Por hacer`: 40
+- **Por prioridad:** `P0`: 16 · `P1`: 15 · `P2`: 7 · `P3`: 2

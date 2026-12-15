@@ -64,6 +64,16 @@ def local_config_path() -> Path:
     return PlatformDirs(appname="KronCode", appauthor="Blandskron").user_config_path
 
 
+def local_cache_path() -> Path:
+    override = os.environ.get("KRONCODE_DATA_DIR")
+    if override:
+        cache = Path(override).expanduser().resolve() / "cache"
+    else:
+        cache = PlatformDirs(appname="KronCode", appauthor="Blandskron").user_cache_path
+    cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return cache
+
+
 def publish_new_file(temporary: Path, target: Path) -> bool:
     """Make a complete file visible only if the destination does not exist."""
     try:

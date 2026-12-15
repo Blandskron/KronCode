@@ -30,7 +30,7 @@
     },
     "apps.projects": {
       "roadmap_action": "IMPROVE",
-      "status": "implemented_ide_workspace_and_context_scanner_profile"
+      "status": "implemented_ide_workspace_and_incremental_ast_fts_context_index"
     },
     "apps.runtime": {
       "roadmap_action": "REFACTOR",
@@ -81,7 +81,7 @@
     "docs/security/security_requirements.md": "sec_requirements",
     "docs/security/threat_model.md": "sec_threat_model"
   },
-  "last_updated": "2026-12-14",
+  "last_updated": "2026-12-15",
   "project": "KronCode (evolving from Blandskron AI)",
   "services": {
     "AgentOrchestrator": "apps/agents/orchestrator.py",
@@ -120,6 +120,7 @@
     "ToolRegistry": "apps/tools/registry.py",
     "WorkspaceScanner": "apps/projects/context_engine/scanner.py",
     "WorkspaceService": "apps/projects/services.py",
+    "WorkspaceWatcherManager": "apps/projects/context_engine/watcher.py",
     "analyze_workspace": "apps/projects/context_engine/project_analyzer.py",
     "bootstrap_desktop": "desktop/launcher.py",
     "build_bundle": "packaging/build_bundle.py",
@@ -129,15 +130,20 @@
     "configure_sqlite": "apps/core/db.py",
     "desktop_server": "desktop/server.py",
     "django_secret_key": "apps/core/secrets.py",
+    "get_file_neighbors": "apps/projects/context_engine/dependency_graph.py",
     "guard_local_asgi": "apps/core/middleware.py",
+    "index_file_ast": "apps/projects/context_engine/ast_indexer.py",
     "instance_lock": "desktop/lock.py",
     "kroncode_app": "kroncode_app.py",
     "kroncode_spec": "packaging/pyinstaller/kroncode.spec",
     "plan_load": "apps/inference/optimizer.py",
     "redact_secrets": "apps/audit/utils.py",
     "register_worker": "apps/runtime/local_worker.py",
+    "search_fts": "apps/projects/context_engine/index_store.py",
     "search_service": "apps/projects/search_service.py",
+    "search_symbols": "apps/projects/context_engine/dependency_graph.py",
     "serve_local_static": "apps/core/static_asgi.py",
+    "sync_workspace_index": "apps/projects/context_engine/index_store.py",
     "terminal_router": "apps/runtime/terminal.py"
   },
   "slogan": "Your Code. Your Models. Your Agents.",

@@ -14,8 +14,10 @@ Capas de protección antes de admitir un archivo al `Context Engine`:
 from __future__ import annotations
 
 from collections import Counter, deque
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 import fnmatch
+import hashlib
 import math
 import os
 from pathlib import Path
@@ -261,15 +263,20 @@ _EXTENSION_LANGUAGES: dict[str, str] = {
 }
 
 
-def detect_language(relative_path: str | Path) -> str | None:
-    """Identifica el lenguaje principal de un archivo por su nombre o extensión."""
-    path = Path(relative_path)
-    lowered_name = path.name.casefold()
+def detect_language_name(lowered_name: str) -> str | None:
     if lowered_name in _EXACT_LANGUAGE_NAMES:
         return _EXACT_LANGUAGE_NAMES[lowered_name]
     if lowered_name.startswith("dockerfile."):
         return "Dockerfile"
-    return _EXTENSION_LANGUAGES.get(path.suffix.casefold())
+    dot = lowered_name.rfind(".")
+    if dot <= 0:
+        return None
+    return _EXTENSION_LANGUAGES.get(lowered_name[dot:])
+
+
+def detect_language(relative_path: str | Path) -> str | None:
+    """Identifica el lenguaje principal de un archivo por su nombre o extensión."""
+    return detect_language_name(Path(relative_path).name.casefold())
 
 
 def shannon_entropy(value: str) -> float:
@@ -312,6 +319,32 @@ _ALLOWED = PrivacyDecision(blocked=False)
 
 class PrivacyGuard:
     """Filtro inmutable de privacidad: ningún `.gitignore` ni `.kronignore` puede anularlo."""
+
+    @staticmethod
+    def check_filename(lowered_name: str) -> PrivacyDecision:
+        """Verificación rápida O(1) sobre el nombre en minúsculas de una entrada (cuando sus carpetas padre ya fueron validadas)."""
+        if lowered_name == ".git" or lowered_name in _SENSITIVE_DIRS:
+            return PrivacyDecision(
+                True,
+                "vcs_internal" if lowered_name == ".git" else "sensitive_directory",
+                f"Directorio protegido ({lowered_name}).",
+            )
+        if lowered_name == ".env" or (
+            lowered_name.startswith(".env.") and lowered_name not in _PUBLIC_DOTENV_NAMES
+        ):
+            return PrivacyDecision(True, "dotenv", "Archivo de variables de entorno con posibles secretos.")
+        if lowered_name.endswith(_PRIVATE_KEY_EXTENSIONS) or lowered_name.startswith(_PRIVATE_KEY_PREFIXES):
+            return PrivacyDecision(True, "private_key_file", "Archivo de llave privada o certificado.")
+        if lowered_name.endswith(_SQLITE_EXTENSIONS):
+            return PrivacyDecision(True, "local_database", "Base de datos local excluida del contexto de IA.")
+        if lowered_name in _CREDENTIAL_EXACT_NAMES:
+            return PrivacyDecision(True, "credential_file", "Archivo de credenciales o secretos.")
+        if lowered_name.endswith(".json") and (
+            lowered_name.startswith(("client_secret", "service-account", "service_account"))
+            or "firebase-adminsdk" in lowered_name
+        ):
+            return PrivacyDecision(True, "credential_file", "Archivo de credenciales o secretos.")
+        return _ALLOWED
 
     @classmethod
     def check_path(cls, relative_path: str | Path) -> PrivacyDecision:
@@ -384,6 +417,8 @@ class ScannedFile:
     size_bytes: int
     mtime_ns: int
     language: str | None
+    sha256: str | None = None
+    content: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -392,6 +427,8 @@ class ExcludedFile:
     layer: str  # "privacy_guard" | "ignore_spec" | "binary_or_size"
     rule_id: str
     reason: str
+    mtime_ns: int = 0
+    size_bytes: int = 0
 
 
 @dataclass(slots=True)
@@ -425,15 +462,20 @@ def _load_ignore_spec(folder: Path, filename: str) -> pathspec.GitIgnoreSpec | N
     return spec if spec.patterns else None
 
 
-def _is_ignored_by_rules(
-    rules: list[tuple[Path, str, pathspec.GitIgnoreSpec]],
-    relative: Path,
+def _is_ignored_posix(
+    rules: list[tuple[str, str, pathspec.GitIgnoreSpec]],
+    posix_rel: str,
     is_dir: bool,
 ) -> tuple[bool, str | None]:
-    """Evalúa reglas de más profunda a raíz; en cada carpeta `.kronignore` prevalece sobre `.gitignore`."""
+    """Evalúa reglas de más profunda a raíz usando prefijos POSIX en memoria (sin crear objetos Path)."""
     suffix = "/" if is_dir else ""
-    for base, source_name, spec in reversed(rules):
-        rel_to_base = relative.relative_to(base).as_posix() + suffix
+    for base_prefix, source_name, spec in reversed(rules):
+        if base_prefix:
+            if not posix_rel.startswith(base_prefix):
+                continue
+            rel_to_base = posix_rel[len(base_prefix):] + suffix
+        else:
+            rel_to_base = posix_rel + suffix
         decision = spec.check_file(rel_to_base).include
         if decision is not None:
             return decision, source_name
@@ -470,23 +512,25 @@ class WorkspaceScanner:
         self.max_files = max_files
         self.inspect_content_privacy = inspect_content_privacy
 
-    def scan(self) -> ScanResult:
+    def scan(
+        self,
+        *,
+        known_files: Mapping[str, tuple[int, int, str]] | None = None,
+        known_blocked: Mapping[str, tuple[int, int, str, str]] | None = None,
+    ) -> ScanResult:
+        """Escanea el workspace. Si se pasan `known_files` (`rel_path -> (mtime_ns, size, sha256)`)
+        y `known_blocked` (`rel_path -> (mtime_ns, size, rule_id, reason)`), reutiliza sin releer
+        los archivos regulares cuyo `mtime_ns` y `size` permanecen idénticos.
+        """
         root = CanonicalPathGuard.workspace_root(self.workspace)
         result = ScanResult(root_path=str(root))
-        pending: deque[tuple[Path, list[tuple[Path, str, pathspec.GitIgnoreSpec]]]] = deque([(Path(), [])])
+        pending: deque[tuple[str, Path, list[tuple[str, str, pathspec.GitIgnoreSpec]]]] = deque(
+            [("", root, [])]
+        )
 
         while pending and not result.stats.truncated:
-            folder, inherited_rules = pending.popleft()
-            abs_folder = root / folder
+            folder_prefix, abs_folder, inherited_rules = pending.popleft()
             result.stats.scanned_dirs += 1
-
-            local_rules = list(inherited_rules)
-            # `.gitignore` primero y `.kronignore` después: al recorrer `reversed`, `.kronignore` manda en el nivel.
-            for ignore_name in (".gitignore", ".kronignore"):
-                spec = _load_ignore_spec(abs_folder, ignore_name)
-                if spec is not None:
-                    local_rules.append((folder, ignore_name, spec))
-                    result.ignore_files.append((folder / ignore_name).as_posix())
 
             try:
                 with os.scandir(abs_folder) as entries_iter:
@@ -494,10 +538,25 @@ class WorkspaceScanner:
             except OSError:
                 continue
 
+            entry_names_lower = {item.name.casefold() for item in entries}
+            local_rules = inherited_rules
+            # Sólo abrimos `.gitignore` / `.kronignore` si `os.scandir` confirmó que existen en esta carpeta.
+            for ignore_name in (".gitignore", ".kronignore"):
+                if ignore_name in entry_names_lower:
+                    spec = _load_ignore_spec(abs_folder, ignore_name)
+                    if spec is not None:
+                        if local_rules is inherited_rules:
+                            local_rules = list(inherited_rules)
+                        local_rules.append((folder_prefix, ignore_name, spec))
+                        result.ignore_files.append(f"{folder_prefix}{ignore_name}")
+
             for entry in entries:
-                relative = folder / entry.name
-                posix_rel = relative.as_posix()
-                lowered_name = entry.name.rstrip(" .").casefold()
+                name = entry.name
+                stripped_name = name.rstrip(" .")
+                if not stripped_name or ":" in name:
+                    continue
+                posix_rel = f"{folder_prefix}{name}"
+                lowered_name = stripped_name.casefold()
 
                 try:
                     is_junction = entry.is_junction()
@@ -510,28 +569,31 @@ class WorkspaceScanner:
                     continue
 
                 if is_dir:
-                    if lowered_name in ALWAYS_EXCLUDED_DIRS:
+                    if lowered_name in ALWAYS_EXCLUDED_DIRS and lowered_name != ".git":
                         continue
-                    dir_privacy = PrivacyGuard.check_path(relative)
+                    dir_privacy = PrivacyGuard.check_filename(lowered_name)
                     if dir_privacy.blocked:
-                        result.stats.blocked_by_privacy += 1
-                        result.excluded_privacy.append(
-                            ExcludedFile(posix_rel + "/", "privacy_guard", dir_privacy.rule_id or "privacy", dir_privacy.reason or "")
-                        )
+                        if lowered_name != ".git":
+                            result.stats.blocked_by_privacy += 1
+                            result.excluded_privacy.append(
+                                ExcludedFile(
+                                    posix_rel + "/",
+                                    "privacy_guard",
+                                    dir_privacy.rule_id or "privacy",
+                                    dir_privacy.reason or "",
+                                )
+                            )
                         continue
-                    ignored, _ = _is_ignored_by_rules(local_rules, relative, True)
-                    if ignored:
-                        result.stats.ignored_by_rules += 1
-                        continue
-                    try:
-                        CanonicalPathGuard._resolve_within(root, relative, allow_secrets=True)
-                    except FileSystemException:
-                        continue
-                    pending.append((relative, local_rules))
+                    if local_rules:
+                        ignored, _ = _is_ignored_posix(local_rules, posix_rel, True)
+                        if ignored:
+                            result.stats.ignored_by_rules += 1
+                            continue
+                    pending.append((f"{posix_rel}/", abs_folder / name, local_rules))
                     continue
 
-                # Capa 2: `PrivacyGuard` por ruta antes siquiera de consultar `.gitignore` (ni `!.env` lo desbloquea).
-                path_privacy = PrivacyGuard.check_path(relative)
+                # Capa 2: `PrivacyGuard` por nombre/ruta antes de `.gitignore` (ni `!.env` lo desbloquea).
+                path_privacy = PrivacyGuard.check_filename(lowered_name)
                 if path_privacy.blocked:
                     result.stats.blocked_by_privacy += 1
                     result.excluded_privacy.append(
@@ -539,10 +601,17 @@ class WorkspaceScanner:
                     )
                     continue
 
-                # Validación canónica de enlaces y destino real.
+                # Capa 3: `.gitignore` / `.kronignore`.
+                if local_rules:
+                    ignored, _ = _is_ignored_posix(local_rules, posix_rel, False)
+                    if ignored:
+                        result.stats.ignored_by_rules += 1
+                        continue
+
+                # Validación canónica de enlaces y obtención de metadatos sin abrir archivos sin cambios.
                 try:
                     if is_symlink:
-                        target = CanonicalPathGuard._resolve_within(root, relative, allow_secrets=True)
+                        target = CanonicalPathGuard._resolve_within(root, Path(posix_rel), allow_secrets=True)
                         if not target.is_file():
                             continue
                         target_rel = target.relative_to(root)
@@ -558,30 +627,56 @@ class WorkspaceScanner:
                                 )
                             )
                             continue
+                        st = target.stat()
                     elif entry.is_file(follow_symlinks=False):
-                        target = CanonicalPathGuard._resolve_within(root, relative, allow_secrets=True)
+                        st = entry.stat(follow_symlinks=False)
+                        target = abs_folder / name
                     else:
                         continue
                 except (OSError, FileSystemException):
                     continue
 
-                # Capa 3: `.gitignore` / `.kronignore`.
-                ignored, _ = _is_ignored_by_rules(local_rules, relative, False)
-                if ignored:
-                    result.stats.ignored_by_rules += 1
-                    continue
-
-                # Capa 4: tamaño, binario y `PrivacyGuard` de contenido.
-                try:
-                    st = target.stat()
-                except OSError:
-                    continue
                 if st.st_size > self.max_file_bytes:
                     result.stats.skipped_binary_or_large += 1
                     continue
 
+                # Fast-path diferencial: si el archivo regular no cambió `mtime_ns` ni `size`, no se reabre.
+                if not is_symlink and known_files is not None:
+                    prev = known_files.get(posix_rel)
+                    if prev is not None and prev[0] == st.st_mtime_ns and prev[1] == st.st_size:
+                        if len(result.files) >= self.max_files:
+                            result.stats.truncated = True
+                            break
+                        result.files.append(
+                            ScannedFile(
+                                rel_path=posix_rel,
+                                size_bytes=st.st_size,
+                                mtime_ns=st.st_mtime_ns,
+                                language=detect_language_name(lowered_name),
+                                sha256=prev[2],
+                                content=None,
+                            )
+                        )
+                        continue
+
+                if not is_symlink and known_blocked is not None:
+                    prev_blk = known_blocked.get(posix_rel)
+                    if prev_blk is not None and prev_blk[0] == st.st_mtime_ns and prev_blk[1] == st.st_size:
+                        result.stats.blocked_by_privacy += 1
+                        result.excluded_privacy.append(
+                            ExcludedFile(
+                                posix_rel, "privacy_guard", prev_blk[2], prev_blk[3],
+                                mtime_ns=st.st_mtime_ns, size_bytes=st.st_size,
+                            )
+                        )
+                        continue
+
+                # Archivo nuevo, modificado o enlace: lectura de contenido.
                 try:
-                    raw = target.read_bytes()
+                    if is_symlink:
+                        raw = target.read_bytes()
+                    else:
+                        raw = (abs_folder / name).read_bytes()
                 except OSError:
                     continue
                 if len(raw) > self.max_file_bytes:
@@ -594,7 +689,7 @@ class WorkspaceScanner:
                     result.stats.skipped_binary_or_large += 1
                     continue
 
-                if _is_minified_or_sourcemap(relative, decoded_text):
+                if _is_minified_or_sourcemap(Path(posix_rel), decoded_text):
                     result.stats.skipped_binary_or_large += 1
                     continue
 
@@ -608,6 +703,8 @@ class WorkspaceScanner:
                                 "privacy_guard",
                                 content_privacy.rule_id or "content_secret",
                                 content_privacy.reason or "",
+                                mtime_ns=st.st_mtime_ns,
+                                size_bytes=len(raw),
                             )
                         )
                         continue
@@ -621,7 +718,9 @@ class WorkspaceScanner:
                         rel_path=posix_rel,
                         size_bytes=len(raw),
                         mtime_ns=st.st_mtime_ns,
-                        language=detect_language(relative),
+                        language=detect_language_name(lowered_name),
+                        sha256=hashlib.sha256(raw).hexdigest(),
+                        content=decoded_text,
                     )
                 )
 
@@ -630,3 +729,113 @@ class WorkspaceScanner:
         result.ignore_files.sort(key=str.casefold)
         result.stats.indexed_files = len(result.files)
         return result
+
+    def inspect_single_path(self, relative_path: str) -> tuple[ScannedFile | None, ExcludedFile | None]:
+        """Evalúa un único archivo modificado (ej. evento `watchdog`) aplicando las 4 capas."""
+        root = CanonicalPathGuard.workspace_root(self.workspace)
+        clean_rel = Path(relative_path.strip().replace("\\", "/").lstrip("/"))
+        if not clean_rel.parts or ".." in clean_rel.parts:
+            return None, None
+        posix_rel = clean_rel.as_posix()
+
+        # Verificar que ningún ancestro sea un directorio excluido, junction o symlink a carpeta.
+        accumulated = Path()
+        rules: list[tuple[str, str, pathspec.GitIgnoreSpec]] = []
+        for ignore_name in (".gitignore", ".kronignore"):
+            root_spec = _load_ignore_spec(root, ignore_name)
+            if root_spec is not None:
+                rules.append(("", ignore_name, root_spec))
+
+        for part in clean_rel.parts[:-1]:
+            if not part.rstrip(" .") or ":" in part or part.rstrip(" .").casefold() in ALWAYS_EXCLUDED_DIRS:
+                return None, None
+            accumulated = accumulated / part
+            accum_posix = accumulated.as_posix()
+            dir_priv = PrivacyGuard.check_path(accumulated)
+            if dir_priv.blocked:
+                return None, ExcludedFile(
+                    posix_rel, "privacy_guard", dir_priv.rule_id or "privacy", dir_priv.reason or ""
+                )
+            abs_dir = root / accumulated
+            try:
+                if abs_dir.is_symlink() or abs_dir.is_junction() or not abs_dir.is_dir():
+                    return None, None
+                if CanonicalPathGuard._resolve_within(root, accumulated, allow_secrets=True) != abs_dir:
+                    return None, None
+            except (OSError, FileSystemException):
+                return None, None
+            ignored_dir, _ = _is_ignored_posix(rules, accum_posix, True)
+            if ignored_dir:
+                return None, None
+            for ignore_name in (".gitignore", ".kronignore"):
+                sub_spec = _load_ignore_spec(abs_dir, ignore_name)
+                if sub_spec is not None:
+                    rules.append((f"{accum_posix}/", ignore_name, sub_spec))
+
+        leaf_name = clean_rel.parts[-1]
+        if not leaf_name.rstrip(" .") or ":" in leaf_name:
+            return None, None
+
+        path_priv = PrivacyGuard.check_path(clean_rel)
+        if path_priv.blocked:
+            return None, ExcludedFile(
+                posix_rel, "privacy_guard", path_priv.rule_id or "privacy", path_priv.reason or ""
+            )
+
+        ignored_file, _ = _is_ignored_posix(rules, posix_rel, False)
+        if ignored_file:
+            return None, None
+
+        candidate = root / clean_rel
+        try:
+            if candidate.is_junction() or not candidate.exists():
+                return None, None
+            target = CanonicalPathGuard._resolve_within(root, clean_rel, allow_secrets=True)
+            if not target.is_file():
+                return None, None
+            if candidate.is_symlink():
+                target_priv = PrivacyGuard.check_path(target.relative_to(root))
+                if target_priv.blocked:
+                    return None, ExcludedFile(
+                        posix_rel, "privacy_guard", target_priv.rule_id or "privacy", target_priv.reason or ""
+                    )
+            st = target.stat()
+            if st.st_size > self.max_file_bytes:
+                return None, None
+            raw = target.read_bytes()
+        except (OSError, FileSystemException):
+            return None, None
+
+        if len(raw) > self.max_file_bytes:
+            return None, None
+        try:
+            decoded_text, _, _, _ = files._decode(raw)
+        except files.FileOperationError:
+            return None, None
+
+        if _is_minified_or_sourcemap(clean_rel, decoded_text):
+            return None, None
+
+        if self.inspect_content_privacy:
+            content_priv = PrivacyGuard.check_content(decoded_text)
+            if content_priv.blocked:
+                return None, ExcludedFile(
+                    posix_rel,
+                    "privacy_guard",
+                    content_priv.rule_id or "content_secret",
+                    content_priv.reason or "",
+                    mtime_ns=st.st_mtime_ns,
+                    size_bytes=len(raw),
+                )
+
+        return (
+            ScannedFile(
+                rel_path=posix_rel,
+                size_bytes=len(raw),
+                mtime_ns=st.st_mtime_ns,
+                language=detect_language(clean_rel),
+                sha256=hashlib.sha256(raw).hexdigest(),
+                content=decoded_text,
+            ),
+            None,
+        )

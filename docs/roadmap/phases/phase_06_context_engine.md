@@ -1,6 +1,6 @@
 # Etapa 6 — Context Intelligence
 
-> **Estado de la Etapa:** `En progreso` (`26 SP` · 5 tareas · Hito objetivo: `v0.6.0-beta.1`)
+> **Estado de la Etapa:** `En progreso` (`13 SP` · 3 tareas · Hito objetivo: `v0.6.0-beta.1`)
 > **Objetivo de la Etapa:** Construir el **Context Engine** híbrido e incremental de KronCode (`ADR-0009`) para que los agentes comprendan arquitecturas, símbolos, endpoints y dependencias de proyectos complejos sin enviar repositorios enteros al modelo, combinando `pathspec` + `Privacy Guard`, **Tree-sitter** AST, SQLite **FTS5**, **`sqlite-vec`**, *file watchers* (`watchdog`) y un ensamblador exacto por presupuesto de tokens con **Context & Privacy Inspector** visible.
 
 ---
@@ -9,46 +9,10 @@
 ### Historia Técnica H6.1 — Analizador de Proyecto, FTS5 con File Watchers y Árboles AST Tree-sitter
 
 > El escáner y el analizador (`KC-06-T01`) están terminados en `apps/projects/context_engine/`: `WorkspaceScanner` aplica `CanonicalPathGuard`, el filtro inmutable `PrivacyGuard` (rutas sensibles, patrones de secretos y alta entropía de Shannon), composición jerárquica de `.gitignore` + `.kronignore` con `pathspec`, y descarte de binarios y bundles minificados. `analyze_workspace(workspace)` genera y persiste `WorkspaceProfile` en `Workspace.profile`. `KC-06-T02` y `KC-06-T03` deben usar `WorkspaceScanner` y `PrivacyGuard` como única puerta de admisión al índice.
-
-#### `KC-06-T02` — Base de índice SQLite dedicada en `user_cache_dir` con motor incremental `SHA-256`/`mtime`, `watchdog` y búsqueda léxica `FTS5`
-- **Identificador único:** `KC-06-T02`
-- **Título:** Base de índice SQLite dedicada en `user_cache_dir` con motor incremental `SHA-256`/`mtime`, `watchdog` y búsqueda léxica `FTS5`
-- **Descripción:** Implementar `apps/projects/context_engine/index_store.py` y `watcher.py`: crea por cada workspace una base SQLite dedicada en `user_cache_dir/indexes/<ws_uuid>.sqlite3` (modo WAL) con tablas `indexed_files(rel_path, mtime_ns, size, sha256)` y tabla virtual **`FTS5`** con ranking BM25 tokenizado para código (`unicode61 tokenchars '_.'`); implementa actualización diferencial (solo procesa archivos nuevos/modificados y purga borrados) conectada a un observador `watchdog` con *debounce* de 400 ms para cambios externos.
-- **Objetivo:** Lograr indexación léxica instantánea y actualizaciones incrementales en < 300 ms sin bloquear la base de datos principal de KronCode.
-- **Justificación técnica:** Separar el índice en `user_cache_dir` evita contención con `kroncode.sqlite3` (`RSK-05`) y evita ensuciar la carpeta del repositorio del usuario.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-06-T01`.
-- **Archivos o componentes afectados:** `apps/projects/context_engine/index_store.py`, `apps/projects/context_engine/watcher.py`, `requirements.txt` (`watchdog`), `apps/projects/tests/test_incremental_fts.py`.
-- **Cambios requeridos:** Motor delta `sync_workspace_index()`, consultas BM25 `FTS5` con snippets contextuales y ciclo de vida del `Observer` de `watchdog` integrado al `Runtime Manager` (cerrando descriptores al cambiar de workspace para no bloquear carpetas en Windows).
-- **Riesgos:** Tormenta de eventos de `watchdog` durante un `git checkout` o `npm install` externo (mitigado filtrando carpetas ignoradas antes de encolar y aplicando *batching debounce*).
-- **Consideraciones de seguridad:** Almacenar el índice en `user_cache_dir` con permisos del usuario local y respetar estrictamente `PrivacyGuard`.
-- **Criterios de aceptación:** En un proyecto de 1.000 archivos, una segunda sincronización sin cambios tarda < 150 ms (0 archivos reprocesados); editar 1 archivo externo dispara `watchdog` y actualiza solo ese registro en `FTS5` en < 500 ms.
-- **Pruebas requeridas:** Tests de sincronización inicial, modificación incremental de 1 archivo, eliminación, evento `watchdog` real y benchmark de tiempo.
-- **Evidencias esperadas:** `pytest apps/projects/tests/test_incremental_fts.py` en verde.
-- **Definition of Done:** Cumple `RF-CTX-03`, `ADR-0009` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `5` (`L`)
-- **Skills requeridas:** `Python/Django Engineer`, `AI Engineer`.
-
-#### `KC-06-T03` — Indexador sintáctico AST con Tree-sitter (`tree-sitter-language-pack`), extracción de símbolos, endpoints y grafo de dependencias
-- **Identificador único:** `KC-06-T03`
-- **Título:** Indexador sintáctico AST con Tree-sitter (`tree-sitter-language-pack`), extracción de símbolos, endpoints y grafo de dependencias
-- **Descripción:** Implementar `apps/projects/context_engine/ast_indexer.py` y `dependency_graph.py` usando `tree-sitter` + `tree-sitter-language-pack`: parsea incrementalmente archivos de código (Python, JavaScript, TypeScript, HTML, CSS, JSON, Rust, Go, Java, C/C++, SQL, etc.) extrayendo símbolos (`class`, `function`, `method`, firmas, líneas inicio/fin, docstrings), rutas/endpoints web (ej. `urlpatterns` Django, decoradores `@app.get`, llamadas `fetch('/api/...')` conectando frontend↔backend) y construye el grafo dirigido de importaciones/referencias entre módulos, además de generar chunks sintácticos completos sin cortar funciones a la mitad.
-- **Objetivo:** Comprender la estructura semántica y arquitectónica real del código fuente.
-- **Justificación técnica:** Cortar código por número fijo de caracteres destruye el contexto lógico de clases y funciones; Tree-sitter ofrece parsing tolerante a errores de sintaxis en milisegundos con wheels precompilados (`ADR-0009`).
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-06-T01` (paralelizable con `KC-06-T02`).
-- **Archivos o componentes afectados:** `apps/projects/context_engine/ast_indexer.py`, `apps/projects/context_engine/dependency_graph.py`, `requirements.txt` (`tree-sitter`, `tree-sitter-language-pack`), `apps/projects/tests/test_ast_indexer.py`.
-- **Cambios requeridos:** Extractores AST multi-lenguaje, tablas `code_symbols`, `module_edges` y `ast_chunks` en la BD de índice del workspace, y resolvedor de relaciones backend↔frontend (ej. vistas Django ↔ templates/JS).
-- **Riesgos:** Archivos minificados gigantes (ej. `bundle.min.js` de una sola línea de 2 MB) que ralenticen el parser (omitir archivos minificados o con líneas > 10.000 caracteres del índice AST).
-- **Consideraciones de seguridad:** Tree-sitter opera sobre bytes en memoria de solo lectura sin evaluar ni importar jamás módulos Python del repositorio analizado (evita ejecución accidental de código al indexar).
-- **Criterios de aceptación:** Extrae clases, funciones, firmas, líneas exactas, imports y endpoints Django/JS sobre el propio repositorio de KronCode y proyectos fixture políglotas, construyendo el grafo de vecinos de cualquier archivo dado.
-- **Pruebas requeridas:** Tests unitarios sobre código Python, JS, HTML/Django Templates y archivos con errores de sintaxis a medio escribir.
-- **Evidencias esperadas:** `pytest apps/projects/tests/test_ast_indexer.py` en verde.
-- **Definition of Done:** Cumple `RF-CTX-03`, `ADR-0009` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P0`
-- **Story Points:** `8` (`XL`)
-- **Skills requeridas:** `AI Engineer`, `Agentic AI Architect`, `Python/Django Engineer`.
+>
+> La base de índice SQLite dedicada y la vigilancia incremental (`KC-06-T02`) están terminadas en `apps/projects/context_engine/index_store.py` y `watcher.py`: cada workspace guarda su índice en `local_cache_path() / "indexes" / "<ws_uuid>.sqlite3"` (modo WAL, `busy_timeout=5000`), con tablas `index_meta`, `indexed_files`, `privacy_blocked_files` y `files_fts` (`FTS5` BM25 con `unicode61 tokenchars '_.'`). `sync_workspace_index()` y `sync_paths()` aplican actualización diferencial por `mtime_ns`/`size`/`SHA-256`, y `watcher_manager` (`watchdog` con filtro anti-tormenta y *debounce* de 400 ms) cierra descriptores al cambiar o eliminar un workspace y al apagar el servidor Desktop.
+>
+> El indexador sintáctico AST y el grafo dirigido de dependencias (`KC-06-T03`) están terminados en `apps/projects/context_engine/ast_indexer.py` y `dependency_graph.py`, integrados incrementalmente en `index_store.py` (`SCHEMA_VERSION = "3"`): parsea en memoria con `tree-sitter` + `tree-sitter-language-pack (<1.0)` (offline, tolerante a errores de sintaxis y omitiendo líneas > 10.000 caracteres) poblando `code_symbols` (clases, funciones, métodos, tipos, endpoints, firmas sin literales secretos y docstrings), `ast_chunks` (bloques sintácticos completos con `content_sha256` listos para `KC-06-T05`) y `module_edges` (importaciones multi-lenguaje y puente Frontend ↔ Backend: `urlpatterns`/`include`, `render()`, plantillas Django y llamadas `fetch('/api/...')`). Expone `search_symbols()`, `get_file_outline()`, `get_ast_chunks()`, `get_file_neighbors()` y `get_dependency_graph()` para `KC-06-T04`, `KC-06-T05`, `KC-06-T06` y `KC-07-T02`.
 
 ---
 

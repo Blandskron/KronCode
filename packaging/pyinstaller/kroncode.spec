@@ -43,6 +43,38 @@ def modules(package):
 
 DJANGO_APPS = ("admin", "auth", "contenttypes", "sessions", "messages", "staticfiles")
 
+# Gramáticas precompiladas de Tree-sitter incluidas en el bundle offline (evita arrastrar ~130 MB
+# de lenguajes exóticos no usados; `scss` cubre también CSS estándar cuando `css.pyd` no está).
+TREESITTER_BINDINGS = (
+    "astro", "bash", "c", "cmake", "cpp", "dockerfile", "elixir", "go", "graphql",
+    "html", "ini", "java", "javascript", "json", "kotlin", "lua", "make", "markdown",
+    "php", "proto", "python", "r", "ruby", "rust", "scala", "scss", "sql", "svelte",
+    "swift", "toml", "tsx", "typescript", "vue",
+    *(("css",) if sys.platform != "win32" else ()),
+)
+
+
+def _treesitter_hiddenimports():
+    spec = importlib.util.find_spec("tree_sitter_language_pack")
+    if spec is None or not spec.submodule_search_locations:
+        return set()
+    bindings_dir = Path(next(iter(spec.submodule_search_locations))) / "bindings"
+    available = {
+        p.name.split(".", 1)[0]
+        for p in bindings_dir.iterdir()
+        if p.is_file() and p.suffix.lower() in {".pyd", ".so"}
+    } if bindings_dir.is_dir() else set()
+    return {
+        "tree_sitter",
+        "tree_sitter_language_pack",
+        "tree_sitter_language_pack.bindings",
+        "tree_sitter_c_sharp",
+        "tree_sitter_embedded_template",
+        "tree_sitter_yaml",
+        *(f"tree_sitter_language_pack.bindings.{name}" for name in TREESITTER_BINDINGS if name in available),
+    }
+
+
 # Django carga por nombre aplicaciones, migraciones, comandos, backends, middleware,
 # procesadores de contexto, etiquetas de plantilla y formatos regionales.
 hiddenimports = sorted(set().union(
@@ -63,6 +95,8 @@ hiddenimports = sorted(set().union(
     modules("winpty" if sys.platform == "win32" else "ptyprocess"),
     modules("keyring.backends"),
     modules("platformdirs"),
+    modules("watchdog"),
+    _treesitter_hiddenimports(),
 ))
 
 if sys.platform.startswith("linux"):

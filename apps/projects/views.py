@@ -141,6 +141,10 @@ def project_privacy(request, pk):
 def project_delete(request, pk):
     workspace = get_object_or_404(Workspace, pk=pk, user=request.user)
     if request.method == 'POST':
+        from .context_engine import remove_workspace_index, watcher_manager
+
+        watcher_manager.stop_workspace(workspace)
+        remove_workspace_index(workspace)
         workspace.delete()
         messages.success(request, 'Workspace eliminado de KronCode.')
     return redirect('project_list')
