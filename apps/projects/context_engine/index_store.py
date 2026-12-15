@@ -37,11 +37,12 @@ from .scanner import (
     ScannedFile,
     WorkspaceScanner,
 )
+from .vector_store import load_sqlite_vec, purge_orphan_vectors_in_conn
 
 if TYPE_CHECKING:
     from apps.projects.models import Workspace
 
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 STORM_BATCH_THRESHOLD = 250
 _TOKEN_RE = re.compile(r"[\w.]+", re.UNICODE)
 _PATH_SPLIT_RE = re.compile(r"[/._-]+")
@@ -95,6 +96,7 @@ def _open_connection(db_path: Path) -> sqlite3.Connection:
         synchronous = "FULL" if journal == "delete" else "NORMAL"
         conn.execute(f"PRAGMA synchronous={synchronous}")
         conn.execute("PRAGMA temp_store=MEMORY")
+        load_sqlite_vec(conn)
         _ensure_schema(conn)
     except Exception:
         conn.close()
@@ -189,6 +191,20 @@ def _create_tables_sql() -> str:
         CREATE INDEX IF NOT EXISTS idx_module_edges_source ON module_edges(source_path);
         CREATE INDEX IF NOT EXISTS idx_module_edges_target ON module_edges(target_path);
         CREATE INDEX IF NOT EXISTS idx_module_edges_kind ON module_edges(edge_kind);
+
+        CREATE TABLE IF NOT EXISTS vector_chunk_map (
+            chunk_id TEXT PRIMARY KEY,
+            rel_path TEXT NOT NULL,
+            content_sha256 TEXT NOT NULL,
+            updated_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_vector_chunk_path ON vector_chunk_map(rel_path);
+        CREATE INDEX IF NOT EXISTS idx_vector_chunk_sha ON vector_chunk_map(content_sha256);
+
+        CREATE TABLE IF NOT EXISTS vector_hash_cache (
+            content_sha256 TEXT PRIMARY KEY,
+            embedding BLOB NOT NULL
+        );
     """
 
 
@@ -196,8 +212,14 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(_create_tables_sql())
     row = conn.execute("SELECT value FROM index_meta WHERE key = 'schema_version'").fetchone()
     if row is None or row[0] != SCHEMA_VERSION:
+        try:
+            conn.execute("DROP TABLE IF EXISTS vec_chunks")
+        except sqlite3.OperationalError:
+            pass
         conn.executescript(
             """
+            DROP TABLE IF EXISTS vector_chunk_map;
+            DROP TABLE IF EXISTS vector_hash_cache;
             DROP TABLE IF EXISTS module_edges;
             DROP TABLE IF EXISTS raw_module_refs;
             DROP TABLE IF EXISTS ast_chunks;
@@ -534,6 +556,9 @@ def sync_workspace_index(
                 lookup = build_lookup_from_conn(conn)
                 rebuild_source_edges_in_conn(conn, lookup, changed_ast_paths)
 
+            if updated > 0 or deleted > 0:
+                purge_orphan_vectors_in_conn(conn, vec_loaded=True)
+
             conn.execute("DELETE FROM privacy_blocked_files")
             for blk in scan.excluded_privacy:
                 conn.execute(
@@ -760,6 +785,9 @@ def sync_paths(
                     lookup = build_lookup_from_conn(conn)
                     rebuild_source_edges_in_conn(conn, lookup, changed_ast_paths)
 
+                if updated > 0 or deleted > 0:
+                    purge_orphan_vectors_in_conn(conn, vec_loaded=True)
+
                 conn.execute(
                     "INSERT OR REPLACE INTO index_meta(key, value) VALUES ('last_sync_ns', ?)",
                     (str(time.time_ns()),),
@@ -895,6 +923,8 @@ def get_index_stats(workspace: "Workspace") -> dict:
             "code_symbols": 0,
             "ast_chunks": 0,
             "module_edges": 0,
+            "vector_chunks": 0,
+            "vector_dimension": None,
             "last_sync_ns": None,
         }
     with _lock_for(db_path), closing(_open_connection(db_path)) as conn:
@@ -903,6 +933,8 @@ def get_index_stats(workspace: "Workspace") -> dict:
         symbols_cnt = conn.execute("SELECT COUNT(*) FROM code_symbols").fetchone()[0]
         chunks_cnt = conn.execute("SELECT COUNT(*) FROM ast_chunks").fetchone()[0]
         edges_cnt = conn.execute("SELECT COUNT(*) FROM module_edges WHERE target_path IS NOT NULL").fetchone()[0]
+        vec_cnt = conn.execute("SELECT COUNT(*) FROM vector_chunk_map").fetchone()[0]
+        dim_row = conn.execute("SELECT value FROM index_meta WHERE key = 'vector_dimension'").fetchone()
         row = conn.execute("SELECT value FROM index_meta WHERE key = 'last_sync_ns'").fetchone()
     return {
         "exists": True,
@@ -912,6 +944,8 @@ def get_index_stats(workspace: "Workspace") -> dict:
         "code_symbols": int(symbols_cnt),
         "ast_chunks": int(chunks_cnt),
         "module_edges": int(edges_cnt),
+        "vector_chunks": int(vec_cnt),
+        "vector_dimension": int(dim_row[0]) if (dim_row and str(dim_row[0]).isdigit()) else None,
         "last_sync_ns": int(row[0]) if row else None,
     }
 

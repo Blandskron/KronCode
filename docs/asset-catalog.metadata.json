@@ -30,7 +30,7 @@
     },
     "apps.projects": {
       "roadmap_action": "IMPROVE",
-      "status": "implemented_ide_workspace_incremental_ast_fts_and_repomap"
+      "status": "implemented_ide_workspace_and_hybrid_rag_context_engine"
     },
     "apps.runtime": {
       "roadmap_action": "REFACTOR",
@@ -142,9 +142,11 @@
     "redact_secrets": "apps/audit/utils.py",
     "register_worker": "apps/runtime/local_worker.py",
     "search_fts": "apps/projects/context_engine/index_store.py",
+    "search_hybrid": "apps/projects/context_engine/hybrid_retriever.py",
     "search_service": "apps/projects/search_service.py",
     "search_symbols": "apps/projects/context_engine/dependency_graph.py",
     "serve_local_static": "apps/core/static_asgi.py",
+    "sync_vector_index": "apps/projects/context_engine/vector_store.py",
     "sync_workspace_index": "apps/projects/context_engine/index_store.py",
     "terminal_router": "apps/runtime/terminal.py"
   },

@@ -47,7 +47,7 @@
         "id": "apps.projects",
         "path": "apps/projects",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_ide_workspace_incremental_ast_fts_and_repomap"
+        "status": "implemented_ide_workspace_and_hybrid_rag_context_engine"
       },
       {
         "id": "apps.runtime",
@@ -743,6 +743,10 @@
         "path": "apps/projects/context_engine/index_store.py"
       },
       {
+        "id": "search_hybrid",
+        "path": "apps/projects/context_engine/hybrid_retriever.py"
+      },
+      {
         "id": "search_service",
         "path": "apps/projects/search_service.py"
       },
@@ -753,6 +757,10 @@
       {
         "id": "serve_local_static",
         "path": "apps/core/static_asgi.py"
+      },
+      {
+        "id": "sync_vector_index",
+        "path": "apps/projects/context_engine/vector_store.py"
       },
       {
         "id": "sync_workspace_index",
@@ -916,6 +924,10 @@
       {
         "effective_test_count": 13,
         "path": "apps/projects/tests/test_global_search.py"
+      },
+      {
+        "effective_test_count": 5,
+        "path": "apps/projects/tests/test_hybrid_rag.py"
       },
       {
         "effective_test_count": 8,
@@ -1188,7 +1200,7 @@
   },
   "current_phase": "Etapa 6 — Context Intelligence (En progreso)",
   "last_updated": "2026-12-15",
-  "next_executable_task": "KC-06-T05",
+  "next_executable_task": "KC-06-T06",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

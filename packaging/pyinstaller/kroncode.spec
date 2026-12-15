@@ -96,6 +96,7 @@ hiddenimports = sorted(set().union(
     modules("keyring.backends"),
     modules("platformdirs"),
     modules("watchdog"),
+    modules("sqlite_vec"),
     _treesitter_hiddenimports(),
 ))
 
@@ -109,6 +110,7 @@ datas = [
     # Plantillas de django.contrib (admin, formularios) y traducciones al español.
     *collect_data_files("django", excludes=["**/locale/**", "**/static/**", "**/*.py", "**/*.pyc"]),
     *collect_data_files("django", includes=["**/locale/es/**/*.mo"]),
+    *collect_data_files("sqlite_vec", includes=["*.dll", "*.so", "*.dylib"]),
 ]
 
 excludes = [

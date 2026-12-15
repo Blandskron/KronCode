@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 39 tareas pendientes (196 puntos)
+> **Documento:** Inventario de las 38 tareas pendientes (191 puntos)
 > **Actualizado:** 2026-12-15
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,12 +10,11 @@
 
 ---
 
-## Etapa 6 — Context Intelligence (`10 SP`)
+## Etapa 6 — Context Intelligence (`5 SP`)
 *Detalle completo en [`phases/phase_06_context_engine.md`](phases/phase_06_context_engine.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-06-T05` | Indexación semántica vectorial local con `sqlite-vec` y fusión híbrida Reciprocal Rank Fusion (RRF = FTS5 + Vec) | P1 | L | 5 | `KC-03-T05`, `KC-06-T02`, `KC-06-T03` | — | Por hacer |
 | `KC-06-T06` | *Token-Budget Context Assembler*, menciones `@file`/`@symbol` y panel **Context & Privacy Inspector** en UI | P0 | L | 5 | `KC-06-T04`, `KC-06-T05` | — | Por hacer |
 
 ---
@@ -116,7 +115,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 8 (`Etapa 6` a `Etapa 13`)
-- **Tareas pendientes:** **39** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **196 SP**
-- **Por estado:** `Por hacer`: 39
-- **Por prioridad:** `P0`: 16 · `P1`: 14 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **38** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **191 SP**
+- **Por estado:** `Por hacer`: 38
+- **Por prioridad:** `P0`: 16 · `P1`: 13 · `P2`: 7 · `P3`: 2
