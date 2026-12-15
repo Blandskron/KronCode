@@ -30,7 +30,7 @@
     },
     "apps.projects": {
       "roadmap_action": "IMPROVE",
-      "status": "implemented_ide_workspace_and_incremental_ast_fts_context_index"
+      "status": "implemented_ide_workspace_incremental_ast_fts_and_repomap"
     },
     "apps.runtime": {
       "roadmap_action": "REFACTOR",
@@ -125,8 +125,10 @@
     "bootstrap_desktop": "desktop/launcher.py",
     "build_bundle": "packaging/build_bundle.py",
     "build_installer": "packaging/build_installer.py",
+    "build_repo_map": "apps/projects/context_engine/repomap.py",
     "bundle_root": "apps/core/paths.py",
     "clean_subprocess_env": "apps/core/process_env.py",
+    "compress_conversation_history": "apps/projects/context_engine/repomap.py",
     "configure_sqlite": "apps/core/db.py",
     "desktop_server": "desktop/server.py",
     "django_secret_key": "apps/core/secrets.py",

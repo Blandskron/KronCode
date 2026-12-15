@@ -47,7 +47,7 @@
         "id": "apps.projects",
         "path": "apps/projects",
         "roadmap_action": "IMPROVE",
-        "status": "implemented_ide_workspace_and_incremental_ast_fts_context_index"
+        "status": "implemented_ide_workspace_incremental_ast_fts_and_repomap"
       },
       {
         "id": "apps.runtime",
@@ -675,12 +675,20 @@
         "path": "packaging/build_installer.py"
       },
       {
+        "id": "build_repo_map",
+        "path": "apps/projects/context_engine/repomap.py"
+      },
+      {
         "id": "bundle_root",
         "path": "apps/core/paths.py"
       },
       {
         "id": "clean_subprocess_env",
         "path": "apps/core/process_env.py"
+      },
+      {
+        "id": "compress_conversation_history",
+        "path": "apps/projects/context_engine/repomap.py"
       },
       {
         "id": "configure_sqlite",
@@ -916,6 +924,10 @@
       {
         "effective_test_count": 10,
         "path": "apps/projects/tests/test_quick_open.py"
+      },
+      {
+        "effective_test_count": 7,
+        "path": "apps/projects/tests/test_repomap.py"
       },
       {
         "effective_test_count": 21,
@@ -1176,7 +1188,7 @@
   },
   "current_phase": "Etapa 6 — Context Intelligence (En progreso)",
   "last_updated": "2026-12-15",
-  "next_executable_task": "KC-06-T04",
+  "next_executable_task": "KC-06-T05",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

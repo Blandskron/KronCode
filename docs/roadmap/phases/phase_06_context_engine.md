@@ -1,6 +1,6 @@
 # Etapa 6 — Context Intelligence
 
-> **Estado de la Etapa:** `En progreso` (`13 SP` · 3 tareas · Hito objetivo: `v0.6.0-beta.1`)
+> **Estado de la Etapa:** `En progreso` (`10 SP` · 2 tareas · Hito objetivo: `v0.6.0-beta.1`)
 > **Objetivo de la Etapa:** Construir el **Context Engine** híbrido e incremental de KronCode (`ADR-0009`) para que los agentes comprendan arquitecturas, símbolos, endpoints y dependencias de proyectos complejos sin enviar repositorios enteros al modelo, combinando `pathspec` + `Privacy Guard`, **Tree-sitter** AST, SQLite **FTS5**, **`sqlite-vec`**, *file watchers* (`watchdog`) y un ensamblador exacto por presupuesto de tokens con **Context & Privacy Inspector** visible.
 
 ---
@@ -19,25 +19,7 @@
 ## Épica E6.2 — Repo-Map, RAG Vectorial Local y Ensamblador Inteligente de Contexto
 ### Historia Técnica H6.2 — Búsqueda Híbrida `sqlite-vec`, Presupuesto de Tokens e Inspector de Privacidad
 
-#### `KC-06-T04` — Generador de *Repo-Map* estructural compacto y resúmenes incrementales para modelos con contexto limitado
-- **Identificador único:** `KC-06-T04`
-- **Título:** Generador de *Repo-Map* estructural compacto y resúmenes incrementales para modelos con contexto limitado
-- **Descripción:** Implementar `apps/projects/context_engine/repomap.py`: algoritmo que puntúa la centralidad de archivos/símbolos en el grafo de dependencias (ponderando cercanía a los archivos abiertos o mencionados en la consulta) y renderiza un mapa jerárquico ultracompacto de rutas + firmas de clases/métodos/endpoints ajustado dinámicamente a un presupuesto objetivo (ej. `1.024` o `2.048` tokens), junto con compresión/resumen incremental de turnos antiguos de conversación.
-- **Objetivo:** Permitir que incluso un modelo GGUF local con `n_ctx = 8192` comprenda el mapa completo de un proyecto de cientos de archivos sin alucinar módulos inexistentes.
-- **Justificación técnica:** Inspirado en las mejores prácticas verificadas en el benchmark (Aider Repo-Map), reduce en >85 % los tokens necesarios para orientación arquitectónica.
-- **Estado inicial:** `Por hacer`
-- **Dependencias:** `KC-06-T02`, `KC-06-T03`.
-- **Archivos o componentes afectados:** `apps/projects/context_engine/repomap.py`, `apps/projects/tests/test_repomap.py`.
-- **Cambios requeridos:** Ranking sobre `module_edges`, formateador compacto de firmas AST y ajuste binario exacto al límite `max_map_tokens`.
-- **Riesgos:** Ciclos de importación circular en proyectos Python/JS (manejar grafos con ciclos con amortiguación estándar sin recursión infinita).
-- **Consideraciones de seguridad:** Nunca incluir valores literales de constantes que pudieran contener credenciales dentro del resumen de firmas.
-- **Criterios de aceptación:** Genera un *Repo-Map* válido que nunca supera `max_map_tokens`, prioriza los módulos conectados al archivo consultado y maneja importaciones circulares sin error.
-- **Pruebas requeridas:** Tests con grafos cíclicos y verificación estricta `count_tokens(repomap) <= max_map_tokens`.
-- **Evidencias esperadas:** `pytest apps/projects/tests/test_repomap.py` en verde.
-- **Definition of Done:** Cumple `ADR-0009` y `DoD-01` a `DoD-10`.
-- **Prioridad:** `P1`
-- **Story Points:** `3` (`M`)
-- **Skills requeridas:** `Agentic AI Architect`, `AI Engineer`.
+> El generador de *Repo-Map* estructural compacto y la compresión incremental de historial (`KC-06-T04`) están terminados en `apps/projects/context_engine/repomap.py`: `compute_personalized_pagerank()` calcula la centralidad amortiguada sobre `module_edges` de forma iterativa sin recursión (seguro ante ciclos, auto-importaciones y nodos sumidero), ponderando cercanía a `focus_files` y coincidencias léxicas con `query` con rendimientos decrecientes por archivo; `sanitize_signature_for_map()` elimina cualquier valor literal de constantes o defaults sensibles; `build_repo_map()` ajusta por búsqueda binaria exacta el árbol jerárquico garantizando `count_tokens(repomap.text) <= max_map_tokens` (`exclude_files` permite usar archivos abiertos como semilla sin duplicarlos en la salida); y `compress_conversation_history()` pliega incrementalmente sólo los turnos recién desplazados fuera de `max_history_tokens` redactando secretos y bloques de código extensos. `KC-06-T06` debe consumir `build_repo_map()` y `compress_conversation_history()` en la prioridad `P2` del ensamblador.
 
 #### `KC-06-T05` — Indexación semántica vectorial local con `sqlite-vec` y fusión híbrida Reciprocal Rank Fusion (RRF = FTS5 + Vec)
 - **Identificador único:** `KC-06-T05`

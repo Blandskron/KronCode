@@ -1,4 +1,4 @@
-"""Context Engine de KronCode (`ADR-0009`): escaneo seguro, `PrivacyGuard`, perfilado, `FTS5` y AST Tree-sitter."""
+"""Context Engine de KronCode (`ADR-0009`): escaneo seguro, `PrivacyGuard`, perfilado, `FTS5`, AST y *Repo-Map*."""
 
 from .ast_indexer import (
     DEFAULT_MAX_CHUNK_CHARS,
@@ -45,6 +45,18 @@ from .project_analyzer import (
     analyze_workspace,
     build_profile_from_scan,
 )
+from .repomap import (
+    DEFAULT_MAX_MAP_TOKENS,
+    DEFAULT_PAGERANK_DAMPING,
+    CompressedHistoryResult,
+    RankedFile,
+    RepoMapResult,
+    build_repo_map,
+    compress_conversation_history,
+    compute_personalized_pagerank,
+    count_tokens,
+    sanitize_signature_for_map,
+)
 from .scanner import (
     ALWAYS_EXCLUDED_DIRS,
     MAX_INDEX_FILE_BYTES,
@@ -72,8 +84,11 @@ __all__ = [
     "ASTChunk",
     "ASTFileResult",
     "CodeConventions",
+    "CompressedHistoryResult",
     "DEFAULT_DEBOUNCE_SECONDS",
     "DEFAULT_MAX_CHUNK_CHARS",
+    "DEFAULT_MAX_MAP_TOKENS",
+    "DEFAULT_PAGERANK_DAMPING",
     "DependencyGraph",
     "ExcludedFile",
     "ExtractedSymbol",
@@ -88,7 +103,9 @@ __all__ = [
     "PrivacyDecision",
     "PrivacyGuard",
     "PrivacyReport",
+    "RankedFile",
     "RawReference",
+    "RepoMapResult",
     "ResolvedEdge",
     "ScanResult",
     "ScanStats",
@@ -104,6 +121,10 @@ __all__ = [
     "build_ast_chunks",
     "build_fts_query",
     "build_profile_from_scan",
+    "build_repo_map",
+    "compress_conversation_history",
+    "compute_personalized_pagerank",
+    "count_tokens",
     "detect_language",
     "filter_watch_path",
     "get_ast_chunks",
@@ -115,6 +136,7 @@ __all__ = [
     "index_db_path",
     "index_file_ast",
     "remove_workspace_index",
+    "sanitize_signature_for_map",
     "search_fts",
     "search_symbols",
     "shannon_entropy",

@@ -3,7 +3,7 @@
 > **Documento:** Diseño del Entorno de Desarrollo Integrado (Monaco + xterm.js + Django Templates) y del Motor de Comprensión Incremental de Repositorios
 > **Versión:** 1.0 (Etapa 0 — Discovery & Architecture)
 > **Fecha:** 2026-12-10
-> **Estado:** El IDE completo (`KC-05-T01` a `KC-05-T07`), el escáner multicapa con `PrivacyGuard` y `WorkspaceProfile` (`KC-06-T01`), la base SQLite dedicada en `user_cache_dir` con índice diferencial `FTS5` y vigilancia `watchdog` (`KC-06-T02`), y el indexador sintáctico AST **Tree-sitter** con símbolos, endpoints, chunks sintácticos y grafo de dependencias frontend↔backend (`KC-06-T03`) ya están implementados y se describen en la [arquitectura actual](current_architecture.md). El resto del `Context Engine` (*Repo-Map*, `sqlite-vec` y *Context Inspector*) es diseño en implementación durante la Etapa 6.
+> **Estado:** El IDE completo (`KC-05-T01` a `KC-05-T07`), el escáner multicapa con `PrivacyGuard` y `WorkspaceProfile` (`KC-06-T01`), la base SQLite dedicada en `user_cache_dir` con índice diferencial `FTS5` y vigilancia `watchdog` (`KC-06-T02`), el indexador sintáctico AST **Tree-sitter** con símbolos, endpoints, chunks sintácticos y grafo de dependencias frontend↔backend (`KC-06-T03`), y el generador de *Repo-Map* estructural compacto por centralidad junto con la compresión incremental de historial (`KC-06-T04`) ya están implementados y se describen en la [arquitectura actual](current_architecture.md). El resto del `Context Engine` (`sqlite-vec` y *Context Inspector*) es diseño en implementación durante la Etapa 6.
 
 ---
 
