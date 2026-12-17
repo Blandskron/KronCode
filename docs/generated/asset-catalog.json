@@ -204,18 +204,6 @@
         "path": "docs/architecture/current_architecture.md"
       },
       {
-        "id": "arch_desktop",
-        "path": "docs/architecture/desktop_architecture.md"
-      },
-      {
-        "id": "arch_inference",
-        "path": "docs/architecture/inference_architecture.md"
-      },
-      {
-        "id": "arch_target",
-        "path": "docs/architecture/target_architecture.md"
-      },
-      {
         "id": "design_components",
         "path": "docs/design-system/COMPONENT_CATALOG.md"
       },
@@ -280,10 +268,6 @@
         "path": "docs/decisions/ADR-0012-kron-design-system.md"
       },
       {
-        "id": "docs_index",
-        "path": "docs/index.md"
-      },
-      {
         "id": "packaging_strategy",
         "path": "docs/distribution/packaging_strategy.md"
       },
@@ -320,14 +304,6 @@
         "path": "docs/roadmap/phases/phase_13_ecosystem.md"
       },
       {
-        "id": "product_benchmark",
-        "path": "docs/product/benchmark.md"
-      },
-      {
-        "id": "product_requirements",
-        "path": "docs/product/product_requirements.md"
-      },
-      {
         "id": "product_vision",
         "path": "docs/product/vision.md"
       },
@@ -342,10 +318,6 @@
       {
         "id": "roadmap_master",
         "path": "docs/roadmap/ROADMAP.md"
-      },
-      {
-        "id": "roadmap_releases",
-        "path": "docs/roadmap/release_plan.md"
       },
       {
         "id": "sec_permission_model",
@@ -413,6 +385,7 @@
       "apps/chat/migrations/0002_chatthread_system_prompt.py",
       "apps/chat/migrations/0003_chatthread_auto_title.py",
       "apps/chat/migrations/0004_message_metrics.py",
+      "apps/chat/migrations/0005_chatthread_workspace.py",
       "apps/models_registry/migrations/0001_initial.py",
       "apps/models_registry/migrations/0002_inference_gateway.py",
       "apps/models_registry/migrations/0003_model_catalog.py",
@@ -494,6 +467,7 @@
       "static/js/app.js",
       "static/js/chat.js",
       "static/js/desktop-handshake.js",
+      "static/js/ide/context-inspector.js",
       "static/js/ide/diff-viewer.js",
       "static/js/ide/editor.js",
       "static/js/ide/explorer.js",

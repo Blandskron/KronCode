@@ -88,7 +88,7 @@ Para proteger la estabilidad, ligereza y mantenibilidad del producto:
 
 ## 7. Referencias de producto
 
-Los [requisitos](product_requirements.md) desarrollan los objetivos funcionales y de calidad. Los casos de uso principales están en la sección 4 y la sección 8 recoge la terminología. Los riesgos de ingeniería se siguen en el [roadmap](../roadmap/ROADMAP.md#4-matriz-integral-de-riesgos-de-ingeniería-y-mitigaciones) y en el [modelo de amenazas](../security/threat_model.md).
+Las [fases del roadmap](../roadmap/phases/) desarrollan los objetivos pendientes. Los casos de uso principales están en la sección 4 y la sección 8 recoge la terminología. Los riesgos de ingeniería se siguen en el [roadmap](../roadmap/ROADMAP.md#4-matriz-integral-de-riesgos-de-ingeniería-y-mitigaciones) y en el [modelo de amenazas](../security/threat_model.md).
 
 ---
 

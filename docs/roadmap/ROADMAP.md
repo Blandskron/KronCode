@@ -25,7 +25,7 @@ Cualquier agente autónomo o desarrollador humano que inicie una sesión en este
 
 ## 2. Etapas Pendientes
 
-El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pendiente. El [plan de versiones](release_plan.md) define qué evidencia exige cada hito.
+El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pendiente. La [sección 6](#6-hitos-de-versión-pendientes) define qué evidencia exige cada hito.
 
 | Etapa | Nombre | Hito de Versión Asociado | Entregable Funcional Verificable al Cerrar la Etapa | Tareas | Story Points | Estado |
 |---|---|---|---|:---:|---:|---|
@@ -58,14 +58,10 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 
 | ID Riesgo | Categoría | Descripción del Riesgo | Probabilidad | Impacto | Mitigación Técnica Planificada | Tareas que lo Mitigan |
 |---|---|---|:---:|:---:|---|---|
-| **RSK-01** | Seguridad | Inyección de comandos o escape del workspace por prompt injection en repositorios de terceros. | Alta | Crítico | Eliminar `shell=True`, `CanonicalPathGuard` anti-symlinks, `PermissionEngine` en código y *Workspace Trust*. | `KC-01-T01`, `KC-07-T01`, `KC-09-T02` |
-| **RSK-02** | Empaquetado | Fallos de carga de DLLs GPU o bloat > 400 MB al congelar con PyInstaller en máquinas heterogéneas. | Alta | Alto | Usar `PyInstaller --onedir`, descartar `LiteLLM`/`daphne` y ejecutar GGUF vía subproceso `llama-server` con packs modulares CPU/Vulkan/CUDA/Metal. | `KC-02-T05`, `KC-03-T02`, `KC-04-T04` |
-| **RSK-03** | Estabilidad Host | Congelamiento del sistema operativo (*OOM / swap thrashing*) al cargar un modelo GGUF mayor que la RAM/VRAM libre. | Media | Crítico | Cálculo preventivo de huella (`GGUF + KV Cache + Buffers`) en `HardwareManager`, bloqueo preventivo y fallback automático a CPU. | `KC-04-T03`, `KC-04-T04` |
-| **RSK-04** | Procesos | Procesos `llama-server`, shells PTY o servidores MCP huérfanos consumiendo GBs de RAM tras cerrar la ventana. | Media | Alto | Windows Job Objects (`KILL_ON_JOB_CLOSE`), grupos de procesos POSIX (`killpg` / `PDEATHSIG`) y test automatizado de cierre forzado. | `KC-02-T03`, `KC-12-T03` |
-| **RSK-05** | Concurrencia BD | Errores `sqlite3.OperationalError: database is locked` cuando Uvicorn, el indexador y el agente escriben simultáneamente. | Media | Alto | Activar `PRAGMA journal_mode=WAL` + `busy_timeout=5000` y aislar el índice pesado (`FTS5`/`Vec`) en un SQLite separado por workspace en `user_cache_dir`. | `KC-01-T04`, `KC-06-T02` |
-| **RSK-06** | Calidad IA Local | Modelos GGUF pequeños (3B–8B) fallan al generar JSON válido de Tool Calling o desbordan ventanas cortas. | Alta | Medio | Estrategia de 3 niveles (Tools nativos → Gramática GBNF/`json_schema` → Extractor tolerante con autorreparación Pydantic) y *Repo-Map* compacto Tree-sitter. | `KC-03-T05`, `KC-06-T04` |
+| **RSK-01** | Seguridad | Inyección de comandos o escape del workspace por prompt injection en repositorios de terceros. | Alta | Crítico | Eliminar `shell=True`, `CanonicalPathGuard` anti-symlinks, `PermissionEngine` en código y *Workspace Trust*. | `KC-07-T01`, `KC-09-T02` |
+| **RSK-04** | Procesos | Procesos `llama-server`, shells PTY o servidores MCP huérfanos consumiendo GBs de RAM tras cerrar la ventana. | Media | Alto | Windows Job Objects (`KILL_ON_JOB_CLOSE`), grupos de procesos POSIX (`killpg` / `PDEATHSIG`) y test automatizado de cierre forzado. | `KC-12-T03` |
 | **RSK-07** | Integridad Código | El agente sobrescribe o borra cambios locales previos no confirmados (*unstaged*) del desarrollador humano. | Media | Crítico | `CheckpointManager` con blobs/índice Git sombra por archivo antes de cada edición + `git worktree` en `Autonomous Mode` + detección de pestañas sucias en Monaco. | `KC-07-T03`, `KC-08-T04` |
-| **RSK-08** | Multiplataforma | Diferencias en WebKitGTK en distros Linux variadas o bloqueos de Gatekeeper/SmartScreen en macOS/Windows. | Media | Medio | `.deb` con dependencias GTK del sistema + `AppImage` probado en matriz Ubuntu/Fedora; pipeline de firma digital y notarización Apple en Etapa 12. | `KC-02-T06`, `KC-12-T02`, `KC-12-T04` |
+| **RSK-08** | Multiplataforma | Diferencias en WebKitGTK en distros Linux variadas o bloqueos de Gatekeeper/SmartScreen en macOS/Windows. | Media | Medio | `.deb` con dependencias GTK del sistema + `AppImage` probado en matriz Ubuntu/Fedora; pipeline de firma digital y notarización Apple en Etapa 12. | `KC-12-T02`, `KC-12-T04` |
 
 ---
 
@@ -108,3 +104,19 @@ Con las etapas 0 a 5 terminadas, **dos flujos mayores no tienen conflicto de arc
 1. **Migraciones Django:** Solo una pista activa por aplicación Django puede generar archivos `migrations/000X_*.py` al mismo tiempo. Si dos pistas necesitan añadir modelos en el mismo sprint, están particionadas en apps distintas (ej. `apps/models_registry` vs `apps/projects` vs `apps/skills_mcp`).
 2. **Archivo `config/urls.py` y `config/settings.py`:** Los puntos de montaje de rutas (`include('apps.<app>.urls')`) se registran una sola vez en las tareas base de la Etapa 1/2 para que las etapas posteriores solo editen el `urls.py` interno de su propia app.
 3. **Catálogo `docs/generated/asset-catalog.json`:** Regenera con `python manage.py generate_asset_catalog` y usa `--check` para verificar la sincronización. El orden de claves y listas es estable y las rutas usan separadores POSIX.
+
+---
+
+## 6. Hitos de Versión Pendientes
+
+Ninguna versión se declara alcanzada por cerrar tareas: cada hito exige las evidencias reales indicadas (`SemVer 2.0.0`).
+
+| Hito | Etapas | Evidencias pendientes |
+|---|---|---|
+| `v0.2.0-proto` | 0–1 | Criterios cumplidos el 2026-12-11; falta crear la etiqueta. |
+| `v0.3.0-alpha` – `v0.4.0-alpha` | 2–4 | Repetir con motores, proveedores y descargas reales: streaming con cancelación (< 500 ms) contra GGUF local vía `llama-server` y 2 adaptadores HTTP; descarga real de Hugging Face con pausa/reanudación y `SHA-256`; ejecutable sin Python en Windows x64 y Linux x64 sin procesos huérfanos al cerrar. |
+| `v0.5.0-mvp` | 5 | Recorrido E2E sin Internet con modelo GGUF real en instalación limpia (workspace → 3 pestañas Monaco → guardar con conflictos → diff → pruebas en la terminal → chat local); instalador Tier 1 < 180 MB sin modelos; arranque < 4 s. |
+| `v0.6.0-beta` – `v0.9.0-beta` | 6–9 | Suite de ataque: `Ask` y `Plan` nunca escriben ni ejecutan; `CheckpointManager` revierte sin tocar cambios previos del usuario; indexación incremental < 500 ms sin fugas de secretos en el *Context Inspector*; `AGENTS.md`/`SKILL.md` y un servidor MCP de referencia. |
+| `v0.9.5-rc` – `v1.0.0-rc` | 10–12 | Quality Gates `QG-01`–`QG-06` en verde en Windows, Linux y macOS; migración real desde MVP/beta conservando datos, `keyring` y modelos; axe WCAG AA en ambos temas; 0 bugs S0/S1 abiertos. |
+| `v1.0.0` | 12 | Un ciclo RC completo con instalación y desinstalación limpias en las plataformas de [`packaging_strategy.md`](../distribution/packaging_strategy.md) §5; instaladores firmados y notarizados con `SHA256SUMS.txt`, SBOM CycloneDX y `THIRD_PARTY_LICENSES.txt`; métricas `KronEval` dentro de los umbrales de [Quality Gates](../quality/quality_gates.md); documentación y catálogo sincronizados. |
+| `v1.1.0+` | 13 | Servidor MCP opt-in y adaptadores del ecosistema Kron sin romper datos ni workspaces. |

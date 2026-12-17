@@ -2,7 +2,7 @@
 
 > **Documento:** Compilación, instaladores nativos, firma, actualizaciones, pipelines de GitHub Actions y matriz de plataformas y hardware
 > **Última actualización:** 2026-12-12
-> **Alcance:** Estrategia de los instaladores previstos. La [guía de desarrollo](../../DEVELOPMENT.md) describe cómo ejecutar la aplicación disponible.
+> **Alcance:** Estrategia de los instaladores previstos. La [README](../../README.md#escritorio) describe cómo ejecutar la aplicación disponible.
 > **Transparencia:** Ninguna combinación de la sección 5 se declara validada en producción antes de probarla en el pipeline o en hardware real.
 
 ---

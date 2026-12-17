@@ -77,7 +77,7 @@
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-12-T02`.
 - **Archivos o componentes afectados:** `packaging/signing/`, `packaging/macos/entitlements.plist`, `packaging/generate_sbom_and_licenses.py`, `LICENSE`, `.github/workflows/release.yml`.
-- **Cambios requeridos:** Definir licencia oficial abierta del repositorio raíz (`LICENSE`, actualmente pendiente según la sección de licencia de `CONTRIBUTING.md`), generador auditable de licencias de terceros, firma de manifiesto de release.
+- **Cambios requeridos:** Definir licencia oficial abierta del repositorio raíz (`LICENSE`, actualmente pendiente según la sección Contribuir de `README.md`), generador auditable de licencias de terceros, firma de manifiesto de release.
 - **Riesgos:** Cuando un fork comunitario ejecuta GitHub Actions sin los secretos de certificados Apple/Windows configurados, el workflow debe completar el build produciendo artefactos sin firma propietaria + `SHA256SUMS.txt`, marcando explícitamente `signed: false` sin romper la capacidad de compilar desde forks open source.
 - **Consideraciones de seguridad:** Certificados y llaves de firma almacenados exclusivamente en GitHub Encrypted Secrets de entorno protegido `release` con aprobación manual.
 - **Criterios de aceptación:** Cada build de release produce `sbom.cyclonedx.json` válido, `THIRD_PARTY_LICENSES.txt` completo dentro del bundle, `SHA256SUMS.txt` firmado y pasos de firma/notarización operativos.
@@ -116,12 +116,12 @@
 #### `KC-12-T06` — Empaquetado opcional CLI `pyproject.toml`, asistente *First-Run Onboarding* y documentación final de usuario y arquitectura `v1.0.0`
 - **Identificador único:** `KC-12-T06`
 - **Título:** Empaquetado opcional CLI `pyproject.toml`, asistente *First-Run Onboarding* y documentación final de usuario y arquitectura `v1.0.0`
-- **Descripción:** Añadir `pyproject.toml` limpio para permitir instalación opcional como paquete Python (`pipx install kroncode` → comando `kroncode` / `kroncode /ruta/proyecto`); implementar el asistente de bienvenida de primer arranque (*First-Run Onboarding* en 3 pasos: 1. Resumen real de tu Hardware detectado; 2. Elige cómo empezar: *Importar GGUF local*, *Descargar GGUF recomendado*, *Conectar Ollama/LM Studio* o *Configurar API Key*; 3. Abrir tu primer Workspace con preferencia de privacidad); y sincronizar toda la documentación pública (`README.md`, `SECURITY.md`, `DEVELOPMENT.md`, guías de usuario y matriz real de compatibilidad).
+- **Descripción:** Añadir `pyproject.toml` limpio para permitir instalación opcional como paquete Python (`pipx install kroncode` → comando `kroncode` / `kroncode /ruta/proyecto`); implementar el asistente de bienvenida de primer arranque (*First-Run Onboarding* en 3 pasos: 1. Resumen real de tu Hardware detectado; 2. Elige cómo empezar: *Importar GGUF local*, *Descargar GGUF recomendado*, *Conectar Ollama/LM Studio* o *Configurar API Key*; 3. Abrir tu primer Workspace con preferencia de privacidad); y sincronizar toda la documentación pública (`README.md`, `SECURITY.md`, guías de usuario y matriz real de compatibilidad).
 - **Objetivo:** Garantizar una experiencia de primer uso impecable tanto para usuarios de instalador gráfico como para desarrolladores Python.
 - **Justificación técnica:** Como los instaladores no incluyen modelos GGUF pesados de forma obligatoria, el *First-Run Onboarding* guía al usuario en menos de 60 segundos hacia un motor operativo sin confusión.
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-12-T01`, `KC-12-T03`, `KC-12-T05`.
-- **Archivos o componentes afectados:** `pyproject.toml`, `templates/onboarding/welcome.html`, `apps/accounts/views.py`, `README.md`, `SECURITY.md`, `DEVELOPMENT.md`, `docs/distribution/packaging_strategy.md` (sección 5).
+- **Archivos o componentes afectados:** `pyproject.toml`, `templates/onboarding/welcome.html`, `apps/accounts/views.py`, `README.md`, `SECURITY.md`, `docs/distribution/packaging_strategy.md` (sección 5).
 - **Cambios requeridos:** Entry point `[project.scripts] kroncode = "desktop.launcher:main"`, flujo de bienvenida omitible y funcional 100 % offline, actualización veraz de todos los documentos raíz.
 - **Riesgos:** Ninguno si `pyproject.toml` lee la misma lista de dependencias verificada del proyecto.
 - **Consideraciones de seguridad:** El onboarding deja la telemetría en `OFF` y explica de forma transparente la diferencia entre ejecución `LOCAL` y `REMOTA`.
@@ -136,7 +136,7 @@
 #### `KC-12-T07` — Protocolo final de certificación `KronEval`, sincronización de catálogo y acta de lanzamiento `v1.0.0`
 - **Identificador único:** `KC-12-T07`
 - **Título:** Protocolo final de certificación `KronEval`, sincronización de catálogo y acta de lanzamiento `v1.0.0`
-- **Descripción:** Ejecutar la lista completa de verificación de `docs/roadmap/release_plan.md` Sección 2.6 sobre el candidato final (`v1.0.0-rc`), verificar `python manage.py generate_asset_catalog --check`, consolidar en `CHANGELOG.md` y `docs/quality/benchmarks_history/v1.0.0.md` todas las evidencias reales de rendimiento, seguridad, accesibilidad e instalación limpia en cada plataforma validada, y emitir la certificación formal para etiquetar **`v1.0.0`**.
+- **Descripción:** Ejecutar la lista completa de verificación del hito `v1.0.0` (`docs/roadmap/ROADMAP.md`, sección 6) sobre el candidato final (`v1.0.0-rc`), verificar `python manage.py generate_asset_catalog --check`, consolidar en `CHANGELOG.md` y `docs/quality/benchmarks_history/v1.0.0.md` todas las evidencias reales de rendimiento, seguridad, accesibilidad e instalación limpia en cada plataforma validada, y emitir la certificación formal para etiquetar **`v1.0.0`**.
 - **Objetivo:** Asegurar que la primera versión estable cumpla rigurosamente cada compromiso técnico sin excepciones ni declaraciones no verificadas.
 - **Justificación técnica:** Cierre formal gobernado por evidencias según la Sección 24 de la misión.
 - **Estado inicial:** `Por hacer`
@@ -148,7 +148,7 @@
 - **Criterios de aceptación:** Los 6 Quality Gates (`QG-01`..`QG-06`) aprobados con evidencias reales enlazadas y `0` defectos `P0`/`P1` abiertos.
 - **Pruebas requeridas:** Suite completa del repositorio + smoke tests de instaladores finales.
 - **Evidencias esperadas:** Acta `v1.0.0.md` con hashes `SHA-256`, métricas reales y resultados de matriz CI.
-- **Definition of Done:** Cumple `release_plan.md` Sección 2.6 y `DoD-01` a `DoD-10`.
+- **Definition of Done:** Cumple el hito `v1.0.0` de `ROADMAP.md` (sección 6) y `DoD-01` a `DoD-10`.
 - **Prioridad:** `P0`
 - **Story Points:** `1` (`XS`)
 - **Skills requeridas:** `QA Engineer`, `Technical Product Owner`, `Software Architect`.

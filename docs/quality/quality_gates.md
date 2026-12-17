@@ -98,7 +98,7 @@ flowchart TB
 
 ## 6. Suite disponible
 
-`python manage.py test` ejecuta la suite Django. La [guía de desarrollo](../../DEVELOPMENT.md#ejecución-de-pruebas) incluye la prueba de arranque ASGI y las comprobaciones en Chrome. Las cantidades se mantienen en el [catálogo](../generated/asset-catalog.json) y los resultados por plataforma de las tareas en curso en los [archivos de fase](../roadmap/phases/).
+`python manage.py test` ejecuta la suite Django. La [sección Pruebas del README](../../README.md#pruebas) incluye la prueba de arranque ASGI y las comprobaciones en Chrome. Las cantidades se mantienen en el [catálogo](../generated/asset-catalog.json) y los resultados por plataforma de las tareas en curso en los [archivos de fase](../roadmap/phases/).
 
 Añade cobertura a cada componente conforme se incorpore al producto. Consulta las tareas del [backlog](../roadmap/backlog.md) para saber qué suites se añadirán en las siguientes etapas.
 
