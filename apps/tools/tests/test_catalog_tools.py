@@ -159,8 +159,13 @@ class CatalogTests(TestCase):
             with self.assertRaises(PermissionDeniedError):
                 self.invoke("run_linter_or_build", {**self.args, "task": "build"}, approved=True)
 
-    @patch("apps.agents.views.AgentOrchestrator")
-    def test_agent_uses_preview_digest(self, next_iteration):
+    @patch("apps.agents.orchestrator.InferenceGateway")
+    def test_agent_uses_preview_digest(self, inference):
+        from apps.agents.testing import inline_runner, script
+        from apps.inference.contracts import GenerationResult
+
+        script(inference, GenerationResult(text="TERMINADO: listo", finish_reason="stop"))
+        self.enterContext(inline_runner())
         step = AgentStep(session=self.session)
         AgentOrchestrator(self.session).prepare_tool_step(step, "create_file", {"filepath": "new.txt", "content": "ok"})
         step.save()

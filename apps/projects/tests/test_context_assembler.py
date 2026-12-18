@@ -115,8 +115,11 @@ class ContextAssemblerTests(TestCase):
                                    data, content_type="application/json", **headers)
         self.assertEqual(preview.status_code, 200)
         self.assertEqual(preview.json()["included_items"][0]["kind"], "selection")
-        with patch("apps.inference.gateway.InferenceGateway.chat") as chat:
-            chat.return_value = GenerationResult(text="TERMINADO: Revisado", finish_reason="stop")
+        from apps.agents.testing import events_for, inline_runner
+
+        with inline_runner(), patch("apps.inference.gateway.InferenceGateway.stream_events") as chat:
+            chat.side_effect = lambda *a, **k: iter(events_for(
+                GenerationResult(text="TERMINADO: Revisado", finish_reason="stop")))
             response = self.client.post(reverse("session_create"), {
                 "workspace_id": self.ws.pk, "task_description": data["query"], "context": json.dumps(data)
             }, **headers)

@@ -91,13 +91,16 @@ for index in range(1, 13):
     other = ChatThread.objects.create(user=user, title=f"Revisión del módulo de facturación número {index}")
     ChatMessage.objects.create(thread=other, role="user", content="Hola")
 
-def session(status, task, iterations):
-    return AgentSession.objects.create(user=user, workspace=workspace, task_description=task, status=status, iterations=iterations)
+def session(status, task, iterations, phase="explorar"):
+    return AgentSession.objects.create(user=user, workspace=workspace, task_description=task, status=status, iterations=iterations, phase=phase)
 
 DIFF = "--- a/src/orders.py\n+++ b/src/orders.py\n@@ -1,2 +1,2 @@\n def total(items):\n-    return sum(items)\n+    return sum(i for i in items if i is not None)\n"
-waiting = session("waiting_approval", "Haz que total() ignore los importes nulos y añade una prueba.", 3)
-AgentStep.objects.create(session=waiting, thought="Reviso la función antes de proponer el cambio.", tool_name="read_file", tool_args={"path": "src/orders.py"}, tool_result="def total(items):\n    return sum(items)\n")
-AgentStep.objects.create(session=waiting, thought="Propongo filtrar los valores nulos.", tool_name="replace_in_file", tool_args={"path": "src/orders.py", "old": "sum(items)", "new": "sum(i for i in items if i is not None)"}, tool_result=DIFF, is_approved=False)
+waiting = session("waiting_approval", "Haz que total() ignore los importes nulos y añade una prueba.", 3, "ejecutar")
+AgentStep.objects.create(session=waiting, phase="explorar", thought="Reviso la función antes de proponer el cambio.", tool_name="read_file", tool_args={"path": "src/orders.py"}, tool_result="def total(items):\n    return sum(items)\n")
+AgentStep.objects.create(session=waiting, phase="ejecutar", status="rejected", rejection_feedback="Conserva la firma de la función.", thought="Propongo reescribir total().", tool_name="apply_patch", tool_args={"filepath": "src/orders.py"}, tool_result=DIFF, is_approved=False)
+AgentStep.objects.create(session=waiting, phase="ejecutar", status="proposed", thought="Propongo filtrar los valores nulos.", tool_name="replace_in_file", tool_args={"path": "src/orders.py", "old": "sum(items)", "new": "sum(i for i in items if i is not None)"}, tool_result=DIFF, is_approved=False)
+paused = session("paused_recoverable", "Renombra el módulo de pagos.", 2, "ejecutar")
+AgentStep.objects.create(session=paused, phase="ejecutar", status="failed", error_code="interrupted", tool_name="run_tests", tool_args={}, tool_result="KronCode se cerró durante la acción. Comprueba su efecto antes de repetirla.")
 running = session("running", "Documenta los módulos de src/services.", 1)
 failed = session("failed", "Actualiza las dependencias obsoletas.", 10)
 AgentStep.objects.create(session=failed, thought="Se agotó el presupuesto de iteraciones.")
@@ -129,7 +132,7 @@ for name, status, done, error in (("Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/qwen2.5-
 print("SEED=" + json.dumps({
     "contextThread": linked.pk,
     "editor": editor.pk, "editorFolder": str(editor_files), "workspace": workspace.pk, "openPanels": open_panels.pk, "thread": thread.pk, "emptyThread": empty.pk,
-    "waiting": waiting.pk, "running": running.pk, "failed": failed.pk, "completed": completed.pk,
+    "waiting": waiting.pk, "running": running.pk, "paused": paused.pk, "failed": failed.pk, "completed": completed.pk,
     "model": model.pk, "provider": remote.pk,
 }))
 '''

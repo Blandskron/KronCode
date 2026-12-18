@@ -17,6 +17,10 @@
         <span class="metric__label">Workspace</span><span class="metric__value metric__value--text truncate">{{ session.workspace.name }}</span>
     </a>
     <div class="metric">
+        <span class="metric__label">Fase</span>
+        <span class="metric__value metric__value--text">{{ session.get_phase_display }}</span>
+    </div>
+    <div class="metric">
         <span class="metric__label">Iteraciones</span>
         <span class="metric__value metric__value--text num">{{ session.iterations }} de {{ session.budget }}</span>
         {% include 'components/budget.html' with session=session only %}
@@ -38,18 +42,23 @@
         {% for step in steps %}
         <li class="step">
             <div class="step__rail">
-                <span class="step__mark{% if not step.is_approved %} step__mark--pending{% endif %}">
-                    {% if not step.is_approved %}{% icon "triangle-alert" "sm" %}{% elif step.tool_name %}{% icon "wrench" "sm" %}{% else %}{% icon "sparkles" "sm" %}{% endif %}
+                <span class="step__mark{% if step.status == 'proposed' %} step__mark--pending{% endif %}">
+                    {% if step.status == 'proposed' %}{% icon "triangle-alert" "sm" %}{% elif step.status == 'rejected' %}{% icon "x" "sm" %}{% elif step.status == 'failed' %}{% icon "circle-alert" "sm" %}{% elif step.tool_name %}{% icon "wrench" "sm" %}{% else %}{% icon "sparkles" "sm" %}{% endif %}
                 </span>
             </div>
             <div class="step__body">
                 <div class="step__head">
                     <h3>Paso {{ forloop.counter }}</h3>
                     {% if step.tool_name %}<span class="badge badge--mono">{{ step.tool_name }}</span>{% endif %}
-                    {% if not step.is_approved %}<span class="badge badge--warning">Pendiente de aprobación</span>{% endif %}
+                    {% if step.phase %}<span class="badge">{{ step.get_phase_display }}</span>{% endif %}
+                    {% if step.status == 'proposed' %}<span class="badge badge--warning">Pendiente de aprobación</span>
+                    {% elif step.status == 'approved' or step.status == 'executing' %}<span class="badge badge--info">{{ step.get_status_display }}</span>
+                    {% elif step.status == 'rejected' %}<span class="badge badge--danger">Rechazado</span>
+                    {% elif step.status == 'failed' %}<span class="badge badge--danger">Con error</span>{% endif %}
                     <time class="push xs num subtle" datetime="{{ step.created_at|date:'c' }}">{{ step.created_at|date:"H:i:s" }}</time>
                 </div>
                 {% if step.thought %}<p class="step__thought">{{ step.thought }}</p>{% endif %}
+                {% if step.status == 'rejected' %}<p class="step__thought">Motivo del rechazo: {{ step.rejection_feedback|default:"sin comentario" }}</p>{% endif %}
                 {% if step.tool_args %}
                 <div class="code-block">
                     <div class="code-block__head">
@@ -64,7 +73,7 @@
                 {% if step.tool_result %}
                 <div class="code-block">
                     <div class="code-block__head">
-                        <span class="code-block__name">{% if step.is_approved %}Resultado{% else %}Vista previa, aún sin aplicar{% endif %}</span>
+                        <span class="code-block__name">{% if step.status == 'proposed' or step.status == 'rejected' %}Vista previa, sin aplicar{% else %}Resultado{% endif %}</span>
                         <div class="code-block__head-actions">
                             <button type="button" class="icon-btn icon-btn--sm" data-copy="closest-pre" aria-label="Copiar resultado" title="Copiar">{% icon "copy" "sm" %}</button>
                         </div>
@@ -73,7 +82,7 @@
                 </div>
                 {% endif %}
 
-                {% if not step.is_approved and session.status == 'waiting_approval' %}
+                {% if step.status == 'proposed' and session.status == 'waiting_approval' %}
                 <div class="callout callout--warning">
                     {% icon "shield" %}
                     <div class="callout__body">
@@ -87,6 +96,16 @@
                             <input type="hidden" name="step_id" value="{{ step.pk }}">
                             <button type="submit" class="btn btn--primary">{% icon "check" "sm" %}Aprobar y continuar</button>
                         </form>
+                        <form class="stack stack-2" action="{% url 'session_reject' session.id %}" method="post" data-busy="Rechazando…">
+                            {% csrf_token %}
+                            <input type="hidden" name="step_id" value="{{ step.pk }}">
+                            <div class="field">
+                                <label for="reject-{{ step.pk }}">Motivo del rechazo</label>
+                                <textarea id="reject-{{ step.pk }}" name="feedback" rows="2" maxlength="4000" aria-describedby="reject-{{ step.pk }}-hint"></textarea>
+                                <p class="field__hint" id="reject-{{ step.pk }}-hint">El paso no se aplica. El agente replanifica con tu comentario.</p>
+                            </div>
+                            <div class="callout__actions"><button type="submit" class="btn btn--secondary">{% icon "x" "sm" %}Rechazar el paso</button></div>
+                        </form>
                     </div>
                 </div>
                 {% endif %}
@@ -99,16 +118,24 @@
     {% endif %}
 </section>
 
-{% if session.status == 'running' %}
+{% if is_active %}
 <div class="callout callout--info">
     {% icon "info" %}
     <div class="callout__body">
-        <p class="callout__title">La sesión avanza cuando tú lo pides</p>
-        <p>No trabaja en segundo plano: cada iteración empieza desde aquí.</p>
-        <form class="callout__actions" action="{% url 'session_approve' session.id %}" method="post" data-busy="Ejecutando…">
+        <p class="callout__title">{% if session.status == 'queued' %}La sesión está en cola{% else %}El agente trabaja en segundo plano{% endif %}</p>
+        <p>Puedes cerrar esta página. Cuando necesite tu aprobación, la sesión se detendrá en ese paso.</p>
+        <div class="callout__actions"><a class="btn btn--secondary" href="{% url 'session_detail' session.id %}">{% icon "loader-circle" "sm" %}Actualizar</a></div>
+    </div>
+</div>
+{% elif session.status == 'paused_recoverable' %}
+<div class="callout callout--warning">
+    {% icon "triangle-alert" %}
+    <div class="callout__body">
+        <p class="callout__title">Sesión en pausa</p>
+        <p>KronCode se cerró mientras el agente trabajaba. Ningún paso se ejecutará sin tu aprobación.</p>
+        <form class="callout__actions" action="{% url 'session_resume' session.id %}" method="post" data-busy="Reanudando…">
             {% csrf_token %}
-            <input type="hidden" name="action" value="advance">
-            <button type="submit" class="btn btn--primary">{% icon "play" "sm" %}Ejecutar la siguiente iteración</button>
+            <button type="submit" class="btn btn--primary">{% icon "play" "sm" %}Reanudar la sesión</button>
         </form>
     </div>
 </div>

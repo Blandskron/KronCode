@@ -94,6 +94,7 @@ const screens = [
   { name: 'agentes-dialogo', path: '/agents/', open: 'new-session-dialog' },
   { name: 'agente-aprobacion', path: `/agents/${ids.waiting}/` },
   { name: 'agente-en-curso', path: `/agents/${ids.running}/` },
+  { name: 'agente-en-pausa', path: `/agents/${ids.paused}/` },
   { name: 'agente-detenido', path: `/agents/${ids.failed}/` },
   { name: 'agente-completado', path: `/agents/${ids.completed}/` },
   { name: 'modelos', path: '/models/' },

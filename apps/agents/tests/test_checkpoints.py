@@ -18,6 +18,8 @@ from django.utils import timezone
 
 from apps.agents.checkpoints import BlobStore, CheckpointManager, create_worktree, remove_worktree, worktree_path
 from apps.agents.models import AgentSession, AgentStep, SessionCheckpoint
+from apps.agents.testing import inline_runner, script
+from apps.inference.contracts import GenerationResult
 from apps.audit.models import AuditEvent
 from apps.core.process_env import clean_subprocess_env
 from apps.projects.models import Workspace
@@ -267,7 +269,10 @@ class CheckpointTests(TestCase):
             is_approved=False,
         )
         AgentSession.objects.filter(pk=self.session.pk).update(status="waiting_approval")
-        with patch("apps.agents.views.AgentOrchestrator"):
+        step.status = AgentStep.Status.PROPOSED
+        step.save()
+        with inline_runner(), patch("apps.agents.orchestrator.InferenceGateway") as inference:
+            script(inference, GenerationResult(text="TERMINADO: listo", finish_reason="stop"))
             client.post(reverse("session_approve", args=[self.session.pk]), {"step_id": step.pk})
         self.assertEqual(step.checkpoints.get().relative_path, "nuevo.py")
 

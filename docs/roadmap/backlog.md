@@ -1,6 +1,6 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 34 tareas pendientes (165 puntos)
+> **Documento:** Inventario de las 33 tareas pendientes (157 puntos)
 > **Actualizado:** 2026-12-18
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
@@ -10,14 +10,12 @@
 
 ---
 
-## Etapa 7 — Secure Agentic Core (`21 SP`)
+## Etapa 7 — Secure Agentic Core (`13 SP`)
 *Detalle completo en [`phases/phase_07_agentic_core.md`](phases/phase_07_agentic_core.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-07-T04` | Rediseñar `AgentOrchestrator` asíncrono en worker con máquina de estados de 7 fases, persistencia y reanudación de sesiones | P0 | XL | 8 | `KC-03-T05`, `KC-06-T06`, `KC-07-T01`, `KC-07-T02`, `KC-07-T03` | — | Por hacer |
-| `KC-07-T05` | Controles de presupuestos duros (tokens, iteraciones, USD), timeouts, cancelación cooperativa y detector de bucles | P0 | M | 3 | `KC-07-T04` | `KC-07-T06` | Por hacer |
-| `KC-07-T06` | Adaptadores honestos de sandboxing de procesos por SO (`bubblewrap`/Landlock Linux, `sandbox-exec` macOS, Job Objects Windows + autotest) | P1 | L | 5 | `KC-02-T03`, `KC-07-T01` | `KC-07-T05` | Por hacer |
+| `KC-07-T05` | Controles de presupuestos duros (tokens, iteraciones, USD), timeouts, cancelación cooperativa y detector de bucles | P0 | M | 3 | `KC-07-T06` | Adaptadores honestos de sandboxing de procesos por SO (`bubblewrap`/Landlock Linux, `sandbox-exec` macOS, Job Objects Windows + autotest) | P1 | L | 5 | `KC-02-T03`, `KC-07-T01` | `KC-07-T05` | Por hacer |
 | `KC-07-T07` | Panel Agéntico e interfaz de Planificación en el IDE: streaming de pasos, revisión de planes, aprobar/rechazar por paso y botón Rollback | P0 | L | 5 | `KC-05-T04`, `KC-07-T04`, `KC-07-T05` | — | Por hacer |
 
 ---
@@ -40,8 +38,7 @@
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-09-T01` | Crear `apps/skills_mcp` y motor de descubrimiento jerárquico (`AGENTS.md`, `SKILL.md`, `CLAUDE.md`, `GEMINI.md` globales, raíz y por directorio) | P1 | L | 5 | `KC-07-T04` | Etapa 10, Etapa 11 | Por hacer |
-| `KC-09-T02` | Implementar *Workspace Trust*, precedencia estricta bajo Nivel 0 (`PermissionEngine`) e importador/exportador compatible con `KronForge` | P0 | L | 5 | `KC-09-T01`, `KC-07-T01` | `KC-09-T04` | Por hacer |
+| `KC-09-T01` | Crear `apps/skills_mcp` y motor de descubrimiento jerárquico (`AGENTS.md`, `SKILL.md`, `CLAUDE.md`, `GEMINI.md` globales, raíz y por directorio) | P1 | L | 5 | `KC-09-T02` | Implementar *Workspace Trust*, precedencia estricta bajo Nivel 0 (`PermissionEngine`) e importador/exportador compatible con `KronForge` | P0 | L | 5 | `KC-09-T01`, `KC-07-T01` | `KC-09-T04` | Por hacer |
 | `KC-09-T03` | Interfaz gráfica del **Administrador de Skills, Reglas y Prompts Reutilizables** (crear, editar, activar/desactivar, inspeccionar) | P1 | L | 5 | `KC-09-T02`, `KC-05-T01` | `KC-09-T04` | Por hacer |
 | `KC-09-T04` | Construir Cliente **MCP** (`stdio` supervisado con entorno sanitizado y `Streamable HTTP/SSE`) con hash-pinning de esquemas de tools | P1 | XL | 8 | `KC-02-T03`, `KC-07-T01` | `KC-09-T02`, `KC-09-T03` | Por hacer |
 | `KC-09-T05` | Interfaz de gestión de Servidores MCP, concesión granular de permisos por herramienta MCP y auditoría de payloads | P1 | M | 3 | `KC-09-T04`, `KC-09-T03` | — | Por hacer |
@@ -53,8 +50,7 @@
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-10-T01` | Definir contratos de los 10 roles especializados (`Orchestrator` a `Documentation`), herramientas acotadas por rol y `AgentHandoffPacket` | P1 | L | 5 | `KC-07-T04` | Etapa 9, Etapa 11 | Por hacer |
-| `KC-10-T02` | Motor de delegación, cola secuencial para hardware de 1 solo modelo GGUF y paralelismo seguro con *File Lock Manager* / worktrees | P1 | XL | 8 | `KC-10-T01`, `KC-08-T01` | — | Por hacer |
+| `KC-10-T01` | Definir contratos de los 10 roles especializados (`Orchestrator` a `Documentation`), herramientas acotadas por rol y `AgentHandoffPacket` | P1 | L | 5 | `KC-10-T02` | Motor de delegación, cola secuencial para hardware de 1 solo modelo GGUF y paralelismo seguro con *File Lock Manager* / worktrees | P1 | XL | 8 | `KC-10-T01`, `KC-08-T01` | — | Por hacer |
 | `KC-10-T03` | Asignación flexible de modelos distintos por rol de agente y pipeline automático de revisión cruzada (`Developer → Reviewer/Security/QA`) | P2 | L | 5 | `KC-10-T02`, `KC-04-T05` | — | Por hacer |
 | `KC-10-T04` | Vista de topología y supervisión multiagente en el Panel Agéntico (trazabilidad por subagente, costos desglosados y resolución de conflictos) | P2 | M | 3 | `KC-10-T03`, `KC-07-T07` | — | Por hacer |
 
@@ -103,7 +99,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 7 (`Etapa 7` a `Etapa 13`)
-- **Tareas pendientes:** **34** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **165 SP**
-- **Por estado:** `Por hacer` 34
-- **Por prioridad:** `P0`: 12 · `P1`: 13 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **33** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **157 SP**
+- **Por estado:** `Por hacer` 33
+- **Por prioridad:** `P0`: 11 · `P1`: 13 · `P2`: 7 · `P3`: 2

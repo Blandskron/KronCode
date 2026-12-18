@@ -1,6 +1,6 @@
 # Etapa 7 — Secure Agentic Core
 
-> **Estado de la Etapa:** `En progreso` (`21 SP` · 4 tareas pendientes · Hito objetivo: `v0.7.0-beta.2`)
+> **Estado de la Etapa:** `En progreso` (`13 SP` · 3 tareas pendientes · Hito objetivo: `v0.7.0-beta.2`)
 > **Objetivo de la Etapa:** Construir el motor agéntico autónomo y supervisable de KronCode (`ADR-0010`), implementando el `PermissionEngine` determinista en código, los **4 modos de operación** (`Ask`, `Plan`, `Agent`, `Autonomous`), el ciclo asíncrono completo de 7 fases fuera del hilo HTTP, herramientas de parcheo precisas, `CheckpointManager` con rollback no destructivo, presupuestos duros y sandboxing honesto de procesos por sistema operativo.
 
 ---
@@ -104,7 +104,7 @@
 - **Descripción:** Reescribir `apps/agents/orchestrator.py` (cerrando Sprints 14.1, 15.1 y 15.2) como un motor asíncrono ejecutado fuera de la petición HTTP por el `Runtime Manager`: implementa la máquina de estados `COMPRENDER → EXPLORAR → PLANIFICAR → EJECUTAR → VALIDAR → CORREGIR → PRESENTAR`, consume `ContextEngine` + `InferenceGateway` + `PermissionEngine` + `CheckpointManager`, emite eventos SSE en tiempo real (`phase_changed`, `thought_delta`, `plan_updated`, `tool_proposed`, `tool_executed`, `validation_result`, `session_completed`), soporta **aprobar o rechazar individualmente cada paso** (re-planificando con el motivo del rechazo del usuario) y permite reanudar sesiones interrumpidas tras reiniciar KronCode. Unifica además el uso opcional de herramientas en conversaciones de chat según el modo elegido (`Ask` / `Plan` / `Agent`).
 - **Objetivo:** Convertir al agente en un ingeniero colaborador autónomo, fluido, no bloqueante y auditable.
 - **Justificación técnica:** El bucle síncrono actual congela las peticiones HTTP, carece de fases de validación/corrección y no permite rechazar un paso sin abortar todo.
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-03-T05`, `KC-06-T06`, `KC-07-T01`, `KC-07-T02`, `KC-07-T03`.
 - **Archivos o componentes afectados:** `apps/agents/orchestrator.py`, `apps/agents/state_machine.py`, `apps/agents/models.py`, `apps/agents/views.py`, `apps/agents/urls.py`, `apps/agents/tests/test_orchestrator_async.py`.
 - **Cambios requeridos:** Modelos `AgentPlan` y enriquecimiento de `AgentStep` (`phase`, `status`, `rejection_feedback`, `duration_ms`, `tokens_used`, `checkpoint_id`, `error_code`); cola asíncrona con control de concurrencia por workspace (evita que dos sesiones mutantes pisen el mismo workspace a la vez).
@@ -117,6 +117,16 @@
 - **Prioridad:** `P0`
 - **Story Points:** `8` (`XL`)
 - **Skills requeridas:** `Agentic AI Architect`, `Python/Django Engineer`, `AI Engineer`.
+
+##### Evidencias de KC-07-T04
+
+- `apps/agents/runner.py` (`AgentRunner`) ejecuta cada sesión en un hilo de fondo del proceso de KronCode, como las descargas. Así el agente comparte el modelo local cargado con el chat en lugar de cargar otra copia en el worker de `run_ai_worker`. Crear, aprobar, rechazar y reanudar sólo cambian el estado y encolan. Una sesión `Agent` o `Autonomous` ocupa su workspace mientras trabaja; las demás esperan `En cola`.
+- `apps/agents/state_machine.py` define las 7 fases y sus transiciones. El código decide la fase según la herramienta y el resultado, y cada cambio es un `UPDATE` condicional. Tres correcciones fallidas seguidas detienen la sesión. La migración `0005` añade fase, correcciones y contexto a `AgentSession`; fase, estado, motivo de rechazo, duración, tokens y código de error a `AgentStep`; y el modelo `AgentEvent`. El checkpoint de cada paso se enlaza desde `SessionCheckpoint.step`, sin columna `checkpoint_id`. La migración deja en pausa las sesiones `running` anteriores y marca como pendientes sus pasos sin aprobar.
+- `GET /agents/<pk>/events/` transmite por SSE los eventos persistidos desde `Last-Event-ID`. La página de la sesión muestra fase y estado de cada paso, permite rechazar con comentario y reanudar, y ya no tiene el botón de siguiente iteración. Todavía no consume el SSE: el panel en vivo es `KC-07-T07`.
+- Al arrancar, la primera petición del agente deja en pausa las sesiones activas. Un paso aprobado sin ejecutar vuelve a pedir aprobación y uno a medias queda con error `interrupted`.
+- **Fuera de esta entrega:** el uso de herramientas y modos dentro del chat (Ask/Plan/Agent en conversaciones) no se implementó. El chat sigue sin herramientas.
+- `python manage.py test apps.agents.tests.test_orchestrator_async --noinput` pasó 15 de 15 casos con `DeterministicMockAdapter` servido por el `InferenceGateway` real. Cubren el ciclo completo con fallo y corrección de pruebas, el rechazo con replanificación, la recuperación tras reinicio y su reanudación, el modo Plan, el error del modelo, el límite de iteraciones, el bloqueo por workspace, la redacción del pensamiento en streaming, la repetición SSE desde un evento y el worker en un hilo real. La salida de `run_tests` se simuló para provocar el fallo.
+- `python manage.py test --noinput` completó 590 pruebas con 13 omisiones y cero fallos. `python manage.py makemigrations --dry-run --check` no detectó cambios. `kds.py check` pasó. `python tests/smoke/ui_quality.py --modules ../KronDesignSystem/node_modules` pasó 480 combinaciones y 28 flujos sin fallos, con la nueva pantalla de sesión en pausa.
 
 #### `KC-07-T05` — Controles de presupuestos duros (tokens, iteraciones, USD), timeouts, cancelación cooperativa y detector de bucles
 - **Identificador único:** `KC-07-T05`

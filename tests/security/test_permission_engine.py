@@ -138,7 +138,12 @@ class PermissionTests(TestCase):
         step.save()
         self.assertFalse(step.is_approved)
         self.policy(denied_tools=["run_command"])
-        with patch("apps.agents.views.AgentOrchestrator"), patch("apps.tools.builtins.subprocess.run") as run:
+        from apps.agents.testing import inline_runner, script
+        from apps.inference.contracts import GenerationResult
+
+        with inline_runner(), patch("apps.agents.orchestrator.InferenceGateway") as inference, \
+                patch("apps.tools.builtins.subprocess.run") as run:
+            script(inference, GenerationResult(text="TERMINADO: listo", finish_reason="stop"))
             response = self.client.post(reverse("session_approve", args=[self.session.pk]), {"step_id": step.pk},
                                         HTTP_HOST="localhost", HTTP_ORIGIN="http://localhost")
             self.assertEqual(response.status_code, 302)

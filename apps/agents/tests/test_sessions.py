@@ -10,10 +10,13 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from apps.inference.contracts import GenerationResult, ToolCall
+
+DONE = GenerationResult(text="TERMINADO: listo", finish_reason="stop")
 from apps.projects.models import Workspace
 from apps.audit.models import AuditEvent
 from apps.agents.models import AgentSession, AgentStep
 from apps.agents.orchestrator import AgentOrchestrator
+from apps.agents.testing import inline_runner, script
 
 
 def reply(call):
@@ -49,9 +52,9 @@ class ToolApprovalTests(TestCase):
     @patch("apps.agents.orchestrator.InferenceGateway")
     @patch("apps.tools.builtins.subprocess.run")
     def test_orchestrator_queues_subprocess_and_discards_workspace_id(self, run, inference):
-        inference.return_value.chat.return_value = reply(
+        script(inference, reply(
             '{"tool_name":"run_command","tool_args":{"workspace_id":999,"executable":"python","args":["--version"]}}'
-        )
+        ))
         AgentOrchestrator(self.session).run_step()
         self.session.refresh_from_db()
         step = self.session.steps.get()
@@ -61,14 +64,16 @@ class ToolApprovalTests(TestCase):
         run.assert_not_called()
         self.assertFalse(AuditEvent.objects.filter(user=self.user, action="agent_action").exists())
 
-    @patch("apps.agents.views.AgentOrchestrator")
+    @patch("apps.agents.orchestrator.InferenceGateway")
     @patch("apps.tools.builtins.subprocess.run")
-    def test_only_the_selected_pending_step_is_approved_once(self, run, orchestrator):
+    def test_only_the_selected_pending_step_is_approved_once(self, run, inference):
+        script(inference, DONE)
+        self.enterContext(inline_runner())
         run.return_value = CompletedProcess([], 0, "Python", "")
         self.session.status = "waiting_approval"
         self.session.save(update_fields=["status"])
         step = AgentStep.objects.create(
-            session=self.session, tool_name="run_command",
+            session=self.session, tool_name="run_command", status=AgentStep.Status.PROPOSED,
             tool_args={"executable": "python", "args": ["--version"]}, is_approved=False,
         )
         url = reverse("session_approve", args=[self.session.pk])
@@ -76,7 +81,7 @@ class ToolApprovalTests(TestCase):
         run.assert_not_called()
         self.client.post(url, {"step_id": step.pk})
         self.session.refresh_from_db()
-        self.assertEqual(self.session.status, "running")
+        self.assertEqual(self.session.status, "completed")
         step.refresh_from_db()
         self.assertTrue(step.is_approved)
         self.assertIn("Python", step.tool_result)
@@ -84,7 +89,10 @@ class ToolApprovalTests(TestCase):
         event = AuditEvent.objects.get(user=self.user, action="agent_action")
         self.assertIn("run_command", event.description)
 
-        second = AgentStep.objects.create(session=self.session, tool_name="git_status", tool_args={}, is_approved=False)
+        second = AgentStep.objects.create(
+            session=self.session, tool_name="git_status", tool_args={}, is_approved=False,
+            status=AgentStep.Status.PROPOSED,
+        )
         self.session.status = "waiting_approval"
         self.session.save(update_fields=["status"])
         self.client.post(url, {"step_id": step.pk})
@@ -92,7 +100,7 @@ class ToolApprovalTests(TestCase):
         self.assertFalse(second.is_approved)
         run.assert_called_once()
 
-    @patch("apps.agents.views.registry.execute_tool")
+    @patch("apps.tools.registry.ToolRegistry.execute_tool")
     def test_approval_denies_workspace_owned_by_another_user(self, execute_tool):
         other = get_user_model().objects.create_user(username="other")
         Workspace.objects.filter(pk=self.workspace.pk).update(user=other)
@@ -100,15 +108,15 @@ class ToolApprovalTests(TestCase):
         self.assertEqual(response.status_code, 404)
         execute_tool.assert_not_called()
 
-    @patch("apps.agents.views.AgentOrchestrator")
     @patch("apps.agents.orchestrator.InferenceGateway")
-    def test_edit_approval_applies_preview_through_the_normal_flow(self, inference, next_iteration):
+    def test_edit_approval_applies_preview_through_the_normal_flow(self, inference):
+        self.enterContext(inline_runner())
         path = self.root / "source.txt"
         path.write_text("original", encoding="utf-8")
-        inference.return_value.chat.return_value = reply(
+        script(inference, reply(
             '{"tool_name":"replace_file_content","tool_args":{"filepath":"source.txt",'
             '"target_content":"original","replacement_content":"changed","dry_run":false}}'
-        )
+        ), DONE)
         AgentOrchestrator(self.session).run_step()
         step = self.session.steps.get()
         self.assertIn("+changed", step.tool_result)
@@ -127,7 +135,7 @@ class ToolApprovalTests(TestCase):
         token = "hf_" + ("Z" * 32)
         path = self.root / "source.txt"
         path.write_text(token, encoding="utf-8")
-        inference.return_value.chat.return_value = reply('{"tool_name":"read_file","tool_args":{"filepath":"source.txt"}}')
+        script(inference, reply('{"tool_name":"read_file","tool_args":{"filepath":"source.txt"}}'))
         AgentOrchestrator(self.session).run_step()
         step = self.session.steps.get()
         self.assertEqual(step.tool_result, "[REDACTED_HF_TOKEN]")
@@ -139,10 +147,10 @@ class ToolApprovalTests(TestCase):
     @patch("apps.agents.orchestrator.InferenceGateway")
     def test_pending_edit_never_stores_detected_secrets_in_arguments_or_thought(self, inference):
         token = "sk-proj-" + ("Q" * 32)
-        inference.return_value.chat.return_value = reply(json.dumps({
+        script(inference, reply(json.dumps({
             "tool_name": "replace_file_content",
             "tool_args": {"filepath": "source.txt", "target_content": "original", "replacement_content": token},
-        }))
+        })))
         AgentOrchestrator(self.session).run_step()
         step = self.session.steps.get()
         self.assertIn("información sensible", step.tool_result)
@@ -153,7 +161,7 @@ class ToolApprovalTests(TestCase):
 
     @patch("apps.agents.orchestrator.InferenceGateway")
     def test_tool_failure_leaves_an_audit_event(self, inference):
-        inference.return_value.chat.return_value = reply('{"tool_name":"read_file","tool_args":{"filepath":"missing.txt"}}')
+        script(inference, reply('{"tool_name":"read_file","tool_args":{"filepath":"missing.txt"}}'))
         AgentOrchestrator(self.session).run_step()
         step = self.session.steps.get()
         self.assertIn("Error", step.tool_result)
