@@ -168,24 +168,7 @@
         <section class="ide__aside" id="ide-aside" aria-labelledby="ide-aside-title"{% if not layout.aside_open %} hidden{% endif %}>
             <div class="ide__head"><h2 id="ide-aside-title">Asistente</h2></div>
             <div class="ide__scroll stack stack-6">
-                <form class="stack stack-3" action="{% url 'session_create' %}" method="post" data-busy="Ejecutando la primera iteración…">
-                    {% csrf_token %}
-                    <input type="hidden" name="workspace_id" value="{{ workspace.id }}">
-                    <div class="field">
-                        <label for="ide-task">Tarea para el agente</label>
-                        <textarea id="ide-task" name="task_description" rows="5" required aria-describedby="ide-task-hint" aria-autocomplete="list" aria-controls="ide-mention-list"></textarea>
-                        <div class="mention-menu" id="ide-mention-list" role="listbox" aria-label="Sugerencias de @menciones" hidden></div>
-                        <p class="field__hint" id="ide-task-hint">Describe el resultado que esperas. Usa @archivo, @carpeta, @símbolo o @selección para priorizar contexto. El agente pedirá tu aprobación antes de escribir en un archivo.</p>
-                    </div>
-                    <button type="submit" class="btn btn--primary">Iniciar tarea</button>
-                </form>
-                <section class="stack stack-3 ctx-inspector-panel" aria-labelledby="ide-ctx-heading">
-                    <div class="ctx-inspector__bar">
-                        <h3 id="ide-ctx-heading">Inspector de contexto</h3>
-                        <button type="button" class="btn btn--sm btn--ghost" id="ide-context-refresh">Actualizar</button>
-                    </div>
-                    <div class="stack stack-3" id="ide-context-inspector"></div>
-                </section>
+                {% include 'ide/partials/_agent_panel.html' %}
                 <div class="stack stack-3">
                     <h3>Conversación</h3>
                     <p class="small muted">Las conversaciones iniciadas desde aquí quedan vinculadas a este workspace y admiten @menciones e inspector de contexto.</p>
@@ -259,6 +242,8 @@
 <script src="{% static 'js/ide/quick-open.js' %}"></script>
 <script src="{% static 'js/ide/problems-panel.js' %}"></script>
 <script src="{% static 'js/ide/context-inspector.js' %}"></script>
+<script src="{% static 'js/ide/plan-viewer.js' %}"></script>
+<script src="{% static 'js/ide/agent-panel.js' %}"></script>
 <script src="{% static 'js/ide/terminal.js' %}"></script>
 <script src="{% static 'js/ide/shortcuts.js' %}"></script>
 {% endblock %}

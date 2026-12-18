@@ -28,9 +28,16 @@ def script(gateway, *results):
 
 
 @contextmanager
+def use_runner(runner):
+    """Sustituye el worker de las páginas y de la API del panel."""
+    with patch("apps.agents.views.runner", runner), patch("apps.agents.api.runner", runner):
+        yield runner
+
+
+@contextmanager
 def inline_runner():
     """Ejecuta el worker en el hilo de la prueba."""
     from apps.agents.runner import AgentRunner
 
-    with patch("apps.agents.views.runner", AgentRunner(threaded=False)) as runner:
+    with use_runner(AgentRunner(threaded=False)) as runner:
         yield runner

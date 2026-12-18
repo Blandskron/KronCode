@@ -24,7 +24,7 @@ from apps.agents.models import AgentEvent, AgentPlan, AgentSession, AgentStep
 from apps.agents.orchestrator import AgentOrchestrator, validation_passed
 from apps.agents.runner import AgentRunner
 from apps.agents.state_machine import Phase, Signal, TransitionError, next_phase, transition
-from apps.agents.testing import inline_runner
+from apps.agents.testing import use_runner, inline_runner
 from apps.inference.backends.mock import DeterministicMockAdapter
 from apps.inference.contracts import StreamEnd, TextDelta, ToolCall, ToolCallEvent, UsageMetrics
 from apps.inference.gateway import engine
@@ -193,7 +193,7 @@ class AsyncOrchestratorTests(TestCase):
         AgentSession.objects.filter(pk=session.pk).update(status="running")
 
         restarted = AgentRunner(threaded=False)
-        with patch("apps.agents.views.runner", restarted):
+        with use_runner(restarted):
             self.client.get(reverse("session_detail", args=[session.pk]))
         session.refresh_from_db()
         step.refresh_from_db()
@@ -206,7 +206,7 @@ class AsyncOrchestratorTests(TestCase):
         self.assertContains(page, "Reanudar la sesión")
 
         ScriptedAgentModel.turns = [say("TERMINADO: hecho.")]
-        with patch("apps.agents.views.runner", restarted):
+        with use_runner(restarted):
             self.client.post(reverse("session_resume", args=[session.pk]))
             session.refresh_from_db()
             # Pide de nuevo la aprobación en lugar de aplicar el cambio por su cuenta.
@@ -340,7 +340,7 @@ class AsyncOrchestratorTests(TestCase):
         runner = AgentRunner()
         runner._recovered = True
         with patch.object(runner, "_thread", lambda session_id, token, close=True: submitted.append(session_id)), \
-                patch("apps.agents.views.runner", runner), patch("apps.agents.runner.Thread") as thread:
+                use_runner(runner), patch("apps.agents.runner.Thread") as thread:
             thread.return_value.start.side_effect = release.set
             response = self.client.post(reverse("session_create"), {
                 "workspace_id": self.ws.pk, "task_description": "Tarea",
@@ -417,7 +417,7 @@ class ThreadedWorkerTests(TransactionTestCase):
         self.client = Client(headers={"host": "localhost", "origin": "http://localhost"})
         self.client.force_login(self.user)
         self.runner = AgentRunner()
-        self.enterContext(patch("apps.agents.views.runner", self.runner))
+        self.enterContext(use_runner(self.runner))
         self.addCleanup(engine.unload)
 
     def wait(self, session, status):

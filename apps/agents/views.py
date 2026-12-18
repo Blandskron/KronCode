@@ -5,7 +5,7 @@ import time
 from asgiref.sync import sync_to_async
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseBadRequest, JsonResponse, StreamingHttpResponse
+from django.http import HttpResponseBadRequest, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -137,16 +137,6 @@ def session_cancel(request, pk):
     if runner.cancel(session):
         messages.success(request, "Detuviste la sesión. Los cambios ya aplicados siguen en los archivos.")
     return redirect('session_detail', session.id)
-
-
-@login_required
-@require_POST
-def api_session_cancel(request, pk):
-    """`POST /api/agents/sessions/<id>/cancel/`: detiene el modelo y la herramienta en curso."""
-    session = _owned_session(request, pk)
-    cancelled = runner.cancel(session)
-    session.refresh_from_db(fields=["status"])
-    return JsonResponse({"cancelled": cancelled, "status": session.status})
 
 
 @login_required

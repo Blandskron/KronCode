@@ -61,6 +61,17 @@ def _models(user, workspace):
     return items
 
 
+def _agent_session(sessions, wanted):
+    """Sesión que abre el Panel Agéntico: la pedida, la última sin terminar o la última."""
+    from apps.agents.models import AgentSession
+
+    if wanted.isascii() and wanted.isdecimal() and len(wanted) <= 18:
+        chosen = sessions.filter(pk=int(wanted)).first()
+        if chosen:
+            return chosen
+    return sessions.exclude(status__in=AgentSession.FINISHED).first() or sessions.first()
+
+
 @login_required
 @never_cache
 def project_detail(request, pk):
@@ -89,6 +100,7 @@ def project_detail(request, pk):
         except FileSystemException as e:
             messages.error(request, str(e))
 
+    sessions = workspace.agentsession_set.filter(user=request.user)
     events = list(AuditEvent.objects.filter(user=request.user).order_by('-created_at', '-pk')[:8])
     for event in events:
         event.description = redact_secrets(event.description)
@@ -105,7 +117,8 @@ def project_detail(request, pk):
         'search_glob': search_glob,
         'search_data': search_data,
         'results': results,
-        'sessions': workspace.agentsession_set.filter(user=request.user)[:10],
+        'sessions': sessions[:10],
+        'agent_session': _agent_session(sessions, request.GET.get('session', '')),
         'models': _models(request.user, workspace),
         'events': events,
     })

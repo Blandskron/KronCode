@@ -180,6 +180,12 @@ def preview_change(name, args, workspace):
     return diff or f"--- {left}\n+++ {right}\n", digest
 
 
+def proposal_texts(name, args, workspace):
+    """Texto actual y texto propuesto completos, para revisarlos en el Diff Editor. No escribe."""
+    _, original, _, before, after, digest = _propose(name, args, workspace)
+    return {"original": before, "modified": after or "", "created": original is None, "deleted": after is None}, digest
+
+
 def preview_replacement(args, workspace):
     return preview_change("replace_file_content", args, workspace)
 

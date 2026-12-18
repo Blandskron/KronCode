@@ -1,5 +1,5 @@
 {% extends 'base/base.html' %}
-{% load kron %}
+{% load static kron %}
 
 {% block title %}Sesión {{ session.id }} · KronCode{% endblock %}
 {% block topbar_parent %}<a href="{% url 'session_list' %}">Agente de código</a>{% icon "chevron-right" "sm" %}{% endblock %}
@@ -139,11 +139,11 @@
 </section>
 
 {% if is_active %}
-<div class="callout callout--info">
+<div class="callout callout--info" data-session-live="{% url 'session_events' session.id %}?after={{ last_event }}">
     {% icon "info" %}
     <div class="callout__body">
         <p class="callout__title">{% if session.status == 'queued' %}La sesión está en cola{% else %}El agente trabaja en segundo plano{% endif %}</p>
-        <p>Puedes cerrar esta página. Cuando necesite tu aprobación, la sesión se detendrá en ese paso.</p>
+        <p>Puedes cerrar esta página. Cuando necesite tu aprobación, la sesión se detendrá en ese paso. <span data-session-live-note hidden>La página se actualiza sola.</span></p>
         <div class="callout__actions"><a class="btn" href="{% url 'session_detail' session.id %}">{% icon "loader-circle" "sm" %}Actualizar</a></div>
     </div>
 </div>
@@ -209,3 +209,5 @@
 </div>
 {% endif %}
 {% endblock %}
+
+{% block scripts %}{% if is_active %}<script src="{% static 'js/agents-live.js' %}"></script>{% endif %}{% endblock %}

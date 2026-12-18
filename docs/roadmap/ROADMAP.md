@@ -4,7 +4,7 @@
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
 > **Fecha de consolidación:** 2026-12-13
 > **Etapa Actual:** **Etapa 7 — Secure Agentic Core (`En progreso`)**. Las etapas 0 a 6 están terminadas. Consulta el [changelog](../../CHANGELOG.md) y la [evidencia de contexto](phases/phase_06_context_engine.md).
-> **Siguiente tarea ejecutable:** **`KC-07-T07`** (Panel Agéntico en el IDE, ver [fase 7](phases/phase_07_agentic_core.md)). `KC-07-T06` (sandboxing por SO) también está desbloqueada como pista paralela.
+> **Siguiente tarea ejecutable:** **`KC-07-T06`** (sandboxing honesto por SO, ver [fase 7](phases/phase_07_agentic_core.md)). Es la última tarea de la Etapa 7.
 
 ---
 
@@ -29,14 +29,14 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 
 | Etapa | Nombre | Hito de Versión Asociado | Entregable Funcional Verificable al Cerrar la Etapa | Tareas | Story Points | Estado |
 |---|---|---|---|:---:|---:|---|
-| [**Etapa 7**](phases/phase_07_agentic_core.md) | **Secure Agentic Core** | `v0.7.0-beta.2` | `PermissionEngine` determinista, 4 modos (`Ask`, `Plan`, `Agent`, `Autonomous`), bucle asíncrono de 7 fases en worker, presupuestos (tokens/iteraciones/USD), `CheckpointManager` no destructivo, aprobaciones/rechazos por paso y sandboxing honesto por SO. | 2 | 10 | En progreso |
+| [**Etapa 7**](phases/phase_07_agentic_core.md) | **Secure Agentic Core** | `v0.7.0-beta.2` | `PermissionEngine` determinista, 4 modos (`Ask`, `Plan`, `Agent`, `Autonomous`), bucle asíncrono de 7 fases en worker, presupuestos (tokens/iteraciones/USD), `CheckpointManager` no destructivo, aprobaciones/rechazos por paso y sandboxing honesto por SO. | 1 | 5 | En progreso |
 | [**Etapa 8**](phases/phase_08_git_changes.md) | **Git & Change Management** | `v0.8.0-beta.3` | `GitManager` seguro (`shell=False`) + Panel Git completo (estado, staging selectivo, ramas, historial, diffs en Monaco, revisión de cambios del agente, resolución asistida de conflictos y soporte opcional GitFlow/BLANDSKRON). | 5 | 21 | Por hacer |
 | [**Etapa 9**](phases/phase_09_skills_mcp.md) | **Skills & MCP** | `v0.9.0-beta.4` | `SkillsManager` jerárquico (`AGENTS.md`, `SKILL.md`, `CLAUDE.md`, `GEMINI.md`, paquetes `KronForge`) con *Workspace Trust*, UI CRUD de skills y cliente **MCP** (`stdio` aislado y `HTTP/SSE`) gobernado por `PermissionEngine`. | 5 | 26 | Por hacer |
 | [**Etapa 10**](phases/phase_10_multiagent.md) | **Multi-Agent Intelligence** | `v0.9.5-rc.1` | 10 roles especializados (`Orchestrator`, `Architect`, `Planner`, `Developer`, `Reviewer`, `Security`, `QA`, `DevOps`, `UX/UI`, `Documentation`), handoffs estructurados, bloqueo de colisiones y degradación limpia a 1 modelo local. | 4 | 21 | Por hacer |
 | [**Etapa 11**](phases/phase_11_advanced_dx.md) | **Advanced Developer Experience** | `v0.9.8-rc.2` | Puente **LSP** (diagnósticos en vivo, autocompletado semántico, ir a definición), puente inicial **DAP** (`debugpy`), asistencia inline en Monaco y pulido de accesibilidad WCAG AA. | 5 | 26 | Por hacer |
 | [**Etapa 12**](phases/phase_12_production.md) | **Production Readiness** | **`v1.0.0` (Estable)** | Endurecimiento final y pentest interno, matriz CI/CD completa GitHub Actions (`.exe`, `.AppImage`, `.deb`, `.dmg`), firma/notarización, SBOM CycloneDX, `Update Manager` verificado, pruebas clean-install/upgrade/offline y documentación v1.0. | 7 | 32 | Por hacer |
 | [**Etapa 13**](phases/phase_13_ecosystem.md) | **Ecosystem Evolution** | `v1.1.0+` | Exposición opcional de KronCode como Servidor MCP, puertos/adaptadores desacoplados para `Agnara`, `KronForge`, `KronShield`, `KronDocs`, `KronPlan`, `KronLearn` y backend experimental Intel SYCL. | 4 | 18 | Por hacer |
-| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.5` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **32** | **154** | **1 en progreso · 6 por hacer** |
+| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.5` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **31** | **149** | **1 en progreso · 6 por hacer** |
 
 ---
 

@@ -52,6 +52,7 @@
 | Pasos del agente (`timeline`, `step`) | `css/kroncode.css` |
 | Conversación (`turn`, `prose`, `composer`, `model-option`) | `css/chat.css` |
 | IDE: barra de actividad, paneles, divisor (`splitter`) y barra de estado | `css/ide.css` con `kds/patterns/workbench.css` (`tabs`, `tab`, `statusbar`) |
+| Panel Agéntico (`agent-modes`, `agent-mode`, `agent-phases`, `agent-budget`, `agent-step`, `agent-approval`) | `css/ide.css` |
 | Resaltado de sintaxis | `css/code-theme.css` |
 
 ## Patrones reservados

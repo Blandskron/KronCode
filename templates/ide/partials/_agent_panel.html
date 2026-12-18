@@ -1,0 +1,92 @@
+{% load kron %}
+{# Panel Agéntico. Sin JavaScript, el formulario crea la sesión y abre su página. #}
+<section class="stack stack-4 agent-panel" id="agent-panel" aria-labelledby="agent-panel-title"
+         data-api="{% url 'api_session_create' %}" data-workspace="{{ workspace.id }}"
+         data-session="{{ agent_session.id|default:'' }}">
+    <div class="ctx-inspector__bar">
+        <h3 id="agent-panel-title">Agente</h3>
+        <button type="button" class="btn btn--sm" data-agent="new" hidden>{% icon "plus" "sm" %}Nueva tarea</button>
+    </div>
+
+    <form class="stack stack-3" id="agent-form" action="{% url 'session_create' %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="workspace_id" value="{{ workspace.id }}">
+        <fieldset class="agent-modes">
+            <legend>Modo</legend>
+            <label class="agent-mode">
+                <input type="radio" name="mode" value="ask">
+                <span class="agent-mode__name">Ask</span>
+                <span class="agent-mode__hint">Lee el código y responde. No cambia archivos.</span>
+            </label>
+            <label class="agent-mode">
+                <input type="radio" name="mode" value="plan">
+                <span class="agent-mode__name">Plan</span>
+                <span class="agent-mode__hint">Explora y propone un plan que puedes editar antes de ejecutarlo.</span>
+            </label>
+            <label class="agent-mode">
+                <input type="radio" name="mode" value="agent" checked>
+                <span class="agent-mode__name">Agent</span>
+                <span class="agent-mode__hint">Cada cambio o comando espera tu aprobación.</span>
+            </label>
+            <label class="agent-mode agent-mode--off">
+                <input type="radio" name="mode" value="autonomous" disabled aria-describedby="agent-sandbox">
+                <span class="agent-mode__name">Autonomous</span>
+                <span class="agent-mode__hint" id="agent-sandbox">{% icon "lock" "sm" %}Bloqueado: este equipo no tiene un aislamiento de procesos verificado.</span>
+            </label>
+        </fieldset>
+        <div class="field">
+            <label for="ide-task">Tarea para el agente</label>
+            <textarea id="ide-task" name="task_description" rows="4" required aria-describedby="ide-task-hint" aria-autocomplete="list" aria-controls="ide-mention-list"></textarea>
+            <div class="mention-menu" id="ide-mention-list" role="listbox" aria-label="Sugerencias de @menciones" hidden></div>
+            <p class="field__hint" id="ide-task-hint">Describe el resultado que esperas. Usa @archivo, @carpeta, @símbolo o @selección para priorizar contexto.</p>
+        </div>
+        <p class="field__error" data-agent="form-error" role="alert" hidden>{% icon "circle-alert" "sm" %}<span></span></p>
+        <button type="submit" class="btn btn--primary" data-agent="start">Iniciar tarea</button>
+    </form>
+
+    <section class="stack stack-3 ctx-inspector-panel" aria-labelledby="ide-ctx-heading" data-agent="context">
+        <div class="ctx-inspector__bar">
+            <h3 id="ide-ctx-heading">Inspector de contexto</h3>
+            <button type="button" class="btn btn--sm btn--ghost" id="ide-context-refresh">Actualizar</button>
+        </div>
+        <div class="stack stack-3" id="ide-context-inspector"></div>
+    </section>
+
+    {% if agent_session %}
+    <p class="small" data-agent="fallback"><a href="{% url 'session_detail' agent_session.id %}">Abrir la última sesión del agente</a></p>
+    {% endif %}
+
+    <section class="stack stack-4 agent-session" data-agent="session" aria-labelledby="agent-session-title" hidden>
+        <div class="stack stack-2">
+            <div class="agent-session__head">
+                <h3 id="agent-session-title" class="truncate" data-agent="title">Sesión</h3>
+                <span class="badge" data-agent="status"></span>
+            </div>
+            <p class="small muted agent-session__task" data-agent="task"></p>
+            <div class="row row--wrap">
+                <span class="badge" data-agent="mode"></span>
+                <a class="small" data-agent="detail" href="#">Ver la sesión completa</a>
+                <button type="button" class="btn btn--sm push" data-agent="stop" hidden>{% icon "square" "sm" %}Detener ahora</button>
+            </div>
+        </div>
+
+        <ol class="agent-phases" data-agent="phases" aria-label="Fases del agente"></ol>
+
+        <div class="agent-budget" data-agent="budget" role="group" aria-label="Consumo de la sesión"></div>
+
+        <div data-agent="callout"></div>
+
+        <p class="agent-live small" data-agent="live" aria-live="polite" hidden></p>
+
+        <section class="stack stack-3" data-agent="plan" aria-labelledby="agent-plan-title" hidden>
+            <h4 id="agent-plan-title">Plan</h4>
+            <div data-agent="plan-body"></div>
+        </section>
+
+        <section class="stack stack-2" aria-labelledby="agent-steps-title">
+            <h4 id="agent-steps-title">Pasos</h4>
+            <ol class="agent-steps" data-agent="steps"></ol>
+            <p class="small muted" data-agent="no-steps">El agente todavía no ha dado ningún paso.</p>
+        </section>
+    </section>
+</section>

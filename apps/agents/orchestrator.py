@@ -46,7 +46,14 @@ MODE_GUIDANCE = {
 }
 
 
-def agent_context(task, history="", *, phase=Phase.EXPLORE, mode=OperationMode.AGENT):
+def plan_text(plan):
+    if not plan:
+        return ""
+    steps = "\n".join(f"{number}. {step}" for number, step in enumerate(plan["steps"], 1))
+    return f"Plan vigente (revisado por la persona):\nObjetivo: {plan['objective']}\n{steps}"
+
+
+def agent_context(task, history="", *, phase=Phase.EXPLORE, mode=OperationMode.AGENT, plan=None):
     from apps.projects.context_engine.repomap import count_tokens
     import json
 
@@ -57,7 +64,8 @@ Instrucciones: Si necesitas información o cambiar algo, usa una herramienta, un
 Fase actual: {Phase(phase).label}. {PHASE_GUIDANCE.get(Phase(phase), "")}
 {MODE_GUIDANCE.get(OperationMode(mode), "")}"""
 
-    user_instruction = f"""Tarea del usuario: {task}
+    plan_block = f"\n\n{plan_text(plan)}" if plan else ""
+    user_instruction = f"""Tarea del usuario: {task}{plan_block}
 
 Historial:
 {history if history else '(sin pasos previos)'}"""
@@ -229,8 +237,9 @@ class AgentOrchestrator:
 
     def request(self):
         session = self.session
+        plan = AgentPlan.objects.filter(session=session).values("objective", "steps").first()
         user_instruction, tools, options = agent_context(
-            session.task_description, self.history(), phase=session.phase, mode=session.mode,
+            session.task_description, self.history(), phase=session.phase, mode=session.mode, plan=plan,
         )
         system_instruction = options["system_prompt"]
         assembly = None

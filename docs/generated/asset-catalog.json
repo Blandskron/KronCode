@@ -485,9 +485,11 @@
       }
     ],
     "scripts": [
+      "static/js/agents-live.js",
       "static/js/app.js",
       "static/js/chat.js",
       "static/js/desktop-handshake.js",
+      "static/js/ide/agent-panel.js",
       "static/js/ide/context-inspector.js",
       "static/js/ide/diff-viewer.js",
       "static/js/ide/editor.js",
@@ -496,6 +498,7 @@
       "static/js/ide/global-search.js",
       "static/js/ide/layout.js",
       "static/js/ide/model-manager.js",
+      "static/js/ide/plan-viewer.js",
       "static/js/ide/problems-panel.js",
       "static/js/ide/quick-open.js",
       "static/js/ide/shortcuts.js",
@@ -837,6 +840,7 @@
       "templates/ide/_splitter.html",
       "templates/ide/_tab.html",
       "templates/ide/_views.html",
+      "templates/ide/partials/_agent_panel.html",
       "templates/ide/workspace.html",
       "templates/models_registry/_downloads.html",
       "templates/models_registry/_hardware.html",
@@ -1015,6 +1019,10 @@
       {
         "effective_test_count": 28,
         "path": "tests/desktop/test_shell_api.py"
+      },
+      {
+        "effective_test_count": 4,
+        "path": "tests/e2e/test_agent_ide_flow.py"
       },
       {
         "effective_test_count": 9,
@@ -1305,7 +1313,7 @@
   },
   "current_phase": "Etapa 7 — Secure Agentic Core (En progreso)",
   "last_updated": "2026-12-15",
-  "next_executable_task": "KC-07-T07",
+  "next_executable_task": "KC-07-T06",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

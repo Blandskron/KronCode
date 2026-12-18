@@ -85,7 +85,7 @@
         {% for session in sessions %}
         <li class="list__item">
             <div class="list__main stack stack-1">
-                <p class="list__title"><a href="{% url 'session_detail' session.id %}">{{ session.task_description|truncatechars:80 }}</a></p>
+                <p class="list__title"><a href="{% url 'session_detail' session.id %}" data-agent-open="{{ session.id }}">{{ session.task_description|truncatechars:80 }}</a></p>
                 <div class="row row--wrap">{% include 'agents/_status_badge.html' with session=session only %}<span class="list__sub">{% include 'components/relative_time.html' with value=session.created_at only %}</span></div>
             </div>
         </li>

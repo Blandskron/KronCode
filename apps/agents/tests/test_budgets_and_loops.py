@@ -16,7 +16,7 @@ from apps.agents import budgets
 from apps.agents.budgets import Limit
 from apps.agents.models import AgentSession, AgentStep
 from apps.agents.runner import AgentRunner
-from apps.agents.testing import inline_runner
+from apps.agents.testing import use_runner, inline_runner
 from apps.agents.tests.test_orchestrator_async import ORIGINAL, ScriptedAgentModel, patch_hunk, say, tool
 from apps.core.process_env import clean_subprocess_env
 from apps.inference.cancellation import CancellationToken
@@ -305,7 +305,7 @@ class LiveCancellationTests(TransactionTestCase):
         self.client.force_login(self.user)
         self.runner = AgentRunner()
         self.runner._recovered = True
-        self.enterContext(patch("apps.agents.views.runner", self.runner))
+        self.enterContext(use_runner(self.runner))
         self.addCleanup(engine.unload)
 
     def test_cancel_stops_running_tool_in_under_500_ms(self):

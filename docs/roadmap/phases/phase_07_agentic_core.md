@@ -187,7 +187,7 @@
 - **Descripción:** Construir `static/js/ide/agent-panel.js`, `static/js/ide/plan-viewer.js` y las plantillas parciales del Panel Agéntico dentro del IDE: selector visual de los 4 modos (`Ask`, `Plan`, `Agent`, `Autonomous` con indicador de nivel de sandbox verificado), barra en vivo de fases (`COMPRENDER → ... → PRESENTAR`), medidor de presupuesto (iteraciones, tokens, USD), visor editable/comentable de `AgentPlan`, tarjetas plegables de herramientas en streaming, apertura con 1 clic del cambio propuesto en el **Monaco Diff Editor**, botones **Aprobar paso**, **Rechazar con comentario**, **Detener ahora** y **Restaurar hasta este Checkpoint**.
 - **Objetivo:** Ofrecer una experiencia de colaboración humano-agente transparente, ergonómica y bajo control total del desarrollador.
 - **Justificación técnica:** Reemplaza el botón manual *"Ejecutar siguiente iteración"* de la vista antigua por supervisión en tiempo real integrada al editor de código.
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-05-T04`, `KC-07-T04`, `KC-07-T05`.
 - **Archivos o componentes afectados:** `static/js/ide/agent-panel.js`, `static/js/ide/plan-viewer.js`, `templates/ide/partials/_agent_panel.html`, `templates/agents/detail.html`, `tests/e2e/test_agent_ide_flow.py`.
 - **Cambios requeridos:** Cliente SSE del flujo agéntico, sincronización automática con pestañas abiertas de Monaco cuando el agente edita o revierte un archivo en disco y diálogos de confirmación para Rollback.
@@ -200,3 +200,15 @@
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)
 - **Skills requeridas:** `UX/UI Engineer`, `Agentic AI Architect`.
+
+##### Evidencias de KC-07-T07
+
+- El panel del asistente del IDE es el Panel Agéntico (`templates/ide/partials/_agent_panel.html`, `static/js/ide/agent-panel.js`, `static/js/ide/plan-viewer.js`). Elige el modo con radios: Ask, Plan y Agent. Autonomous aparece deshabilitado con el motivo: no hay aislamiento de procesos verificado, porque `KC-07-T06` no está hecha. No se muestra un nivel de sandbox que no existe.
+- Muestra en vivo, por SSE, las 7 fases, el consumo de iteraciones, tokens, costo y tiempo, el estado y cada paso como tarjeta plegable con su pensamiento, argumentos y resultado. Todo texto se pinta con `textContent`. El pensamiento en streaming aparece mientras el modelo escribe.
+- Desde cada paso: *Ver el cambio en el editor* abre el texto actual frente al propuesto en el Diff Editor de Monaco, o el anterior frente al aplicado. También están *Aprobar paso*, *Rechazar con comentario* y *Restaurar hasta este checkpoint*, que revierte ese paso y los siguientes y nunca pisa ediciones posteriores. En la sesión: *Detener ahora*, *Ampliar presupuesto y reanudar*, *Reanudar* y *Revertir los cambios*. Restaurar pide confirmación.
+- Cuando el agente escribe o se restaura un archivo, las pestañas abiertas sin cambios propios se recargan desde el disco y el explorador se actualiza. Una pestaña con cambios sin guardar los conserva. Antes de aprobar se avisa, y al guardar aparece el conflicto existente del editor.
+- El plan de una sesión Plan terminada se edita: objetivo, pasos y un comentario. *Ejecutar con Agent* crea una sesión Agent con ese plan. El modelo recibe el plan revisado en cada paso.
+- API JSON en `/api/agents/sessions/` (`apps/agents/api.py`, `apps/agents/panel.py`): crear, estado completo, aprobar, rechazar, detener, reanudar, ampliar, restaurar, guardar y ejecutar el plan, y los textos de un cambio. La página de la sesión se recarga sola con el SSE mientras el agente trabaja.
+- La sesión que abre el panel es la última sin terminar del workspace, o la indicada con `?session=`. Las tareas de la vista Agente se abren en el panel.
+- `python manage.py test tests.e2e --noinput` pasó 4 de 4 casos con el modelo de guion sobre `DeterministicMockAdapter`. Recorren el flujo `Plan → editar el plan → Agent → revisar el cambio → aprobar → restaurar hasta el checkpoint`, el rechazo con comentario y la detención, la negativa a restaurar sobre ediciones posteriores y las reglas de permisos y propiedad. La prueba recorre la API que usa el panel; el clic en el navegador se comprobó en `tests/browser/ui-quality.mjs` (pantallas `workspace-panel-agente` y `workspace-plan`) y a mano en la vista previa: aprobar recargó la pestaña de `calc.py` y restaurar devolvió su contenido.
+- `python manage.py test --noinput` completó 611 pruebas con 13 omisiones y cero fallos. `python manage.py makemigrations --dry-run --check` no detectó cambios. `kds.py check` pasó. `python tests/smoke/ui_quality.py --modules ../KronDesignSystem/node_modules` pasó 504 combinaciones y 28 flujos sin fallos. Incluye las pantallas nuevas del panel con la revisión en Monaco y el plan editable, en móvil y con zoom. En una ventana estrecha, *Ver el cambio* cierra el panel para mostrar el editor. Los radios de modo miden 24 px.

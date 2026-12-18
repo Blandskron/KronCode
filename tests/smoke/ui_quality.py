@@ -22,7 +22,7 @@ SEED = r'''
 import json, os
 from pathlib import Path
 from django.contrib.auth import get_user_model
-from apps.agents.models import AgentSession, AgentStep
+from apps.agents.models import AgentSession, AgentStep, AgentPlan
 from apps.audit.models import AuditEvent
 from apps.chat.models import ChatMessage, ChatThread
 from apps.models_registry import manager
@@ -98,7 +98,14 @@ DIFF = "--- a/src/orders.py\n+++ b/src/orders.py\n@@ -1,2 +1,2 @@\n def total(it
 waiting = session("waiting_approval", "Haz que total() ignore los importes nulos y añade una prueba.", 3, "ejecutar")
 AgentStep.objects.create(session=waiting, phase="explorar", thought="Reviso la función antes de proponer el cambio.", tool_name="read_file", tool_args={"path": "src/orders.py"}, tool_result="def total(items):\n    return sum(items)\n")
 AgentStep.objects.create(session=waiting, phase="ejecutar", status="rejected", rejection_feedback="Conserva la firma de la función.", thought="Propongo reescribir total().", tool_name="apply_patch", tool_args={"filepath": "src/orders.py"}, tool_result=DIFF, is_approved=False)
-AgentStep.objects.create(session=waiting, phase="ejecutar", status="proposed", thought="Propongo filtrar los valores nulos.", tool_name="replace_in_file", tool_args={"path": "src/orders.py", "old": "sum(items)", "new": "sum(i for i in items if i is not None)"}, tool_result=DIFF, is_approved=False)
+from apps.tools.registry import registry as tool_registry
+proposal = {"filepath": "src/orders.py", "hunks": [{"start_line": 2, "old": "    return sum(items)", "new": "    return sum(i for i in items if i is not None)"}]}
+preview, digest = tool_registry.execute_tool("apply_patch", proposal, workspace=workspace, user=user, session=waiting, preview=True)
+proposal = {**tool_registry.prepare_args("apply_patch", proposal), "_expected_digest": digest}
+AgentStep.objects.create(session=waiting, phase="ejecutar", status="proposed", thought="Propongo filtrar los valores nulos.", tool_name="apply_patch", tool_args=proposal, tool_result=preview, is_approved=False)
+planned = AgentSession.objects.create(user=user, workspace=workspace, mode="plan", task_description="Separa el cálculo de impuestos de total().", status="completed", iterations=2, phase="presentar")
+AgentStep.objects.create(session=planned, phase="explorar", thought="Leo src/orders.py.", tool_name="read_file", tool_args={"filepath": "src/orders.py"}, tool_result="def total(items):\n    return sum(items)\n")
+AgentPlan.objects.create(session=planned, objective="Separar el cálculo de impuestos", steps=["Extraer tax() de total()", "Añadir una prueba de tax()", "Ejecutar las pruebas"])
 limited = session("paused_budget", "Migra las pruebas a pytest.", 6, "validar")
 AgentSession.objects.filter(pk=limited.pk).update(pause_reason="tokens", tokens_used=201_250, cost_usd=0.0412, active_ms=95_000)
 AgentStep.objects.create(session=limited, phase="validar", thought="La siguiente llamada al modelo superaría el presupuesto de tokens.", error_code="limit_tokens")
@@ -135,7 +142,7 @@ for name, status, done, error in (("Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/qwen2.5-
 print("SEED=" + json.dumps({
     "contextThread": linked.pk,
     "editor": editor.pk, "editorFolder": str(editor_files), "workspace": workspace.pk, "openPanels": open_panels.pk, "thread": thread.pk, "emptyThread": empty.pk,
-    "waiting": waiting.pk, "running": running.pk, "paused": paused.pk, "limited": limited.pk, "failed": failed.pk, "completed": completed.pk,
+    "waiting": waiting.pk, "running": running.pk, "paused": paused.pk, "limited": limited.pk, "planned": planned.pk, "failed": failed.pk, "completed": completed.pk,
     "model": model.pk, "provider": remote.pk,
 }))
 '''

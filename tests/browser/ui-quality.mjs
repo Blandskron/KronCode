@@ -89,6 +89,18 @@ const screens = [
   { name: 'workspace-git', path: `/projects/${ids.workspace}/?view=git` },
   { name: 'workspace-agente', path: `/projects/${ids.workspace}/?view=agents` },
   { name: 'workspace-modelos', path: `/projects/${ids.workspace}/?view=models` },
+  { name: 'workspace-panel-agente', path: `/projects/${ids.workspace}/?session=${ids.waiting}`, act: async (page) => {
+    await showAgentPanel(page);
+    await page.locator('[data-agent="session"]:not([hidden])').waitFor();
+    await page.getByRole('button', { name: 'Ver el cambio en el editor' }).click();
+    await page.locator('#ide-diff:not([hidden])').waitFor();
+    await page.getByRole('tab', { name: /propuesta del agente/ }).waitFor();
+  } },
+  { name: 'workspace-plan', path: `/projects/${ids.workspace}/?session=${ids.planned}`, act: async (page) => {
+    await showAgentPanel(page);
+    await page.locator('#agent-plan-objective').waitFor();
+    await page.getByRole('button', { name: 'Ejecutar con Agent' }).waitFor();
+  } },
   { name: 'agentes', path: '/agents/' },
   { name: 'agentes-vacio', path: '/agents/', user: 'cuenta-nueva' },
   { name: 'agentes-dialogo', path: '/agents/', open: 'new-session-dialog' },
@@ -145,6 +157,14 @@ function context(user, options) {
 }
 
 const row = (page, path) => page.locator(`#ide-tree [data-path="${path}"] > .tree__row`);
+
+/* En una ventana estrecha se ve un solo panel: como haría una persona, se abre el del asistente. */
+async function showAgentPanel(page) {
+  await page.locator('#agent-panel').waitFor({ state: 'attached' });
+  if (await page.locator('#agent-panel').isVisible()) return;
+  await page.locator('.ide__toggles [data-ide-toggle="aside"]').click();
+  await page.locator('#agent-panel').waitFor();
+}
 
 async function openFile(page, path) {
   await row(page, path).click();
