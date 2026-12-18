@@ -379,8 +379,10 @@
       "apps/accounts/migrations/0002_alter_userpreferences_theme.py",
       "apps/agents/migrations/0001_initial.py",
       "apps/agents/migrations/0002_alter_agentsession_options_alter_agentsession_status.py",
+      "apps/agents/migrations/0003_agentsession_mode_agentplan.py",
       "apps/audit/migrations/0001_initial.py",
       "apps/audit/migrations/0002_inference_gateway.py",
+      "apps/audit/migrations/0003_alter_auditevent_action.py",
       "apps/chat/migrations/0001_initial.py",
       "apps/chat/migrations/0002_chatthread_system_prompt.py",
       "apps/chat/migrations/0003_chatthread_auto_title.py",
@@ -393,6 +395,7 @@
       "apps/projects/migrations/0002_inference_gateway.py",
       "apps/projects/migrations/0003_workspace_layout.py",
       "apps/projects/migrations/0004_workspace_profile.py",
+      "apps/projects/migrations/0005_workspace_permission_policy.py",
       "apps/runtime/migrations/0001_initial.py",
       "apps/runtime/migrations/0002_download_task.py"
     ],
@@ -406,6 +409,11 @@
         "app": "accounts",
         "name": "UserPreferences",
         "path": "apps/accounts/models.py"
+      },
+      {
+        "app": "agents",
+        "name": "AgentPlan",
+        "path": "apps/agents/models.py"
       },
       {
         "app": "agents",
@@ -601,6 +609,10 @@
         "path": "apps/inference/backends/openai_compatible.py"
       },
       {
+        "id": "PermissionEngine",
+        "path": "apps/tools/permissions.py"
+      },
+      {
         "id": "PrivacyGuard",
         "path": "apps/projects/context_engine/scanner.py"
       },
@@ -635,6 +647,10 @@
       {
         "id": "analyze_workspace",
         "path": "apps/projects/context_engine/project_analyzer.py"
+      },
+      {
+        "id": "assemble_context",
+        "path": "apps/projects/context_engine/assembler.py"
       },
       {
         "id": "bootstrap_desktop",
@@ -731,6 +747,10 @@
       {
         "id": "serve_local_static",
         "path": "apps/core/static_asgi.py"
+      },
+      {
+        "id": "suggest_mentions",
+        "path": "apps/projects/context_engine/assembler.py"
       },
       {
         "id": "sync_vector_index",
@@ -889,6 +909,10 @@
       },
       {
         "effective_test_count": 9,
+        "path": "apps/projects/tests/test_context_assembler.py"
+      },
+      {
+        "effective_test_count": 9,
         "path": "apps/projects/tests/test_context_scanner.py"
       },
       {
@@ -932,8 +956,12 @@
         "path": "apps/runtime/tests/test_terminal_pty.py"
       },
       {
+        "effective_test_count": 15,
+        "path": "apps/tools/tests/test_catalog_tools.py"
+      },
+      {
         "effective_test_count": 8,
-        "path": "apps/tools/tests.py"
+        "path": "apps/tools/tests/test_existing_tools.py"
       },
       {
         "effective_test_count": 2,
@@ -976,6 +1004,10 @@
         "path": "tests/packaging/test_installers.py"
       },
       {
+        "effective_test_count": 12,
+        "path": "tests/security/test_permission_engine.py"
+      },
+      {
         "effective_test_count": 4,
         "path": "tests/security/test_static_security_gates.py"
       },
@@ -995,54 +1027,128 @@
     "tools": [
       {
         "mutating": true,
+        "name": "apply_patch",
+        "path": "apps/tools/catalog/filesystem.py",
+        "requires_approval": true,
+        "risk_level": "R2"
+      },
+      {
+        "mutating": true,
+        "name": "create_file",
+        "path": "apps/tools/catalog/filesystem.py",
+        "requires_approval": true,
+        "risk_level": "R2"
+      },
+      {
+        "mutating": true,
+        "name": "delete_file",
+        "path": "apps/tools/catalog/filesystem.py",
+        "requires_approval": true,
+        "risk_level": "R4"
+      },
+      {
+        "mutating": false,
+        "name": "get_diagnostics",
+        "path": "apps/tools/catalog/code_intel.py",
+        "risk_level": "R0"
+      },
+      {
+        "mutating": false,
+        "name": "get_file_outline",
+        "path": "apps/tools/catalog/code_intel.py",
+        "risk_level": "R0"
+      },
+      {
+        "mutating": true,
         "name": "git_commit",
-        "path": "apps/tools/builtins.py",
-        "requires_approval": true
+        "path": "apps/tools/catalog/execution.py",
+        "requires_approval": true,
+        "risk_level": "R4"
       },
       {
         "mutating": true,
         "name": "git_restore",
-        "path": "apps/tools/builtins.py",
-        "requires_approval": true
+        "path": "apps/tools/catalog/execution.py",
+        "requires_approval": true,
+        "risk_level": "R4"
       },
       {
         "mutating": false,
         "name": "git_status",
-        "path": "apps/tools/builtins.py",
-        "requires_approval": true
+        "path": "apps/tools/catalog/execution.py",
+        "requires_approval": true,
+        "risk_level": "R4"
+      },
+      {
+        "mutating": false,
+        "name": "glob_files",
+        "path": "apps/tools/catalog/code_intel.py",
+        "risk_level": "R0"
       },
       {
         "mutating": false,
         "name": "grep_search",
-        "path": "apps/tools/builtins.py"
+        "path": "apps/tools/catalog/filesystem.py",
+        "risk_level": "R0"
+      },
+      {
+        "mutating": true,
+        "name": "install_dependencies",
+        "path": "apps/tools/catalog/execution.py",
+        "requires_approval": true,
+        "risk_level": "R4"
       },
       {
         "mutating": false,
         "name": "list_dir",
-        "path": "apps/tools/builtins.py"
+        "path": "apps/tools/catalog/filesystem.py",
+        "risk_level": "R0"
       },
       {
         "mutating": false,
         "name": "read_file",
-        "path": "apps/tools/builtins.py"
+        "path": "apps/tools/catalog/filesystem.py",
+        "risk_level": "R0"
       },
       {
         "mutating": true,
         "name": "replace_file_content",
-        "path": "apps/tools/builtins.py",
-        "requires_approval": true
+        "path": "apps/tools/catalog/filesystem.py",
+        "requires_approval": true,
+        "risk_level": "R2"
       },
       {
         "mutating": false,
         "name": "run_command",
-        "path": "apps/tools/builtins.py",
-        "requires_approval": true
+        "path": "apps/tools/catalog/execution.py",
+        "requires_approval": true,
+        "risk_level": "R4"
+      },
+      {
+        "mutating": true,
+        "name": "run_linter_or_build",
+        "path": "apps/tools/catalog/execution.py",
+        "requires_approval": true,
+        "risk_level": "R3"
       },
       {
         "mutating": true,
         "name": "run_tests",
-        "path": "apps/tools/builtins.py",
-        "requires_approval": true
+        "path": "apps/tools/catalog/execution.py",
+        "requires_approval": true,
+        "risk_level": "R3"
+      },
+      {
+        "mutating": false,
+        "name": "search_symbols",
+        "path": "apps/tools/catalog/code_intel.py",
+        "risk_level": "R0"
+      },
+      {
+        "mutating": false,
+        "name": "write_plan",
+        "path": "apps/tools/catalog/planning.py",
+        "risk_level": "R1"
       }
     ],
     "vendor": {
@@ -1172,9 +1278,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 6 — Context Intelligence (En progreso)",
+  "current_phase": "Etapa 7 — Secure Agentic Core (En progreso)",
   "last_updated": "2026-12-15",
-  "next_executable_task": "KC-06-T06",
+  "next_executable_task": "KC-07-T03",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

@@ -275,3 +275,4 @@
   .composer { padding: var(--kron-space-2) var(--kron-space-4) var(--kron-space-3); }
   .model-label { max-width: 96px; }
 }
+.chat-context, #chat-mentions { max-height: 30vh; overflow: auto; }

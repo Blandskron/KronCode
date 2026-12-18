@@ -236,8 +236,8 @@ class InferenceGateway:
 
         return guarded_events(events, token)
 
-    def chat(self, request, role="chat", token=None):
-        return collect(self.stream_events(request, role, token))
+    def chat(self, request, role="chat", token=None, *, prepare=None):
+        return collect(self.stream_events(request, role, token, prepare=prepare))
 
     def embed(self, request):
         with self._backend("embeddings") as backend:

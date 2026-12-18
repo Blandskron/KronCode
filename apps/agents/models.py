@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 from apps.projects.models import Workspace
+from apps.tools.permissions import OperationMode
 from apps.audit.utils import redact_secrets
 
 class AgentSession(models.Model):
@@ -17,6 +18,7 @@ class AgentSession(models.Model):
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE)
     task_description = models.TextField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='running')
+    mode = models.CharField(max_length=16, choices=OperationMode.choices, default=OperationMode.AGENT)
     budget = models.IntegerField(default=10, help_text="Máximo número de iteraciones (tools) permitidas")
     iterations = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -27,6 +29,14 @@ class AgentSession(models.Model):
     
     def __str__(self):
         return f"Session {self.id} - {self.status}"
+
+
+class AgentPlan(models.Model):
+    session = models.OneToOneField(AgentSession, on_delete=models.CASCADE, related_name="plan")
+    objective = models.TextField()
+    steps = models.JSONField()
+    updated_at = models.DateTimeField(auto_now=True)
+
 
 class AgentStep(models.Model):
     session = models.ForeignKey(AgentSession, on_delete=models.CASCADE, related_name='steps')

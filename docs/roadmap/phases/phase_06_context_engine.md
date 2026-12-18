@@ -1,6 +1,6 @@
 # Etapa 6 — Context Intelligence
 
-> **Estado de la Etapa:** `En progreso` (`5 SP` · 1 tarea · Hito objetivo: `v0.6.0-beta.1`)
+> **Estado de la Etapa:** `Terminado` (`0 SP` pendientes · 0 tareas pendientes · Hito objetivo: `v0.6.0-beta.1`)
 > **Objetivo de la Etapa:** Construir el **Context Engine** híbrido e incremental de KronCode (`ADR-0009`) para que los agentes comprendan arquitecturas, símbolos, endpoints y dependencias de proyectos complejos sin enviar repositorios enteros al modelo, combinando `pathspec` + `Privacy Guard`, **Tree-sitter** AST, SQLite **FTS5**, **`sqlite-vec`**, *file watchers* (`watchdog`) y un ensamblador exacto por presupuesto de tokens con **Context & Privacy Inspector** visible.
 
 ---
@@ -21,7 +21,7 @@
 
 > El generador de *Repo-Map* estructural compacto y la compresión incremental de historial (`KC-06-T04`) están terminados en `apps/projects/context_engine/repomap.py`: `compute_personalized_pagerank()` calcula la centralidad amortiguada sobre `module_edges` de forma iterativa sin recursión (seguro ante ciclos, auto-importaciones y nodos sumidero), ponderando cercanía a `focus_files` y coincidencias léxicas con `query` con rendimientos decrecientes por archivo; `sanitize_signature_for_map()` elimina cualquier valor literal de constantes o defaults sensibles; `build_repo_map()` ajusta por búsqueda binaria exacta el árbol jerárquico garantizando `count_tokens(repomap.text) <= max_map_tokens` (`exclude_files` permite usar archivos abiertos como semilla sin duplicarlos en la salida); y `compress_conversation_history()` pliega incrementalmente sólo los turnos recién desplazados fuera de `max_history_tokens` redactando secretos y bloques de código extensos.
 >
-> La indexación semántica vectorial local y la fusión híbrida RRF (`KC-06-T05`) están terminadas en `apps/projects/context_engine/vector_store.py` y `hybrid_retriever.py` (`SCHEMA_VERSION = "4"` en `index_store.py`): carga la extensión `sqlite-vec` (`vec0` con distancia coseno) en la misma base SQLite por workspace, genera embeddings por lotes sobre `ast_chunks` mediante `InferenceGateway` (o `schedule_vector_sync()` en segundo plano sin contención sobre `kroncode.sqlite3`), reutiliza vectores por `content_sha256` (`vector_hash_cache`) incluso ante desplazamiento de líneas, reconstruye sólo `vec_chunks` al cambiar dimensión/modelo conservando `FTS5` y `AST` intactos, purga vectores al instante ante bloqueos de `PrivacyGuard` y bloquea proveedores remotos en workspaces `local_only`. `search_hybrid()` fusiona `FTS5` BM25 + símbolos `AST` + `sqlite-vec` KNN con `reciprocal_rank_fusion()`, degradando de forma transparente a `AST + FTS5` cuando no hay motor de embeddings activo. `KC-06-T06` debe consumir `search_hybrid()` en la prioridad `P1` y `build_repo_map()`/`compress_conversation_history()` en `P2`.
+> La indexación semántica vectorial local y la fusión híbrida RRF (`KC-06-T05`) están terminadas en `apps/projects/context_engine/vector_store.py` y `hybrid_retriever.py` (`SCHEMA_VERSION = "4"` en `index_store.py`): carga la extensión `sqlite-vec` (`vec0` con distancia coseno) en la misma base SQLite por workspace, genera embeddings por lotes sobre `ast_chunks` mediante `InferenceGateway` (o `schedule_vector_sync()` en segundo plano sin contención sobre `kroncode.sqlite3`), reutiliza vectores por `content_sha256` (`vector_hash_cache`) incluso ante desplazamiento de líneas, reconstruye sólo `vec_chunks` al cambiar dimensión/modelo conservando `FTS5` y `AST` intactos, purga vectores al instante ante bloqueos de `PrivacyGuard` y bloquea proveedores remotos en workspaces `local_only`. `search_hybrid()` fusiona `FTS5` BM25 + símbolos `AST` + `sqlite-vec` KNN con `reciprocal_rank_fusion()`, degradando de forma transparente a `AST + FTS5` cuando no hay motor de embeddings activo. `KC-06-T06` consume `search_hybrid()` en la prioridad `P1` y `build_repo_map()`/`compress_conversation_history()` en `P2`.
 
 #### `KC-06-T06` — *Token-Budget Context Assembler*, menciones `@file`/`@symbol` y panel Context & Privacy Inspector en UI
 - **Identificador único:** `KC-06-T06`
@@ -29,7 +29,7 @@
 - **Descripción:** Implementar `apps/projects/context_engine/assembler.py` y el componente visual **Context & Privacy Inspector** (`static/js/ide/context-inspector.js`) cerrando Sprint 14.6 y la Sección 18: autocompletado de menciones `@archivo`, `@carpeta`, `@símbolo` y `@selección` en el composer del chat/agente; ensamblador que empaqueta prioridades (`P0` menciones explícitas/selección activa → `P1` resultados híbridos RRF y vecinos del grafo → `P2` *Repo-Map* compacto) garantizando matemáticamente no exceder `effective_n_ctx - reserved_output_tokens`; y panel transparente en UI que muestra cada archivo incluido, tokens por elemento, archivos bloqueados por `PrivacyGuard` y destino (`Local` vs `Remoto`).
 - **Objetivo:** Dar al desarrollador control y visibilidad total sobre qué contexto lee la IA y eliminar para siempre errores de desbordamiento de ventana de contexto.
 - **Justificación técnica:** Conecta el `Context Engine` con el usuario y con el `Agentic Core` bajo el principio *Privacy-First*.
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-06-T04`, `KC-06-T05`.
 - **Archivos o componentes afectados:** `apps/projects/context_engine/assembler.py`, `apps/chat/views.py`, `static/js/ide/context-inspector.js`, `static/js/chat.js`, `templates/ide/workspace.html`, `apps/projects/tests/test_context_assembler.py`.
 - **Cambios requeridos:** Parser de menciones `@...`, API de previsualización de presupuesto de contexto en vivo y drawer de inspección de contexto por mensaje/sesión.
@@ -42,3 +42,11 @@
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)
 - **Skills requeridas:** `Agentic AI Architect`, `UX/UI Engineer`, `Cybersecurity Engineer`.
+
+### Evidencia de KC-06-T06 · 2026-12-17
+
+- El IDE y el chat vinculado comparten ContextInput y el inspector. El agente recibe la selección en el primer paso. Las aprobaciones de archivos sensibles caducan tras el envío.
+- La vista previa estima los tokens con los datos disponibles. Antes de inferir, el backend local permite contar con el tokenizador cargado. Los proveedores remotos usan una estimación sin llamadas adicionales de conteo.
+- `python tests/smoke/ui_quality.py --modules ../KronDesignSystem/node_modules` en Chrome completó 472 combinaciones y 28 de 28 flujos con cero fallos en ambos temas. La pantalla chat-contexto comprueba que Enter elige el archivo sugerido y lo muestra en el inspector.
+- `python .agents/skills/kron-design-system/scripts/kds.py check` pasó. `python manage.py makemigrations --check --dry-run` no detectó cambios pendientes.
+- `python manage.py test --noinput` con KRONCODE_DATA_DIR temporal en Windows completó 530 pruebas, 13 omitidas y cero fallos. Incluye las nueve pruebas de test_context_assembler.py.

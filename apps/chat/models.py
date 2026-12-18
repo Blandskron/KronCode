@@ -3,6 +3,13 @@ from django.conf import settings
 
 class ChatThread(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='threads')
+    workspace = models.ForeignKey(
+        'projects.Workspace',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='threads',
+    )
     title = models.CharField(max_length=255, default="Nuevo Chat")
     auto_title = models.BooleanField(default=True)
     system_prompt = models.TextField(blank=True, null=True, help_text="Instrucciones del sistema para este chat")

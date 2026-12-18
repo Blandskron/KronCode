@@ -11,4 +11,7 @@ urlpatterns = [
     path('<int:thread_id>/messages/delete/', views.delete_message, name='delete_message'),
     path('<int:thread_id>/stream/', views.chat_stream, name='chat_stream'),
     path('<int:thread_id>/cancel/<uuid:request_id>/', views.cancel_reply, name='cancel_reply'),
+    path('<int:thread_id>/context/suggest/', views.chat_context_suggest, name='chat_context_suggest'),
+    path('<int:thread_id>/context/preview/', views.chat_context_preview, name='chat_context_preview'),
+    path('<int:thread_id>/workspace/', views.chat_set_workspace, name='chat_set_workspace'),
 ]

@@ -1,6 +1,6 @@
 # Etapa 7 — Secure Agentic Core
 
-> **Estado de la Etapa:** `Por hacer` (`42 SP` · 7 tareas · Hito objetivo: `v0.7.0-beta.2`)
+> **Estado de la Etapa:** `En progreso` (`29 SP` · 5 tareas pendientes · Hito objetivo: `v0.7.0-beta.2`)
 > **Objetivo de la Etapa:** Construir el motor agéntico autónomo y supervisable de KronCode (`ADR-0010`), implementando el `PermissionEngine` determinista en código, los **4 modos de operación** (`Ask`, `Plan`, `Agent`, `Autonomous`), el ciclo asíncrono completo de 7 fases fuera del hilo HTTP, herramientas de parcheo precisas, `CheckpointManager` con rollback no destructivo, presupuestos duros y sandboxing honesto de procesos por sistema operativo.
 
 ---
@@ -14,7 +14,7 @@
 - **Descripción:** Implementar `apps/tools/permissions.py` (`PermissionEngine`, `OperationMode`, `PermissionPolicy`, `PermissionDecision`) según `docs/security/permission_model.md`: evalúa en Python cada invocación `(session_mode, workspace_policy, tool_risk_level, canonical_paths, executable_argv, network_flag)` devolviendo `ALLOW`, `REQUIRE_APPROVAL` o `DENY` inapelable. Bloquea por código toda escritura/ejecución en `Ask Mode` y `Plan Mode` (permitiendo en `Plan Mode` únicamente persistir el artefacto estructurado `AgentPlan`), gobierna aprobaciones granulares por workspace/herramienta en `Agent Mode` y verifica elegibilidad de aislamiento antes de permitir `Autonomous Mode`.
 - **Objetivo:** Garantizar que la seguridad y los modos de operación sean leyes verificables en Python y jamás sugerencias vulnerables en el prompt.
 - **Justificación técnica:** Cumple las Secciones 12, 13 y 17 (`ADR-0010`).
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-01-T01`, `KC-01-T02`.
 - **Archivos o componentes afectados:** `apps/tools/permissions.py`, `apps/tools/registry.py`, `apps/projects/models.py` (política de permisos por workspace), `tests/security/test_permission_engine.py`.
 - **Cambios requeridos:** Integración obligatoria dentro de `ToolRegistry.execute_tool()`; registro en `AuditEngine` de toda decisión (`ALLOWED`, `APPROVAL_REQUESTED`, `DENIED`).
@@ -28,13 +28,21 @@
 - **Story Points:** `8` (`XL`)
 - **Skills requeridas:** `Cybersecurity Engineer`, `Agentic AI Architect`, `Python/Django Engineer`.
 
+##### Evidencias de KC-07-T01
+
+- `python manage.py test tests.security.test_permission_engine --noinput` pasó las 12 pruebas sin omisiones. La matriz cubre 144 combinaciones. En Windows se usaron junctions NTFS para comprobar tanto escapes del workspace como alias de la configuración Git.
+- `python manage.py test --noinput` completó 542 pruebas sin fallos, con 14 omisiones. Una de ellas correspondía a la creación de enlaces simbólicos en Windows y quedó cubierta en la ejecución específica posterior con junctions.
+- `python tests/smoke/ui_quality.py --modules ../KronDesignSystem/node_modules` pasó 472 combinaciones y 28 flujos sin fallos. `python .agents/skills/kron-design-system/scripts/kds.py check` pasó.
+- En una base temporal se aplicaron las migraciones, se revirtieron agents a 0002, audit a 0002 y projects a 0004 y se aplicaron de nuevo. No quedaron cambios de esquema pendientes.
+- [Alcance operativo y límites de aislamiento](../../security/permission_model.md). Autonomous sigue deshabilitado. La selección visual de modos se mantiene en el panel previsto para una tarea posterior.
+
 #### `KC-07-T02` — Ampliar catálogo seguro de herramientas tipadas (`create_file`, `apply_patch`, `delete_file`, `glob_files`, `search_symbols`, `diagnostics`)
 - **Identificador único:** `KC-07-T02`
 - **Título:** Ampliar catálogo seguro de herramientas tipadas (`create_file`, `apply_patch`, `delete_file`, `glob_files`, `search_symbols`, `diagnostics`)
 - **Descripción:** Expandir `apps/tools/builtins.py` organizándolo modularmente en `apps/tools/catalog/` (`filesystem.py`, `code_intel.py`, `execution.py`, `planning.py`): lectura por rangos de líneas (`start_line`/`end_line`), `glob_files`, `search_symbols` y `get_file_outline` (conectados al `Context Engine`), `create_file` atómico, `apply_patch` multi-bloque con tolerancia controlada de indentación y previsualización unified diff (`dry_run`), `delete_file` (siempre `R4 REQUIRE_APPROVAL`), `install_dependencies` (`R4 REQUIRE_APPROVAL`, detectando `venv` del proyecto con `shell=False`), `run_linter_or_build` y `write_plan`.
 - **Objetivo:** Dotar al agente de herramientas quirúrgicas para comprender, planificar, refactorizar, compilar y validar software real sin recurrir a comandos arbitrarios de consola.
 - **Justificación técnica:** Con solo 9 herramientas básicas (sin `create_file`, sin `search_symbols` ni `apply_patch` multi-hunk), el agente actual falla en refactorizaciones medianas.
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-05-T02`, `KC-06-T03`.
 - **Archivos o componentes afectados:** `apps/tools/catalog/*.py`, `apps/tools/builtins.py` (re-export retrocompatible), `apps/tools/tests/test_catalog_tools.py`.
 - **Cambios requeridos:** Esquemas Pydantic v2 claros y concisos (optimizados en tokens para modelos locales), previsualización de diff unificado en toda mutación de archivos y límites de tamaño de salida para no saturar el contexto.
@@ -47,6 +55,14 @@
 - **Prioridad:** `P0`
 - **Story Points:** `5` (`L`)
 - **Skills requeridas:** `Agentic AI Architect`, `Python/Django Engineer`.
+
+##### Evidencias de KC-07-T02
+
+- El registro contiene 19 herramientas. Las cuatro operaciones de edición de texto comparten la vista previa y verifican el original y la propuesta antes de escribir. El catálogo conserva las importaciones públicas de `apps.tools.builtins`.
+- `python manage.py test apps.tools.tests.test_catalog_tools --noinput` pasó 15 de 15 casos con el ejecutor de Django. Las pruebas originales siguen en `apps/tools/tests/test_existing_tools.py`.
+- `python manage.py test --noinput` completó 557 pruebas con 13 omisiones y cero fallos. `python manage.py makemigrations --dry-run --check` no detectó cambios.
+- `python tests/smoke/ui_quality.py --modules ../KronDesignSystem/node_modules` pasó 472 combinaciones y 28 flujos sin fallos. `python .agents/skills/kron-design-system/scripts/kds.py check` pasó.
+- Se verificó la compilación de un archivo Python en un entorno virtual temporal sin pip. Los casos de instalación de wheels locales y análisis con Ruff simularon el subproceso. No se instalaron paquetes. Consulta los [límites de ejecución](../../security/permission_model.md).
 
 #### `KC-07-T03` — Construir `CheckpointManager` no destructivo (índice Git sombra por archivo + `git worktree` aislado) con rollback atómico
 - **Identificador único:** `KC-07-T03`

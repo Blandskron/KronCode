@@ -1,24 +1,36 @@
 import subprocess
 from typing import Callable, Dict, Type
 
+from django.contrib.auth import get_user_model
 from pydantic import BaseModel
 from apps.audit.models import AuditEvent
 from apps.audit.utils import redact_secrets, redact_tool_args
 from apps.projects.services import FileSystemException
 
+from .permissions import (
+    ApprovalRequiredError, OperationMode, PermissionDecision, PermissionDeniedError,
+    PermissionEngine, PermissionPolicy, RiskLevel,
+)
+
+
 class ToolRegistry:
+    MAX_OUTPUT = 24000
     _tools: Dict[str, dict] = {}
 
     @classmethod
     def register(
         cls, name: str, func: Callable, schema: Type[BaseModel], description: str,
-        *, requires_approval: bool = False, mutating: bool = False,
+        *, risk_level: RiskLevel | None = None, mutating: bool = False, network: bool = False,
+        file_change: bool = False,
     ):
         cls._tools[name] = {
             'func': func,
             'schema': schema,
             'description': description,
-            'requires_approval': requires_approval,
+            'risk_level': risk_level,
+            'network': network,
+            'file_change': file_change,
+            'requires_approval': risk_level in (RiskLevel.R2, RiskLevel.R3, RiskLevel.R4),
             'mutating': mutating,
         }
 
@@ -45,21 +57,79 @@ class ToolRegistry:
 
     @staticmethod
     def check_workspace(workspace, user):
-        if workspace is None or user is None or user.pk is None or workspace.user_id != user.pk:
+        if workspace is None or not isinstance(user, get_user_model()) or not user.pk or workspace.user_id != user.pk:
             raise FileSystemException("La sesión no tiene acceso al workspace.")
 
     @classmethod
     def execute_tool(
         cls, name, args, user=None, *, workspace=None, approved=False,
-        preview=False, expected_digest=None,
+        preview=False, expected_digest=None, session=None,
     ):
-        cls.check_workspace(workspace, user)
-        args = cls.prepare_args(name, args)
-        tool = cls.get_tool(name)
-        if preview and name != "replace_file_content":
-            raise ValueError("La herramienta no admite una vista previa.")
-        if tool["requires_approval"] and not (approved or preview):
-            raise FileSystemException("La herramienta requiere aprobación humana.")
+        from apps.projects.models import Workspace
+
+        tool = cls.get_tool(name) if isinstance(name, str) else None
+        risk = tool.get("risk_level") if tool else None
+        mode = OperationMode.AGENT
+        workspace_id = getattr(workspace, "pk", None)
+
+        def audit(outcome):
+            AuditEvent.objects.create(
+                user=user if isinstance(user, get_user_model()) and user.pk else None, action="permission",
+                description=(
+                    f"{outcome} · {name if tool else 'unknown'} · "
+                    f"{risk.value if isinstance(risk, RiskLevel) else 'unclassified'} · "
+                    f"{mode if mode in OperationMode.values else 'invalid'} · workspace={workspace_id} · "
+                    f"session={getattr(session, 'pk', None)}"
+                ),
+            )
+
+        try:
+            cls.check_workspace(workspace, user)
+            if workspace_id is not None:
+                workspace = Workspace.objects.filter(pk=workspace_id, user_id=user.pk).first()
+                if workspace is None:
+                    raise PermissionDeniedError()
+            if session is not None:
+                from apps.agents.models import AgentSession
+
+                session = AgentSession.objects.filter(
+                    pk=session.pk, user_id=user.pk, workspace_id=workspace_id,
+                ).first()
+                if session is None:
+                    raise PermissionDeniedError()
+                mode = session.mode
+            if not isinstance(risk, RiskLevel) or (risk == RiskLevel.R1 and session is None):
+                raise PermissionDeniedError()
+            if name == "write_plan" and risk != RiskLevel.R1:
+                raise PermissionDeniedError()
+            if tool["mutating"] and risk in (RiskLevel.R0, RiskLevel.R1):
+                raise PermissionDeniedError()
+            if tool["file_change"] and isinstance(args, dict):
+                if type(args.get("dry_run", False)) is not bool:
+                    raise ValueError("dry_run debe ser booleano.")
+                preview = preview or args.get("dry_run", False)
+            args = cls.prepare_args(name, args)
+            try:
+                policy = PermissionPolicy.model_validate(getattr(workspace, "permission_policy", {}))
+            except ValueError:
+                raise PermissionDeniedError() from None
+            paths, argv = PermissionEngine.inputs(name, args)
+            decision = PermissionEngine.evaluate(
+                mode=mode, policy=policy, name=name, risk=risk, workspace=workspace,
+                paths=paths, argv=argv, network=tool["network"],
+            )
+            if decision == PermissionDecision.DENY or (preview and not tool["file_change"]):
+                raise PermissionDeniedError()
+        except (FileSystemException, ValueError):
+            audit("DENIED")
+            raise
+
+        if decision == PermissionDecision.REQUIRE_APPROVAL and (approved is not True or preview):
+            audit("APPROVAL_REQUESTED")
+            if not preview:
+                raise ApprovalRequiredError(args)
+        else:
+            audit("ALLOWED")
         operation = "Vista previa" if preview else "Ejecución"
         event = AuditEvent.objects.create(
             user=user, action="agent_action", description=f"{operation} iniciada: {name}",
@@ -67,14 +137,20 @@ class ToolRegistry:
         state = "interrumpida"
         try:
             if preview:
-                from .builtins import preview_replacement
+                from .catalog.filesystem import preview_change
 
-                diff, digest = preview_replacement(args, workspace)
+                diff, digest = preview_change(name, args, workspace)
+                if len(diff) > cls.MAX_OUTPUT:
+                    raise FileSystemException("El diff supera el límite. Divide el cambio en bloques menores.")
                 result = redact_secrets(diff), digest
-            elif name == "replace_file_content":
+            elif name == "write_plan":
+                result = tool["func"](args, workspace, session=session)
+            elif tool["file_change"]:
                 result = redact_secrets(tool["func"](args, workspace, expected_digest=expected_digest))
             else:
                 result = redact_secrets(tool["func"](args, workspace))
+            if isinstance(result, str) and len(result) > cls.MAX_OUTPUT:
+                result = result[:cls.MAX_OUTPUT - 20] + "\n… (truncado)"
             state = "finalizada"
             return result
         except subprocess.TimeoutExpired as exc:

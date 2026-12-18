@@ -27,8 +27,11 @@ def cancel_key(thread_id, request_id):
     return f"chat:{thread_id}:{request_id}"
 
 
-def build_request(thread):
-    turns = [ChatTurn(role="system", content=thread.system_prompt or DEFAULT_SYSTEM)]
+def build_request(thread, *, context_text: str = ""):
+    system_content = thread.system_prompt or DEFAULT_SYSTEM
+    if context_text:
+        system_content = f"{system_content}\n\n[Contexto del workspace]\n{context_text}"
+    turns = [ChatTurn(role="system", content=system_content)]
     for role, content in thread.messages.order_by("created_at", "pk").values_list("role", "content"):
         if content:
             turns.append(ChatTurn(role=role, content=content))
@@ -126,19 +129,85 @@ class Reply:
         )
 
 
-def stream_reply(thread, request_id, first_frame):
+def stream_reply(thread, request_id, first_frame, *, context_options=None):
     """Generar la respuesta como diccionarios listos para SSE y guardarla, aunque quede a medias."""
     reply = Reply(thread)
-    gateway = InferenceGateway(thread.user)
+    gateway = InferenceGateway(thread.user, thread.workspace) if thread.workspace_id else InferenceGateway(thread.user)
     with cancellations.track(cancel_key(thread.pk, request_id)) as token:
         try:
             yield {"request_id": str(request_id), **first_frame}
-            request = build_request(thread)
+            assembly = None
+            if getattr(thread, "workspace_id", None) and thread.workspace is not None:
+                from apps.audit.models import AuditEvent
+                from apps.projects.context_engine import assemble_context
+
+                opts = context_options or {}
+                raw_msgs = list(
+                    thread.messages.order_by("created_at", "pk").values_list("role", "content")
+                )
+                last_query = raw_msgs[-1][1] if raw_msgs and raw_msgs[-1][0] == "user" else ""
+                history_turns = [
+                    {"role": role_name, "content": content_text}
+                    for role_name, content_text in (
+                        raw_msgs[:-1] if raw_msgs and raw_msgs[-1][0] == "user" else raw_msgs
+                    )
+                    if content_text
+                ]
+                assembly = assemble_context(
+                    thread.workspace,
+                    last_query,
+                    user=thread.user,
+                    gateway=gateway,
+                    role="chat",
+                    system_prompt=thread.system_prompt or DEFAULT_SYSTEM,
+                    history_turns=history_turns,
+                    **opts,
+                )
+
+                overridden = [
+                    item.rel_path
+                    for item in assembly.included_items
+                    if item.sensitive_override and item.rel_path
+                ]
+                if overridden:
+                    AuditEvent.objects.create(
+                        user=thread.user,
+                        action="agent_action",
+                        description=(
+                            f"Inclusión manual autorizada en chat ({'local' if assembly.destination_is_local else 'remoto'}) "
+                            f"para archivos sensibles: {', '.join(overridden)}"
+                        ),
+                    )
+                yield {"request_id": str(request_id), "context": assembly.to_inspector_dict()}
+                turns = [ChatTurn(role="system", content=(thread.system_prompt or DEFAULT_SYSTEM)
+                                  + "\n\n" + assembly.context_text)]
+                if assembly.compressed_history:
+                    turns.extend(assembly.compressed_history.as_turns())
+                turns.append(ChatTurn(role="user", content=last_query))
+                request = ChatRequest(messages=_merge(turns), stream=True)
+            else:
+                request = build_request(thread)
             try:
                 reply.route = gateway.route("chat")
             except InferenceError:
                 pass  # `stream_events` informa el mismo error como evento.
-            with closing(gateway.stream_events(request, "chat", token, prepare=reply.prepare)) as events:
+            def prepare(backend, original):
+                if assembly and assembly.destination_is_local and not getattr(backend, "is_local", True):
+                    from apps.inference.exceptions import PrivacyPolicyViolationError
+                    raise PrivacyPolicyViolationError()
+                ready = reply.prepare(backend, original)
+                if assembly:
+                    window = backend.capabilities().context_window
+                    limit = window.effective if window else assembly.effective_n_ctx
+                    available = limit - reply.prompt_tokens
+                    if available < min(MIN_REPLY, assembly.reserved_output_tokens):
+                        raise ContextOverflowError()
+                    ready = ready.model_copy(update={
+                        "max_tokens": min(ready.max_tokens, available, assembly.reserved_output_tokens)
+                    })
+                return ready
+
+            with closing(gateway.stream_events(request, "chat", token, prepare=prepare)) as events:
                 for event in events:
                     if reply.notice:
                         yield {"notice": reply.notice}
@@ -152,6 +221,8 @@ def stream_reply(thread, request_id, first_frame):
                         reply.error = event
                     elif event.type == "end":
                         reply.finish_reason = event.finish_reason
+        except ContextOverflowError as exc:
+            yield {"error": str(exc), "code": exc.code, "retryable": False}
         finally:
             # También se llega aquí si se cierra la página a mitad de la respuesta.
             message = reply.message()

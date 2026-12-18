@@ -242,6 +242,19 @@
     goTo: goTo,
     focus: function () { editor.focus(); },
     position: function () { return editor.getPosition(); },
+    selection: function () {
+      if (!editor || !shown || !shown.model || shown.model.isDisposed()) return null;
+      var sel = editor.getSelection();
+      if (!sel || sel.isEmpty()) return null;
+      var text = shown.model.getValueInRange(sel);
+      if (!text) return null;
+      return {
+        path: shown.path,
+        text: text,
+        start_line: sel.startLineNumber,
+        end_line: sel.endLineNumber
+      };
+    },
     onCursor: function (listener) { cursorListeners.push(listener); },
     languageName: function (model) {
       var id = model.getLanguageId();

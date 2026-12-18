@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from apps.projects.services import FileSystemException
-from .registry import registry
+from ..registry import registry
 
 
 class WorkspaceToolTests(TestCase):
@@ -111,7 +111,7 @@ class WorkspaceToolTests(TestCase):
         self.invoke("run_tests", {"test_path": "apps.tools"}, approved=True)
         self.assertEqual(run.call_args.args[0][1:], [str(script), "test", "apps.tools"])
 
-    @patch("apps.tools.builtins._git_executable", return_value="git")
+    @patch("apps.tools.catalog.execution._git_executable", return_value="git")
     @patch("apps.tools.builtins.subprocess.run")
     def test_git_keeps_operands_literal_and_stops_after_failed_staging(self, run, git):
         (self.root / ".git").mkdir()

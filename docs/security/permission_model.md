@@ -7,6 +7,20 @@
 
 ---
 
+## Controles operativos de KC-07-T01
+
+`POST /agents/new/` admite `mode` con los valores `ask`, `plan` y `agent` (predeterminado). El selector visual pertenece a una tarea posterior. El servidor rechaza `autonomous` mientras carezca de un comprobador de aislamiento. El registro bloquea también sesiones autónomas ya almacenadas. La matriz de abajo describe el objetivo cuando haya aislamiento verificado.
+
+Cada paso usa el modo y el workspace de la sesión persistida. La aprobación vuelve a comprobar ambos y la política actual. El registro exige clasificación explícita y valida argumentos, rutas originales y resueltas. Deniega operaciones de red declaradas. La auditoría `permission` guarda `ALLOWED`, `APPROVAL_REQUESTED` o `DENIED` junto al modo, riesgo, nombre registrado e identificadores de sesión y workspace. No incluye rutas ni argumentos.
+
+- R0 comprende `list_dir`, `read_file`, `grep_search`, `glob_files`, `search_symbols`, `get_file_outline` y `get_diagnostics`. Actualmente `git_status` inicia un proceso Git y conserva la clasificación conservadora R4, por lo que Ask y Plan lo bloquean.
+- R1 permite guardar `AgentPlan` mediante `write_plan` en Plan y Agent. El artefacto se limita al objetivo y los pasos de la sesión.
+- R2 exige aprobación y comprobación del archivo contra la vista previa para `create_file`, `replace_file_content` y `apply_patch`. Los checkpoints automáticos están pendientes.
+- R3 corresponde a `run_tests` y `run_linter_or_build` (Ruff en modo de comprobación o compilación Python con `py_compile`). La preautorización de pruebas permite ejecutar código del proyecto con los permisos locales del usuario.
+- R4 requiere aprobación por paso en Agent para `delete_file`, `install_dependencies`, las herramientas Git y `run_command`. El borrado requiere el diff vigente. La instalación se limita a archivos wheel locales del workspace y se ejecuta sin índices ni resolución de dependencias. La herramienta `run_command` sólo acepta consultar la versión de Python o Git. R5 se deniega incluso con aprobación.
+
+`Workspace.permission_policy` es un objeto JSON interno. `denied_tools` bloquea nombres, `require_approval` exige revisión y `approved_test_runners` sólo puede autorizar `run_tests`. Las denegaciones prevalecen. `autonomous_commands` contiene listas de argumentos exactas reservadas para ejecución aislada futura. El JSON no puede acreditar aislamiento. Las listas están vacías por defecto y los campos adicionales invalidan la política.
+
 ## 1. Arquitectura del `Permission Engine` (`apps/tools/permissions.py`)
 
 Ninguna herramienta interna ni externa (MCP) puede ejecutarse directamente. Toda invocación atraviesa un pipeline determinista de **5 compuertas en Python**:

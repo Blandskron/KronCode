@@ -86,9 +86,18 @@
     </div>
 
     <div class="composer">
+        {% if thread.workspace_id %}
+        <details class="chat-context">
+            <summary>Contexto y privacidad · {{ thread.workspace.name }}</summary>
+            <div id="chat-context" class="stack stack-3"
+                 data-preview="{% url 'chat_context_preview' thread.id %}"
+                 data-suggest="{% url 'chat_context_suggest' thread.id %}"></div>
+        </details>
+        <div class="mention-menu" id="chat-mentions" role="listbox" aria-label="Sugerencias de menciones" hidden></div>
+        {% endif %}
         <form class="composer__box" id="composer" autocomplete="off">
             <label class="sr-only" for="composer-input">Mensaje</label>
-            <textarea class="composer__input" id="composer-input" rows="1" placeholder="Escribe un mensaje…"
+            <textarea class="composer__input" id="composer-input"{% if thread.workspace_id %} aria-controls="chat-mentions" aria-autocomplete="list"{% endif %} rows="1" placeholder="Escribe un mensaje…"
                       spellcheck="true" aria-describedby="composer-hint" data-page-focus></textarea>
             <button type="submit" class="composer__send" id="send-btn" disabled aria-label="Enviar mensaje" title="Enviar">{% icon "arrow-up" %}</button>
         </form>
@@ -128,6 +137,7 @@
 <script src="{% static 'vendor/dompurify/purify.min.js' %}" defer></script>
 <script src="{% static 'vendor/marked/marked.umd.js' %}" defer></script>
 <script src="{% static 'vendor/highlightjs/highlight.min.js' %}" defer></script>
+{% if thread.workspace_id %}<script src="{% static 'js/ide/context-inspector.js' %}" defer></script>{% endif %}
 <script src="{% static 'js/chat.js' %}" defer></script>
 <script id="chat-config" type="application/json">
     {"streamUrl": "{% url 'chat_stream' thread.id %}",

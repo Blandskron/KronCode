@@ -9,8 +9,11 @@ from django.views.decorators.cache import never_cache
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr, ValidationError
 
 from apps.audit.models import AuditEvent
+from apps.inference.exceptions import ContextOverflowError
 
 from . import files, search_service
+from .context_engine import assemble_context, suggest_mentions
+from .context_engine.inputs import ContextInput
 from .models import Workspace
 from .services import FileSystemException
 
@@ -101,6 +104,8 @@ def _endpoint(**schemas):
             schema = schemas[request.method]
             try:
                 return JsonResponse(view(request, workspace, _parse(request, schema) if schema else None))
+            except ContextOverflowError as error:
+                return _error(error.code, str(error), 400)
             except files.FileOperationError as error:
                 return _error(error.code, str(error), error.status, **error.details)
             except FileSystemException as error:
@@ -205,3 +210,44 @@ def replace(request, workspace, body):
             f"Reemplazo global desde el editor en {result['replaced_files']} archivos ({result['total_replacements']} cambios)",
         )
     return result
+
+
+@_endpoint(GET=None)
+def context_suggest(request, workspace, body):
+    kind = (request.GET.get("kind") or "all").strip().lower()
+    if kind not in {"all", "file", "folder", "symbol", "selection"}:
+        kind = "all"
+    try:
+        limit = max(1, min(int(request.GET.get("limit", "20")), 50))
+    except ValueError:
+        limit = 20
+    suggestions = suggest_mentions(
+        workspace,
+        request.GET.get("q", ""),
+        kind=kind,
+        active_file=(request.GET.get("active_file") or "").strip() or None,
+        has_selection=request.GET.get("has_selection") in {"1", "true"},
+        limit=limit,
+    )
+    return {"suggestions": [item.to_dict() for item in suggestions]}
+
+
+@_endpoint(POST=ContextInput)
+def context_preview(request, workspace, body):
+    options = {}
+    if body.role == "agent":
+        from apps.agents.orchestrator import agent_context
+        _, _, options = agent_context(body.query)
+    options.setdefault("reserved_output_tokens", body.reserved_output_tokens)
+    result = assemble_context(
+        workspace,
+        body.query,
+        user=request.user,
+        role=body.role,
+        effective_n_ctx=body.effective_n_ctx,
+        **options,
+        **body.assembly_options(),
+    )
+    payload = result.to_inspector_dict()
+    payload["role"] = body.role
+    return payload

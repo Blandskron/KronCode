@@ -153,6 +153,8 @@
     rename: function (data) { return request('POST', 'rename', data); },
     remove: function (data) { return request('POST', 'delete', data); },
     search: function (params) { return request('GET', 'search', params); },
-    replace: function (data) { return request('POST', 'replace', data); }
+    replace: function (data) { return request('POST', 'replace', data); },
+    contextSuggest: function (params) { return request('GET', 'context/suggest', params); },
+    contextPreview: function (data) { return request('POST', 'context/preview', data); }
   };
 })();

@@ -173,16 +173,25 @@
                     <input type="hidden" name="workspace_id" value="{{ workspace.id }}">
                     <div class="field">
                         <label for="ide-task">Tarea para el agente</label>
-                        <textarea id="ide-task" name="task_description" rows="5" required aria-describedby="ide-task-hint"></textarea>
-                        <p class="field__hint" id="ide-task-hint">Describe el resultado que esperas. El agente pedirá tu aprobación antes de escribir en un archivo.</p>
+                        <textarea id="ide-task" name="task_description" rows="5" required aria-describedby="ide-task-hint" aria-autocomplete="list" aria-controls="ide-mention-list"></textarea>
+                        <div class="mention-menu" id="ide-mention-list" role="listbox" aria-label="Sugerencias de @menciones" hidden></div>
+                        <p class="field__hint" id="ide-task-hint">Describe el resultado que esperas. Usa @archivo, @carpeta, @símbolo o @selección para priorizar contexto. El agente pedirá tu aprobación antes de escribir en un archivo.</p>
                     </div>
                     <button type="submit" class="btn btn--primary">Iniciar tarea</button>
                 </form>
+                <section class="stack stack-3 ctx-inspector-panel" aria-labelledby="ide-ctx-heading">
+                    <div class="ctx-inspector__bar">
+                        <h3 id="ide-ctx-heading">Inspector de contexto</h3>
+                        <button type="button" class="btn btn--sm btn--ghost" id="ide-context-refresh">Actualizar</button>
+                    </div>
+                    <div class="stack stack-3" id="ide-context-inspector"></div>
+                </section>
                 <div class="stack stack-3">
                     <h3>Conversación</h3>
-                    <p class="small muted">Las conversaciones se abren en su propia página y no leen los archivos de este workspace.</p>
+                    <p class="small muted">Las conversaciones iniciadas desde aquí quedan vinculadas a este workspace y admiten @menciones e inspector de contexto.</p>
                     <form action="{% url 'create_thread' %}" method="post" data-busy>
                         {% csrf_token %}
+                        <input type="hidden" name="workspace_id" value="{{ workspace.id }}">
                         <button type="submit" class="btn">{% icon "message-square" "sm" %}Nueva conversación</button>
                     </form>
                 </div>
@@ -249,6 +258,7 @@
 <script src="{% static 'js/ide/global-search.js' %}"></script>
 <script src="{% static 'js/ide/quick-open.js' %}"></script>
 <script src="{% static 'js/ide/problems-panel.js' %}"></script>
+<script src="{% static 'js/ide/context-inspector.js' %}"></script>
 <script src="{% static 'js/ide/terminal.js' %}"></script>
 <script src="{% static 'js/ide/shortcuts.js' %}"></script>
 {% endblock %}

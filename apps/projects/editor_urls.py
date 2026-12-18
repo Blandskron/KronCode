@@ -11,4 +11,6 @@ urlpatterns = [
     path('delete/', editor_api.delete, name='fs_delete'),
     path('search/', editor_api.search, name='fs_search'),
     path('replace/', editor_api.replace, name='fs_replace'),
+    path('context/suggest/', editor_api.context_suggest, name='fs_context_suggest'),
+    path('context/preview/', editor_api.context_preview, name='fs_context_preview'),
 ]

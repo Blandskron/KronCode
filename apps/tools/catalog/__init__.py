@@ -1,0 +1,1 @@
+"""Herramientas tipadas del agente."""

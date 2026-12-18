@@ -303,7 +303,7 @@
   }
 
   /* ----------------------------------------------------------------- Envío */
-  function send(text) {
+  function send(text, context) {
     var opener = document.getElementById('opener');
     if (opener) opener.remove();
 
@@ -329,7 +329,7 @@
         'Content-Type': 'application/json',
         'X-CSRFToken': csrfToken()
       },
-      body: JSON.stringify({ message: text }),
+      body: JSON.stringify(Object.assign({}, context, { message: text })),
       signal: controller.signal
     })
       .then(function (res) {
@@ -365,6 +365,7 @@
                 return;
               }
               if (payload.title) updateTitle(payload.title);
+              if (payload.context && inspector) inspector.renderInspector(payload.context);
               if (payload.request_id) requestId = payload.request_id;
               if (payload.error) failure = payload.error;
               if (payload.notice) window.KronCode.toast(payload.notice, 'warning');
@@ -423,18 +424,46 @@
   }
 
   /* ------------------------------------------------------------- Listeners */
-  form.addEventListener('submit', function (e) {
+  var panel = document.getElementById('chat-context');
+  var inspector;
+  var checking = false;
+  if (panel) {
+    var api = window.KronCode.contextInspector;
+    inspector = api.createController({
+      panelEl: panel, previewUrl: panel.dataset.preview, csrfToken: csrfToken(),
+      getQuery: function () { return input.value.trim(); }
+    });
+    api.attachMentionAutocomplete({
+      textarea: input, listEl: document.getElementById('chat-mentions'),
+      suggestUrl: panel.dataset.suggest, onPick: inspector.scheduleRefresh
+    });
+    input.addEventListener('input', function () { inspector.resetApproval(); inspector.scheduleRefresh(); });
+    inspector.scheduleRefresh();
+  }
+
+  form.addEventListener('submit', async function (e) {
     e.preventDefault();
     if (streaming) {
       stop();
       return;
     }
     var text = input.value.trim();
-    if (!text) return;
+    if (!text || checking) return;
+    var context;
+    if (inspector) {
+      checking = true;
+      try {
+        if (!await inspector.confirmPendingSensitive() || text !== input.value.trim()) return;
+        context = inspector.getPayload();
+      } finally {
+        inspector.resetApproval();
+        checking = false;
+      }
+    }
     input.value = '';
     autogrow();
     sendBtn.disabled = true;
-    send(text);
+    send(text, context);
   });
 
   input.addEventListener('input', function () {
@@ -443,7 +472,7 @@
   });
 
   input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    if (!e.defaultPrevented && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit'));
     }

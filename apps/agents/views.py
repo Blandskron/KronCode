@@ -1,8 +1,11 @@
+from django.http import HttpResponseBadRequest
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from .models import AgentSession
+from apps.inference.exceptions import ContextOverflowError
+from .models import AgentSession, AgentStep
 from apps.projects.models import Workspace
 from apps.projects.services import FileSystemException
+from apps.tools.permissions import OperationMode
 from apps.tools.registry import registry
 from apps.audit.utils import redact_secrets, redact_tool_args
 from .orchestrator import AgentOrchestrator
@@ -19,14 +22,33 @@ def session_create(request):
         task = request.POST.get('task_description')
         if ws_id and task:
             ws = get_object_or_404(Workspace, id=ws_id, user=request.user)
+            from apps.projects.context_engine.inputs import ContextInput
+
+            try:
+                mode = OperationMode(request.POST.get("mode", OperationMode.AGENT))
+            except ValueError:
+                return HttpResponseBadRequest("El modo de la sesión no es válido.")
+            if mode == OperationMode.AUTONOMOUS:
+                return HttpResponseBadRequest("No hay aislamiento verificado. Elige Agent y revisa las aprobaciones.")
+            try:
+                payload = ContextInput.model_validate_json(request.POST.get("context", "{}"))
+            except ValueError:
+                return HttpResponseBadRequest("Revisa el contexto de la tarea.")
+            context_options = payload.assembly_options()
             session = AgentSession.objects.create(
                 user=request.user,
                 workspace=ws,
+                mode=mode,
                 task_description=task
             )
             # Iniciar primera iteración
             orchestrator = AgentOrchestrator(session)
-            orchestrator.run_step()
+            try:
+                orchestrator.run_step(context_options=context_options)
+            except ContextOverflowError as exc:
+                session.status = "failed"
+                session.save(update_fields=["status"])
+                AgentStep.objects.create(session=session, thought=str(exc), is_approved=True)
             return redirect('session_detail', session.id)
     return redirect('session_list')
 
@@ -60,7 +82,7 @@ def session_approve(request, pk):
             try:
                 step.tool_result = registry.execute_tool(
                     step.tool_name, args, workspace=session.workspace, user=request.user,
-                    approved=True, expected_digest=digest,
+                    session=session, approved=True, expected_digest=digest,
                 )
             except (FileSystemException, ValueError) as exc:
                 step.tool_result = f"Error: {exc}"

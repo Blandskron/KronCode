@@ -19,11 +19,13 @@ El arranque enlaza Uvicorn a `127.0.0.1`. El control de entrada valida el host y
 
 ### Ejecución de herramientas
 
-El registro valida los argumentos y el propietario del workspace. Las herramientas de subprocesos usan listas de argumentos, un entorno filtrado y `shell=False`. Las ediciones y los subprocesos requieren aprobación del paso. Las pruebas autorizadas pueden ejecutar código del workspace.
+El registro valida los argumentos y el propietario del workspace. Las herramientas de subprocesos usan listas de argumentos, un entorno filtrado y `shell=False`. En Agent, las ediciones y los subprocesos requieren aprobación por defecto. El workspace puede preautorizar `run_tests`. Las pruebas autorizadas pueden ejecutar código del workspace.
+
+Las herramientas de compilación e instalación buscan `.venv` o `venv` dentro del workspace. Rechazan intérpretes que resuelven fuera del proyecto. Ruff debe estar instalado para analizar código. La instalación admite sólo ruedas locales (`.whl`) y usa pip con `--isolated --no-index --no-deps`. Comprueba la procedencia de los paquetes y del intérprete antes de aprobar. El entorno virtual puede ejecutar código local y no proporciona aislamiento de red ni del sistema de archivos.
 
 ### Secretos y auditoría
 
 Los accesos a archivos como `.env`, `.pem` e `id_rsa` están restringidos. Los resultados de herramientas y las descripciones de auditoría se redactan antes de guardarse. La [arquitectura actual](docs/architecture/current_architecture.md) documenta el alcance de los controles operativos.
 
 ## Modo de Autonomía
-Por defecto, el agente opera en "Modo Asistido". El agente puede proponer cambios de código que el usuario ve visualmente (como Diff) y aprueba antes de ser guardados en el disco.
+El modo predeterminado es Agent. Ask y Plan bloquean ediciones y procesos. Plan permite guardar el plan en la base de datos. Autonomous queda deshabilitado hasta verificar el aislamiento. Consulta la [política de herramientas](docs/security/permission_model.md) antes de preautorizar pruebas. El código del proyecto se ejecuta con los permisos del usuario y puede acceder a la red.

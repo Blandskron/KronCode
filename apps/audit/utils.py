@@ -8,7 +8,7 @@ _PATTERNS = (
         re.compile(r"-----BEGIN ((?:[A-Z0-9]+ )*PRIVATE KEY)-----.*?(?:-----END \1-----|\Z)", re.DOTALL),
         "[REDACTED_PRIVATE_KEY]",
     ),
-    (re.compile(r"([a-z][a-z0-9+.-]*://)[^\s/@<>\"']+:[^\s/@<>\"']*@", re.IGNORECASE), r"\1[REDACTED]@"),
+    (re.compile(r"(?<![a-z0-9+.-])([a-z0-9+.-]+://)[^\s/@<>\"']+:[^\s/@<>\"']*@", re.IGNORECASE), r"\1[REDACTED]@"),
     (re.compile(r"AKIA[0-9A-Z]{16}"), "[REDACTED_AWS_KEY]"),
     (re.compile(r"(Bearer\s+)[A-Za-z0-9._~+/\-=]+", re.IGNORECASE), r"\1[REDACTED_TOKEN]"),
     (re.compile(r"(?:gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{20,})"), "[REDACTED_GITHUB_TOKEN]"),

@@ -1,7 +1,7 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 38 tareas pendientes (191 puntos)
-> **Actualizado:** 2026-12-15
+> **Documento:** Inventario de las 35 tareas pendientes (173 puntos)
+> **Actualizado:** 2026-12-17
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
 > - **Tallas Fibonacci:** `XS (1)` · `S (2)` · `M (3)` · `L (5)` · `XL (8)`. *(Cero tareas `XXL (13)` sin descomponer).*
@@ -10,22 +10,11 @@
 
 ---
 
-## Etapa 6 — Context Intelligence (`5 SP`)
-*Detalle completo en [`phases/phase_06_context_engine.md`](phases/phase_06_context_engine.md)*
-
-| ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
-|---|---|---|:---:|---:|---|---|---|
-| `KC-06-T06` | *Token-Budget Context Assembler*, menciones `@file`/`@symbol` y panel **Context & Privacy Inspector** en UI | P0 | L | 5 | `KC-06-T04`, `KC-06-T05` | — | Por hacer |
-
----
-
-## Etapa 7 — Secure Agentic Core (`42 SP`)
+## Etapa 7 — Secure Agentic Core (`29 SP`)
 *Detalle completo en [`phases/phase_07_agentic_core.md`](phases/phase_07_agentic_core.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-07-T01` | Construir `PermissionEngine` determinista en código y enforcement estricto de los 4 modos (`Ask`, `Plan`, `Agent`, `Autonomous`) | P0 | XL | 8 | `KC-01-T01`, `KC-01-T02` | `KC-07-T02`, `KC-07-T03` | Por hacer |
-| `KC-07-T02` | Ampliar catálogo seguro de herramientas tipadas (`create_file`, `apply_patch`, `delete_file`, `glob_files`, `search_symbols`, `diagnostics`) | P0 | L | 5 | `KC-05-T02`, `KC-06-T03` | `KC-07-T01`, `KC-07-T03` | Por hacer |
 | `KC-07-T03` | Construir `CheckpointManager` no destructivo (índice Git sombra por archivo + `git worktree` aislado) con rollback atómico | P0 | XL | 8 | `KC-05-T02` | `KC-07-T01`, `KC-07-T02` | Por hacer |
 | `KC-07-T04` | Rediseñar `AgentOrchestrator` asíncrono en worker con máquina de estados de 7 fases, persistencia y reanudación de sesiones | P0 | XL | 8 | `KC-03-T05`, `KC-06-T06`, `KC-07-T01`, `KC-07-T02`, `KC-07-T03` | — | Por hacer |
 | `KC-07-T05` | Controles de presupuestos duros (tokens, iteraciones, USD), timeouts, cancelación cooperativa y detector de bucles | P0 | M | 3 | `KC-07-T04` | `KC-07-T06` | Por hacer |
@@ -114,8 +103,8 @@
 
 ## Resumen Cuantitativo del Backlog
 
-- **Etapas con trabajo pendiente:** 8 (`Etapa 6` a `Etapa 13`)
-- **Tareas pendientes:** **38** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **191 SP**
-- **Por estado:** `Por hacer`: 38
-- **Por prioridad:** `P0`: 16 · `P1`: 13 · `P2`: 7 · `P3`: 2
+- **Etapas con trabajo pendiente:** 7 (`Etapa 7` a `Etapa 13`)
+- **Tareas pendientes:** **35** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **173 SP**
+- **Por estado:** `Por hacer` 35
+- **Por prioridad:** `P0`: 13 · `P1`: 13 · `P2`: 7 · `P3`: 2

@@ -13,6 +13,7 @@ ACTION_LABELS = {
     "login": "Inicio de sesión",
     "logout": "Cierre de sesión",
     "agent_action": "Herramienta del agente",
+    "permission": "Permiso de herramienta",
     "inference": "Envío a un modelo",
     "system": "Evento del sistema",
 }

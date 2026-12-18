@@ -24,6 +24,15 @@ const screens = [
   { name: 'chats-vacio', path: '/chat/', user: 'cuenta-nueva' },
   { name: 'chats-dialogo', path: '/chat/', open: 'new-chat-dialog' },
   { name: 'chat', path: `/chat/${ids.thread}/` },
+  { name: 'chat-contexto', path: `/chat/${ids.contextThread}/`, act: async (page) => {
+    await page.locator('.chat-context summary').click();
+    const input = page.locator('#composer-input');
+    await input.fill('@file:orders');
+    await page.waitForSelector('#chat-mentions [aria-selected="true"]');
+    await input.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#composer-input').value.includes('orders.py'));
+    await page.locator('#chat-context').getByText(/orders\.py/).first().waitFor();
+  } },
   { name: 'chat-inicio', path: `/chat/${ids.emptyThread}/` },
   { name: 'chat-modelos', path: `/chat/${ids.thread}/`, open: 'model-dialog' },
   { name: 'chat-ajustes', path: `/chat/${ids.thread}/`, open: 'thread-settings-dialog' },

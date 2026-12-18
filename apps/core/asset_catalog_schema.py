@@ -38,6 +38,7 @@ class ModelAsset(FileRecord):
 class ToolAsset(FileRecord):
     name: str
     mutating: bool
+    risk_level: str = Field(pattern=r"^R[0-5]$")
     requires_approval: bool | None = None
 
 

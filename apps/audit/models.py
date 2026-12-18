@@ -7,6 +7,7 @@ class AuditEvent(models.Model):
         ('login', 'User Login'),
         ('logout', 'User Logout'),
         ('agent_action', 'Agent Action'),
+        ('permission', 'Tool Permission'),
         ('inference', 'Inference'),
         ('system', 'System Event'),
     ]

@@ -59,6 +59,7 @@ def _tools(root):
             "name": name,
             "path": Path(inspect.getfile(tool["func"])).relative_to(root).as_posix(),
             "mutating": tool["mutating"],
+            "risk_level": tool["risk_level"].value,
         }
         if tool["requires_approval"]:
             record["requires_approval"] = True

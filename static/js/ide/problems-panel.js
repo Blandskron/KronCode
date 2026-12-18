@@ -347,6 +347,7 @@
     parse: parse,
     ingest: ingest,
     ingestChunk: ingestChunk,
+    list: allProblems,
     count: function () { return allProblems().length; }
   };
 })();
