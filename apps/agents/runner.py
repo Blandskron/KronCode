@@ -64,6 +64,34 @@ class AgentRunner:
             self.submit(session)
         return True
 
+    def cancel(self, session):
+        """Detiene la sesión: el modelo y el árbol de procesos de la herramienta activa paran al momento."""
+        with self._lock:
+            token = self._jobs.get(session.pk)
+        if token is not None:
+            token.cancel()
+        with transaction.atomic():
+            updated = AgentSession.objects.filter(pk=session.pk).exclude(
+                status__in=AgentSession.FINISHED,
+            ).update(status="cancelled")
+            if updated:
+                AgentStep.objects.filter(
+                    session=session, status__in=[AgentStep.Status.PROPOSED, AgentStep.Status.APPROVED],
+                ).update(status=AgentStep.Status.FAILED, error_code="cancelled", is_approved=False)
+        if updated:
+            emit(session, "session_status", status="cancelled")
+        return bool(updated)
+
+    def extend(self, session):
+        """Amplía el límite alcanzado y reanuda."""
+        from .budgets import extend
+
+        if not extend(session):
+            return False
+        emit(session, "session_status", status="queued", reason="budget_extended")
+        self.submit(session)
+        return True
+
     def is_active(self, session_id):
         with self._lock:
             return session_id in self._jobs

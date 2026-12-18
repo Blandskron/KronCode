@@ -53,7 +53,7 @@ flowchart LR
 ## 2. Política de Ejecución de Comandos (`shell=False` y Sanitización)
 
 1. **Eliminación total de `shell=True`:**
-   - Toda herramienta interna (`git`, `pytest`, `python -m unittest`, `rg`) construye explícitamente listas `list[str]` pasadas a `subprocess.run(argv, shell=False, cwd=resolved_workspace, env=clean_env, timeout=...)`.
+   - Toda herramienta interna (`git`, `pytest`, `python -m unittest`, `rg`) construye explícitamente listas `list[str]` pasadas a `apps.runtime.tool_process.run(argv, shell=False, cwd=resolved_workspace, env=clean_env, timeout=...)`, que exige un ejecutable con ruta absoluta y termina el árbol completo de procesos (Job Object en Windows, grupo de procesos en POSIX) al vencer el timeout o al cancelar la sesión.
    - Para `run_command`, el agente debe proveer `executable: str` y `args: list[str]` separados (no una cadena shell concatenada con `&&`, `;`, `|`, `` ` `` o `$()`). Cualquier intento de invocar un intérprete de shell envolvente (`cmd.exe /c`, `powershell -Command`, `bash -c`, `sh -c`) eleva automáticamente la clasificación a alerta crítica de seguridad y se bloquea en modo autónomo.
 2. **Aislamiento de Variables de Entorno (`clean_env`):**
    - Los subprocesos lanzados por herramientas del agente o servidores MCP **NO heredan `os.environ` crudo**. Reciben exclusivamente una lista blanca mínima necesaria para compilar/ejecutar (`PATH`, `SYSTEMROOT`/`WINDIR` en Windows, `HOME`/`USERPROFILE`, `LANG`/`LC_ALL`, `TMP`/`TEMP`, `PYTHONPATH`/`VIRTUAL_ENV` del workspace), eliminando cualquier variable `*_KEY`, `*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `DJANGO_SECRET_KEY` o `KRONCODE_*`.

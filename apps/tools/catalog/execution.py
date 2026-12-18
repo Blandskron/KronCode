@@ -8,15 +8,14 @@ from typing import Literal
 from pydantic import Field
 
 from apps.core.process_env import clean_subprocess_env
+from apps.runtime.tool_process import run as run_supervised
 from apps.projects.services import CanonicalPathGuard, FileSystemException
 from .common import ToolArgs
 
 
 def _run(argv, root, timeout):
-    return subprocess.run(
-        argv, cwd=root, env=clean_subprocess_env(), shell=False,
-        capture_output=True, text=True, errors="replace", timeout=timeout,
-    )
+    # Árbol de procesos supervisado: un timeout o una cancelación terminan también a los nietos.
+    return run_supervised(argv, cwd=root, env=clean_subprocess_env(), shell=False, timeout=timeout)
 
 
 def _command_output(result):

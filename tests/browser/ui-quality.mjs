@@ -95,6 +95,7 @@ const screens = [
   { name: 'agente-aprobacion', path: `/agents/${ids.waiting}/` },
   { name: 'agente-en-curso', path: `/agents/${ids.running}/` },
   { name: 'agente-en-pausa', path: `/agents/${ids.paused}/` },
+  { name: 'agente-limite', path: `/agents/${ids.limited}/` },
   { name: 'agente-detenido', path: `/agents/${ids.failed}/` },
   { name: 'agente-completado', path: `/agents/${ids.completed}/` },
   { name: 'modelos', path: '/models/' },

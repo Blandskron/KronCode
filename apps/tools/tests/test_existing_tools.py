@@ -72,7 +72,7 @@ class WorkspaceToolTests(TestCase):
             self.invoke("replace_file_content", args, approved=True, expected_digest=digest)
         self.assertEqual(path.read_text(encoding="utf-8"), "example changed")
 
-    @patch("apps.tools.builtins.subprocess.run")
+    @patch("apps.tools.catalog.execution.run_supervised")
     def test_subprocess_rejects_free_commands_and_invalid_test_selectors(self, run):
         with self.assertRaises(ValueError):
             self.invoke("run_command", {"command": "python --version"}, approved=True)
@@ -84,7 +84,7 @@ class WorkspaceToolTests(TestCase):
         run.assert_not_called()
 
     @patch.dict("os.environ", {"KRON_TEST_SECRET": "example"})
-    @patch("apps.tools.builtins.subprocess.run")
+    @patch("apps.tools.catalog.execution.run_supervised")
     def test_subprocess_uses_argv_clean_environment_and_approval(self, run):
         run.return_value = CompletedProcess([], 0, "Python", "")
         args = {"executable": "python", "args": ["--version"]}
@@ -101,7 +101,7 @@ class WorkspaceToolTests(TestCase):
         with self.assertRaisesMessage(FileSystemException, "Timeout"):
             self.invoke("run_command", args, approved=True)
 
-    @patch("apps.tools.builtins.subprocess.run")
+    @patch("apps.tools.catalog.execution.run_supervised")
     def test_run_tests_selects_django_or_pytest(self, run):
         run.return_value = CompletedProcess([], 0, "OK", "")
         self.invoke("run_tests", {}, approved=True)
@@ -112,7 +112,7 @@ class WorkspaceToolTests(TestCase):
         self.assertEqual(run.call_args.args[0][1:], [str(script), "test", "apps.tools"])
 
     @patch("apps.tools.catalog.execution._git_executable", return_value="git")
-    @patch("apps.tools.builtins.subprocess.run")
+    @patch("apps.tools.catalog.execution.run_supervised")
     def test_git_keeps_operands_literal_and_stops_after_failed_staging(self, run, git):
         (self.root / ".git").mkdir()
         target = "-file; name.txt"

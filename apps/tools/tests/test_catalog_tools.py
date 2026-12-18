@@ -185,7 +185,7 @@ class CatalogTests(TestCase):
         (folder / "pyvenv.cfg").touch()
         return str(python)
 
-    @patch("apps.tools.catalog.execution.subprocess.run")
+    @patch("apps.tools.catalog.execution.run_supervised")
     def test_wheel_only_install_and_timeout(self, run):
         python = self.fake_venv()
         (self.root / "package.whl").touch()
@@ -206,7 +206,7 @@ class CatalogTests(TestCase):
         with self.assertRaisesMessage(FileSystemException, "Timeout"):
             self.invoke("install_dependencies", args, approved=True)
 
-    @patch("apps.tools.catalog.execution.subprocess.run")
+    @patch("apps.tools.catalog.execution.run_supervised")
     def test_lint_and_build_argv(self, run):
         with self.assertRaises(FileSystemException):
             self.invoke("run_linter_or_build", {**self.args, "task": "lint"}, approved=True)

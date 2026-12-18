@@ -50,7 +50,7 @@ class ToolApprovalTests(TestCase):
         self.assertEqual(recent.get_status_display(), "Completada")
 
     @patch("apps.agents.orchestrator.InferenceGateway")
-    @patch("apps.tools.builtins.subprocess.run")
+    @patch("apps.tools.catalog.execution.run_supervised")
     def test_orchestrator_queues_subprocess_and_discards_workspace_id(self, run, inference):
         script(inference, reply(
             '{"tool_name":"run_command","tool_args":{"workspace_id":999,"executable":"python","args":["--version"]}}'
@@ -65,7 +65,7 @@ class ToolApprovalTests(TestCase):
         self.assertFalse(AuditEvent.objects.filter(user=self.user, action="agent_action").exists())
 
     @patch("apps.agents.orchestrator.InferenceGateway")
-    @patch("apps.tools.builtins.subprocess.run")
+    @patch("apps.tools.catalog.execution.run_supervised")
     def test_only_the_selected_pending_step_is_approved_once(self, run, inference):
         script(inference, DONE)
         self.enterContext(inline_runner())

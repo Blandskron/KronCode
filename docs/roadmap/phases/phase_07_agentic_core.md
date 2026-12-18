@@ -134,7 +134,7 @@
 - **Descripción:** Implementar `apps/agents/budgets.py`: verificación previa a cada paso de `max_iterations`, `max_tokens_budget`, `max_cost_usd` y `session_timeout_sec`; endpoint de cancelación inmediata `POST /api/agents/sessions/<id>/cancel/` que propaga `CancellationToken` tanto al `InferenceGateway` como al subproceso de herramienta activo; y `LoopDetector` que identifica repeticiones estériles de llamadas/errores idénticos para frenar desperdicio de cómputo o dinero.
 - **Objetivo:** Evitar agentes desbocados quemando batería, GPU o saldo de API keys del usuario (`RF-AGT-04`).
 - **Justificación técnica:** Esencial especialmente cuando se usan modelos locales pequeños propensos a repetir una llamada fallida o modelos remotos de pago por token.
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-07-T04`.
 - **Archivos o componentes afectados:** `apps/agents/budgets.py`, `apps/agents/orchestrator.py`, `apps/agents/views.py`, `apps/agents/tests/test_budgets_and_loops.py`.
 - **Cambios requeridos:** Contadores acumulados en `AgentSession`, transición a `paused_budget` con opción en UI de *"Ampliar presupuesto y reanudar"* o *"Revertir y cerrar"*, y cancelación limpia.
@@ -147,6 +147,19 @@
 - **Prioridad:** `P0`
 - **Story Points:** `3` (`M`)
 - **Skills requeridas:** `Agentic AI Architect`, `QA Engineer`.
+
+##### Evidencias de KC-07-T05
+
+- `apps/agents/budgets.py` comprueba antes de cada paso las iteraciones (`budget`), `max_tokens_budget`, `max_cost_usd` y `session_timeout_sec`. Antes de cada llamada al modelo estima la entrada (mensajes y esquemas de herramientas) más el máximo de salida y no llama si podría superar tokens o costo. Después suma el uso real que informa el backend, o la estimación si no lo informa. La migración `0006` añade a `AgentSession` los límites, los contadores `tokens_used`, `cost_usd` y `active_ms`, `pause_reason` y el estado `paused_budget`. Límites por defecto: 10 iteraciones, 200 000 tokens, 1 USD y 30 minutos de trabajo activo.
+- El costo usa los precios por millón de la tarea `agent` (`ModelRoleAssignment.input_price` y `output_price`, editables en Modelos → Tareas) o el que informe el proveedor. Un modelo local cuesta 0. Si un modelo remoto no tiene precio, sólo lo frena el techo de tokens. Los precios no se guardan en `ProviderConfig`, a diferencia de lo que sugería la especificación.
+- El tiempo cuenta el trabajo del modelo y de las herramientas, no la espera de una aprobación. Cada paso recibe un `CancellationToken` hijo que se cancela con la sesión o al agotar el tiempo restante.
+- `apps/runtime/tool_process.py` ejecuta las herramientas de `apps/tools/catalog/execution.py` en un Job Object de Windows o en un grupo de procesos POSIX, con `shell=False`. Un timeout o una cancelación terminan el árbol completo, incluidos los nietos. La salida se guarda en un archivo temporal y conserva los primeros y los últimos 64 KB. No pasa por `ProcessSupervisor`, que gestiona procesos de larga vida, sino por las mismas primitivas `JobProcess` y `GroupProcess`.
+- `POST /api/agents/sessions/<id>/cancel/` (JSON) y `POST /agents/<id>/cancel/` (botón *Detener ahora*) cancelan el token: el `InferenceGateway` corta el streaming y la herramienta en curso termina su árbol. Los pasos pendientes o aprobados quedan con error `cancelled`.
+- El detector de bucles no ejecuta la 3.ª llamada idéntica (herramienta y argumentos normalizados) cuyas dos anteriores dieron el mismo resultado, y detecta 3 respuestas de texto idénticas seguidas sin acción. Pausa la sesión con motivo `loop`; al reanudar, las repeticiones anteriores dejan de contar.
+- Con `paused_budget`, la página de la sesión muestra el límite alcanzado, *Ampliar presupuesto y reanudar* (amplía sólo ese límite en su valor por defecto) y *Revertir y cerrar* (`CheckpointManager.rollback_session()`; si una persona editó después un archivo, no revierte nada y lo indica). También muestra tokens, costo y tiempo activo.
+- `python manage.py test apps.agents.tests.test_budgets_and_loops --noinput` pasó 17 de 17 casos, tres veces seguidas. Cubren los cuatro límites, la ampliación, el detector de bucles (llamadas, texto y resultados distintos que no son bucle), el timeout con un árbol real de hijo y nieto, la cancelación en espera de aprobación y la cancelación en vuelo con el worker en otro hilo: la herramienta y su nieto se detienen en menos de 500 ms. El costo se probó con precios simulados, sin un proveedor remoto real.
+- `python manage.py test --noinput` completó 607 pruebas con 13 omisiones y cero fallos. `python manage.py makemigrations --dry-run --check` no detectó cambios. `kds.py check` pasó. `python tests/smoke/ui_quality.py --modules ../KronDesignSystem/node_modules` pasó 488 combinaciones y 28 flujos sin fallos, con la nueva pantalla de límite alcanzado.
+
 
 #### `KC-07-T06` — Adaptadores honestos de sandboxing de procesos por SO (`bubblewrap`/Landlock Linux, `sandbox-exec` macOS, Job Objects Windows + autotest)
 - **Identificador único:** `KC-07-T06`

@@ -256,8 +256,8 @@ class AsyncOrchestratorTests(TestCase):
         )
         self.runner.submit(session)
         session.refresh_from_db()
-        self.assertEqual((session.status, session.iterations), ("failed", 2))
-        self.assertEqual(session.steps.last().error_code, "budget_exhausted")
+        self.assertEqual((session.status, session.iterations, session.pause_reason), ("paused_budget", 2, "iterations"))
+        self.assertEqual(session.steps.last().error_code, "limit_iterations")
 
     def test_one_mutating_session_per_workspace(self):
         runner = AgentRunner(threaded=False)

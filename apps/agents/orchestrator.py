@@ -6,10 +6,14 @@ COMPRENDER a EXPLORAR o pedir al modelo la siguiente acción. Todo queda en `Age
 """
 
 import re
+import threading
 import time
+from contextlib import contextmanager
 
 from django.db import transaction
 
+from apps.agents import budgets
+from apps.agents.budgets import Limit
 from apps.agents.models import AgentEvent, AgentPlan, AgentSession, AgentStep
 from apps.agents.state_machine import Phase, Signal, TransitionError, next_phase, transition
 from apps.audit.utils import redact_secrets, redact_tool_args
@@ -18,6 +22,7 @@ from apps.inference.contracts import ChatRequest
 from apps.inference.exceptions import InferenceError
 from apps.inference.gateway import InferenceGateway
 from apps.projects.services import FileSystemException
+from apps.runtime.tool_process import ToolCancelled, cancellation_scope
 from apps.tools.permissions import ApprovalRequiredError, OperationMode
 from apps.tools.registry import registry as tools_registry
 
@@ -78,6 +83,15 @@ def _public_args(args):
     return args
 
 
+LIMIT_MESSAGES = {
+    Limit.ITERATIONS: "Alcancé el límite de iteraciones de la sesión.",
+    Limit.TOKENS: "La siguiente llamada al modelo superaría el presupuesto de tokens.",
+    Limit.COST: "La siguiente llamada al modelo superaría el presupuesto de costo.",
+    Limit.TIMEOUT: "Se agotó el tiempo de trabajo de la sesión.",
+    Limit.LOOP: "Estaba repitiendo la misma acción con el mismo resultado.",
+}
+
+
 def validation_passed(name, result):
     if name == "get_diagnostics":
         return result.strip() == "Sin errores de sintaxis."
@@ -90,6 +104,7 @@ class AgentOrchestrator:
         self.session = session
         self.token = token or CancellationToken()
         self.gateway = InferenceGateway(session.user, session.workspace)
+        self.timed_out = False
 
     # Bucle ---------------------------------------------------------------------------------
 
@@ -100,12 +115,17 @@ class AgentOrchestrator:
         if session.status != "running" or self.token.cancelled:
             return False
         approved = session.steps.filter(status=AgentStep.Status.APPROVED).order_by("pk").first()
+        limit = budgets.check_before_step(session)
         if approved is not None:
-            self.execute_step(approved)
+            # Un paso ya aprobado no consume iteraciones ni tokens: sólo lo frena el tiempo.
+            if limit == Limit.TIMEOUT:
+                self.pause(limit)
+            else:
+                self.execute_step(approved)
         elif session.phase == Phase.UNDERSTAND:
             self.move(Signal.CONTEXT_READY)
-        elif session.iterations >= session.budget:
-            self.fail("He alcanzado el límite de iteraciones. Me detengo por seguridad.", "budget_exhausted")
+        elif limit is not None:
+            self.pause(limit)
         else:
             self.think()
         session.refresh_from_db(fields=["status", "phase"])
@@ -143,6 +163,37 @@ class AgentOrchestrator:
             status=AgentStep.Status.FAILED,
         )
         self.set_status("failed", expected="running")
+
+    def pause(self, limit):
+        """Detiene la sesión en `paused_budget`. La persona puede ampliar el límite o revertir."""
+        session = self.session
+        AgentStep.objects.create(
+            session=session, phase=session.phase, thought=LIMIT_MESSAGES[limit], error_code=f"limit_{limit}",
+        )
+        if AgentSession.objects.filter(pk=session.pk, status="running").update(
+            status="paused_budget", pause_reason=limit,
+        ):
+            session.refresh_from_db()
+            emit(session, "budget_exceeded", limit=limit, usage=budgets.usage(session))
+            emit(session, "session_status", status="paused_budget", reason=limit)
+
+    @contextmanager
+    def step_scope(self):
+        """Token del paso: se cancela con la sesión o al agotar el tiempo restante. Suma el tiempo activo."""
+        step = CancellationToken()
+        unlink = self.token.on_cancel(step.cancel)
+        timer = threading.Timer(budgets.remaining_seconds(self.session), step.cancel)
+        timer.daemon = True
+        timer.start()
+        started = time.monotonic()
+        try:
+            with cancellation_scope(step):
+                yield step
+        finally:
+            timer.cancel()
+            unlink()
+            budgets.record(self.session, elapsed_ms=round((time.monotonic() - started) * 1000))
+            self.timed_out = step.cancelled and not self.token.cancelled
 
     def finish(self, summary):
         session = self.session
@@ -216,15 +267,31 @@ class AgentOrchestrator:
                 raise ContextOverflowError()
             return request
 
-        return request, prepare if assembly else None
+        return request, prepare if assembly else None, options
 
     def think(self):
         session = self.session
         started = time.monotonic()
         text, pending, calls, tokens, error, reason = [], "", [], 0, None, "stop"
+        cost = None
         try:
-            request, prepare = self.request()
-            for event in self.gateway.stream_events(request, role="agent", token=self.token, prepare=prepare):
+            request, prepare, options = self.request()
+        except InferenceError as exc:
+            request, error, reason = None, exc.message, "error"
+        price = None
+        if request is not None:
+            try:
+                price = budgets.pricing(session, self.gateway.route("agent"))
+            except (InferenceError, ValueError):
+                price = None
+            prompt_estimate, completion_estimate = budgets.estimate_request(request, options["tool_schemas_tokens"])
+            limit = budgets.check_before_call(session, prompt_estimate, completion_estimate, price)
+            if limit is not None:
+                self.pause(limit)
+                return
+        try:
+            events = () if request is None else self._stream(request, prepare)
+            for event in events:
                 if event.type == "text_delta":
                     text.append(event.delta)
                     pending += event.delta
@@ -237,6 +304,9 @@ class AgentOrchestrator:
                     calls.append(event.call)
                 elif event.type == "usage":
                     tokens = event.prompt_tokens + event.completion_tokens
+                    cost = event.estimated_cost_usd
+                    if cost is None and price is not None:
+                        cost = price.estimate(event.prompt_tokens, event.completion_tokens)
                 elif event.type == "error":
                     error = event.message
                 elif event.type == "end":
@@ -245,9 +315,16 @@ class AgentOrchestrator:
             error, reason = exc.message, "error"
         if pending:
             emit(session, "thought_delta", delta=pending)
-        if reason == "cancelled":
-            return
         response_text = "".join(text).strip()
+        if request is not None:
+            if not tokens:
+                # El backend no informó el uso: se cuenta la estimación, que tiende a contar de más.
+                tokens = prompt_estimate + budgets.estimate_tokens(response_text)
+            budgets.record(session, tokens=tokens, cost=cost or 0.0)
+        if reason == "cancelled":
+            if self.timed_out:
+                self.pause(Limit.TIMEOUT)
+            return
         step = AgentStep(
             session=session, phase=session.phase, thought=response_text or None, tokens_used=tokens,
             duration_ms=round((time.monotonic() - started) * 1000),
@@ -266,6 +343,9 @@ class AgentOrchestrator:
         elif response_text.startswith("TERMINADO:"):
             step.save()
             self.finish(response_text.removeprefix("TERMINADO:").strip())
+        elif budgets.repeats_text(session, response_text):
+            step.save()
+            self.pause(Limit.LOOP)
         elif response_text.startswith("ESPERANDO:"):
             step.status, step.is_approved = AgentStep.Status.PROPOSED, False
             step.save()
@@ -273,6 +353,10 @@ class AgentOrchestrator:
             emit(session, "tool_proposed", step=step.pk, tool=None, question=response_text)
         else:
             step.save()
+
+    def _stream(self, request, prepare):
+        with self.step_scope() as token:
+            yield from self.gateway.stream_events(request, role="agent", token=token, prepare=prepare)
 
     # Herramientas --------------------------------------------------------------------------
 
@@ -289,6 +373,18 @@ class AgentOrchestrator:
     def propose(self, step, name, args):
         session = self.session
         step.tool_name = redact_secrets(str(name))[:100]
+        try:
+            normalized = tools_registry.prepare_args(name, args)
+        except (ValueError, TypeError):
+            normalized = args
+        if budgets.repeats_call(session, name, normalized):
+            # Tercera llamada idéntica con el mismo resultado: no se ejecuta.
+            step.tool_args = _public_args(args) if isinstance(args, dict) else None
+            step.status, step.error_code = AgentStep.Status.FAILED, "loop_detected"
+            step.tool_result = "No se ejecutó: repetía la misma acción con el mismo resultado."
+            step.save()
+            self.pause(Limit.LOOP)
+            return
         signal = self.signal_for(name)
         if signal is not None and session.mode not in (OperationMode.ASK, OperationMode.PLAN):
             try:
@@ -298,9 +394,10 @@ class AgentOrchestrator:
         started = time.monotonic()
         try:
             preview = (tools_registry.get_tool(name) or {}).get("file_change", False)
-            result = tools_registry.execute_tool(
-                name, args, workspace=session.workspace, user=session.user, session=session, preview=preview,
-            )
+            with self.step_scope():
+                result = tools_registry.execute_tool(
+                    name, args, workspace=session.workspace, user=session.user, session=session, preview=preview,
+                )
             step.tool_args = tools_registry.prepare_args(name, args)
             if not preview:
                 step.tool_result = result
@@ -315,6 +412,9 @@ class AgentOrchestrator:
         except ApprovalRequiredError as exc:
             step.tool_args = exc.validated
             step.tool_result = str(exc)
+        except ToolCancelled as exc:
+            self.stopped(step, exc)
+            return
         except (FileSystemException, OSError, ValueError) as exc:
             step.tool_result = redact_secrets(f"Error: {exc}")
             step.status, step.error_code = AgentStep.Status.FAILED, "tool_error"
@@ -326,6 +426,19 @@ class AgentOrchestrator:
         self.set_status("waiting_approval", expected="running")
         emit(session, "tool_proposed", step=step.pk, tool=step.tool_name, args=step.tool_args,
              preview=(step.tool_result or "")[:8000])
+
+    def stopped(self, step, exc):
+        """La herramienta se detuvo por cancelación o por tiempo: su árbol de procesos ya terminó."""
+        step.tool_result = str(exc) if not self.timed_out else "La herramienta se detuvo al agotarse el tiempo de la sesión."
+        step.status = AgentStep.Status.FAILED
+        step.error_code = "timeout" if self.timed_out else "cancelled"
+        if step.pk:
+            step.save(update_fields=["tool_result", "status", "error_code"])
+        else:
+            step.save()
+        emit(self.session, "tool_executed", step=step.pk, tool=step.tool_name, result=step.tool_result, ok=False)
+        if self.timed_out:
+            self.pause(Limit.TIMEOUT)
 
     def execute_step(self, step):
         """Ejecuta un paso aprobado. Si no tiene herramienta, sólo lo da por respondido."""
@@ -342,10 +455,14 @@ class AgentOrchestrator:
         started = time.monotonic()
         ok = True
         try:
-            result = tools_registry.execute_tool(
-                step.tool_name, args, workspace=session.workspace, user=session.user,
-                session=session, approved=True, expected_digest=digest, step=step,
-            )
+            with self.step_scope():
+                result = tools_registry.execute_tool(
+                    step.tool_name, args, workspace=session.workspace, user=session.user,
+                    session=session, approved=True, expected_digest=digest, step=step,
+                )
+        except ToolCancelled as exc:
+            self.stopped(step, exc)
+            return
         except (FileSystemException, ValueError) as exc:
             result, ok = f"Error: {exc}", False
         step.tool_result = result

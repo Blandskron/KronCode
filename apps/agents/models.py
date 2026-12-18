@@ -6,12 +6,17 @@ from apps.tools.permissions import OperationMode
 from apps.audit.utils import redact_secrets, redact_tool_args
 from .state_machine import Phase
 
+# Límites por defecto de cada sesión y cuánto los amplía «Ampliar presupuesto y reanudar».
+DEFAULT_LIMITS = {"iterations": 10, "tokens": 200_000, "cost_usd": 1.0, "timeout_sec": 1800}
+
+
 class AgentSession(models.Model):
     STATUS_CHOICES = [
         ('queued', _('En cola')),
         ('running', _('En ejecución')),
         ('waiting_approval', _('Esperando aprobación')),
         ('paused_recoverable', _('En pausa')),
+        ('paused_budget', _('Límite alcanzado')),
         ('completed', _('Completada')),
         ('failed', _('Detenida')),
         ('cancelled', _('Cancelada')),
@@ -29,6 +34,14 @@ class AgentSession(models.Model):
     iterations = models.IntegerField(default=0)
     phase = models.CharField(max_length=16, choices=Phase.choices, default=Phase.UNDERSTAND)
     corrections = models.PositiveIntegerField(default=0)
+    max_tokens_budget = models.PositiveIntegerField(default=DEFAULT_LIMITS["tokens"])
+    max_cost_usd = models.FloatField(null=True, blank=True, default=DEFAULT_LIMITS["cost_usd"])
+    session_timeout_sec = models.PositiveIntegerField(default=DEFAULT_LIMITS["timeout_sec"])
+    tokens_used = models.PositiveIntegerField(default=0)
+    cost_usd = models.FloatField(default=0)
+    active_ms = models.PositiveBigIntegerField(default=0)
+    pause_reason = models.CharField(max_length=16, blank=True)
+    loop_reset_step = models.PositiveBigIntegerField(default=0)
     context_options = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

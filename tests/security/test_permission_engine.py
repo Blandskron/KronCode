@@ -94,7 +94,7 @@ class PermissionTests(TestCase):
         self.assertEqual(list(self.root.iterdir()), [self.file])
 
     def test_shell_and_destructive_git_blocked(self):
-        with patch("apps.tools.builtins.subprocess.run") as run:
+        with patch("apps.tools.catalog.execution.run_supervised") as run:
             for exe, args in (("cmd.exe", ["/c"]), ("powershell", ["-c"]), ("sh", ["-c"]),
                               ("git", ["push", "--force"]), ("git", ["reset", "--hard"])):
                 with self.assertRaises(PermissionDeniedError):
@@ -142,7 +142,7 @@ class PermissionTests(TestCase):
         from apps.inference.contracts import GenerationResult
 
         with inline_runner(), patch("apps.agents.orchestrator.InferenceGateway") as inference, \
-                patch("apps.tools.builtins.subprocess.run") as run:
+                patch("apps.tools.catalog.execution.run_supervised") as run:
             script(inference, GenerationResult(text="TERMINADO: listo", finish_reason="stop"))
             response = self.client.post(reverse("session_approve", args=[self.session.pk]), {"step_id": step.pk},
                                         HTTP_HOST="localhost", HTTP_ORIGIN="http://localhost")

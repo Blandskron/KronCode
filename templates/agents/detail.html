@@ -4,7 +4,14 @@
 {% block title %}Sesión {{ session.id }} · KronCode{% endblock %}
 {% block topbar_parent %}<a href="{% url 'session_list' %}">Agente de código</a>{% icon "chevron-right" "sm" %}{% endblock %}
 {% block topbar_title %}Sesión {{ session.id }}{% endblock %}
-{% block topbar_actions %}{% include 'agents/_status_badge.html' with session=session only %}{% endblock %}
+{% block topbar_actions %}{% include 'agents/_status_badge.html' with session=session only %}
+{% if can_stop %}
+<form action="{% url 'session_cancel' session.id %}" method="post" data-confirm="El modelo y la herramienta en curso se detienen al momento. Los cambios ya aplicados siguen en los archivos."
+      data-confirm-title="Detener la sesión" data-confirm-ok="Detener ahora" data-busy="Deteniendo…">
+    {% csrf_token %}
+    <button type="submit" class="btn btn--sm">{% icon "square" "sm" %}Detener ahora</button>
+</form>
+{% endif %}{% endblock %}
 
 {% block content %}
 <section class="stack stack-2" aria-labelledby="task-title">
@@ -24,6 +31,19 @@
         <span class="metric__label">Iteraciones</span>
         <span class="metric__value metric__value--text num">{{ session.iterations }} de {{ session.budget }}</span>
         {% include 'components/budget.html' with session=session only %}
+    </div>
+    <div class="metric">
+        <span class="metric__label">Tokens</span>
+        <span class="metric__value metric__value--text num">{{ session.tokens_used }} de {{ session.max_tokens_budget }}</span>
+        <progress class="meter{% if session.tokens_used >= session.max_tokens_budget %} meter--danger{% endif %}" max="{{ session.max_tokens_budget }}" value="{{ session.tokens_used }}" aria-label="Tokens consumidos"></progress>
+    </div>
+    <div class="metric">
+        <span class="metric__label">Costo</span>
+        <span class="metric__value metric__value--text num">{{ session.cost_usd|floatformat:4 }} USD{% if session.max_cost_usd is not None %} de {{ session.max_cost_usd|floatformat:2 }}{% endif %}</span>
+    </div>
+    <div class="metric">
+        <span class="metric__label">Tiempo activo</span>
+        <span class="metric__value metric__value--text num">{{ usage.seconds.0 }} s de {{ session.session_timeout_sec }} s</span>
     </div>
     <div class="metric">
         <span class="metric__label">Inicio</span>
@@ -104,7 +124,7 @@
                                 <textarea id="reject-{{ step.pk }}" name="feedback" rows="2" maxlength="4000" aria-describedby="reject-{{ step.pk }}-hint"></textarea>
                                 <p class="field__hint" id="reject-{{ step.pk }}-hint">El paso no se aplica. El agente replanifica con tu comentario.</p>
                             </div>
-                            <div class="callout__actions"><button type="submit" class="btn btn--secondary">{% icon "x" "sm" %}Rechazar el paso</button></div>
+                            <div class="callout__actions"><button type="submit" class="btn">{% icon "x" "sm" %}Rechazar el paso</button></div>
                         </form>
                     </div>
                 </div>
@@ -124,7 +144,45 @@
     <div class="callout__body">
         <p class="callout__title">{% if session.status == 'queued' %}La sesión está en cola{% else %}El agente trabaja en segundo plano{% endif %}</p>
         <p>Puedes cerrar esta página. Cuando necesite tu aprobación, la sesión se detendrá en ese paso.</p>
-        <div class="callout__actions"><a class="btn btn--secondary" href="{% url 'session_detail' session.id %}">{% icon "loader-circle" "sm" %}Actualizar</a></div>
+        <div class="callout__actions"><a class="btn" href="{% url 'session_detail' session.id %}">{% icon "loader-circle" "sm" %}Actualizar</a></div>
+    </div>
+</div>
+{% elif session.status == 'paused_budget' %}
+<div class="callout callout--warning">
+    {% icon "triangle-alert" %}
+    <div class="callout__body">
+        <p class="callout__title">Límite alcanzado: {{ pause_label|lower }}</p>
+        <p>El agente se detuvo antes de superarlo. Puedes ampliar ese límite y continuar, o revertir los cambios de archivo de la sesión y cerrarla.</p>
+        <div class="callout__actions">
+            <form action="{% url 'session_extend' session.id %}" method="post" data-busy="Reanudando…">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--primary">{% icon "play" "sm" %}Ampliar presupuesto y reanudar</button>
+            </form>
+            {% if can_rollback %}
+            <form action="{% url 'session_rollback' session.id %}" method="post"
+                  data-confirm="Se restauran los archivos que cambió el agente en esta sesión. Si alguno cambió después, no se revierte nada."
+                  data-confirm-title="Revertir y cerrar" data-confirm-ok="Revertir y cerrar" data-busy="Revirtiendo…">
+                {% csrf_token %}
+                <button type="submit" class="btn">{% icon "trash-2" "sm" %}Revertir y cerrar</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% elif session.status == 'cancelled' %}
+<div class="callout callout--info">
+    {% icon "info" %}
+    <div class="callout__body">
+        <p class="callout__title">Sesión detenida</p>
+        <p>{% if can_rollback %}Los cambios que aplicó el agente siguen en los archivos.{% else %}No quedan cambios del agente por revertir.{% endif %}</p>
+        {% if can_rollback %}
+        <form class="callout__actions" action="{% url 'session_rollback' session.id %}" method="post"
+              data-confirm="Se restauran los archivos que cambió el agente en esta sesión. Si alguno cambió después, no se revierte nada."
+              data-confirm-title="Revertir los cambios" data-confirm-ok="Revertir" data-busy="Revirtiendo…">
+            {% csrf_token %}
+            <button type="submit" class="btn">{% icon "trash-2" "sm" %}Revertir los cambios</button>
+        </form>
+        {% endif %}
     </div>
 </div>
 {% elif session.status == 'paused_recoverable' %}

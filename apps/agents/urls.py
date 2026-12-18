@@ -9,4 +9,7 @@ urlpatterns = [
     path('<int:pk>/reject/', views.session_reject, name='session_reject'),
     path('<int:pk>/resume/', views.session_resume, name='session_resume'),
     path('<int:pk>/events/', views.session_events, name='session_events'),
+    path('<int:pk>/cancel/', views.session_cancel, name='session_cancel'),
+    path('<int:pk>/extend/', views.session_extend, name='session_extend'),
+    path('<int:pk>/rollback/', views.session_rollback, name='session_rollback'),
 ]

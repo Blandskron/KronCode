@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [No publicado]
 
 ### Added
+- **Límites del agente (KC-07-T05)**. Cada sesión tiene un tope de iteraciones, tokens, costo en USD y tiempo de trabajo. El agente se detiene antes de superarlo y ofrece ampliar ese límite y seguir, o revertir sus cambios y cerrar. También se detiene si repite por tercera vez la misma acción con el mismo resultado. *Detener ahora* corta al momento el modelo y la herramienta en curso, incluidos sus procesos hijos. El costo usa el precio por millón de la tarea Agente; los modelos locales no cuestan.
 - **Agente en segundo plano (KC-07-T04)**. Las sesiones del agente avanzan en segundo plano por siete fases: comprender, explorar, planificar, ejecutar, validar, corregir y presentar. Crear o aprobar ya no espera al modelo. Cada paso se puede rechazar con un comentario y el agente replanifica sin aplicarlo. Si una validación falla, el agente corrige y vuelve a validar. Al cerrar KronCode a mitad, la sesión queda en pausa y no ejecuta nada sin una nueva aprobación. Los eventos de cada sesión se transmiten por SSE. El panel en vivo del IDE y las herramientas en el chat llegarán después.
 - **Checkpoints del agente (KC-07-T03)**. Antes de crear, editar o eliminar un archivo, el agente guarda su versión anterior y la nueva fuera del workspace. Revertir la sesión o un paso restaura sólo los archivos que cambió el agente y deja intactos los cambios sin commit de la persona. Si alguien editó después uno de esos archivos, la reversión se detiene y muestra la diferencia. También funciona en carpetas sin Git. Incluye la creación y eliminación de un worktree aislado, reservado para Autonomous. La reversión desde la interfaz llegará con el Panel Agéntico.
 - **Catálogo de herramientas (KC-07-T02)**. El agente puede leer rangos, buscar archivos y símbolos, consultar diagnósticos de Python y JSON y proponer creaciones, parches por bloques y eliminaciones con vista previa. La ejecución controlada incorpora Ruff, compilación Python e instalación de paquetes wheel locales con aprobación.
@@ -59,6 +60,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Backlog:** Los pendientes detectados en los ciclos 12–17 se consolidaron en el roadmap.
 
 ### Fixed
+- **Backlog**: se recuperaron las filas de `KC-07-T06`, `KC-09-T02` y `KC-10-T02`, que habían quedado fusionadas con otras.
 - **Avisos del editor:** Si se abría un aviso justo después de cerrar otro, como `Alt+W` tras *Cancelar*, el segundo se daba por cancelado y *Guardar y cerrar* no hacía nada. Pulsar `Ctrl+S` mientras terminaba un guardado cancelado tampoco guardaba.
 - **Cancelación en Windows:** Detener una respuesta podía tardar hasta agotar el tiempo de espera si el servidor no enviaba datos. Ahora la conexión se cierra al momento.
 - **Bundle Desktop:** Incluye las etiquetas de plantilla, el middleware y los demás módulos que Django carga por nombre. Sin ellos el ejecutable no arrancaba.
