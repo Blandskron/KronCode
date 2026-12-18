@@ -380,6 +380,7 @@
       "apps/agents/migrations/0001_initial.py",
       "apps/agents/migrations/0002_alter_agentsession_options_alter_agentsession_status.py",
       "apps/agents/migrations/0003_agentsession_mode_agentplan.py",
+      "apps/agents/migrations/0004_sessioncheckpoint.py",
       "apps/audit/migrations/0001_initial.py",
       "apps/audit/migrations/0002_inference_gateway.py",
       "apps/audit/migrations/0003_alter_auditevent_action.py",
@@ -423,6 +424,11 @@
       {
         "app": "agents",
         "name": "AgentStep",
+        "path": "apps/agents/models.py"
+      },
+      {
+        "app": "agents",
+        "name": "SessionCheckpoint",
         "path": "apps/agents/models.py"
       },
       {
@@ -844,8 +850,12 @@
         "path": "apps/accounts/tests.py"
       },
       {
+        "effective_test_count": 18,
+        "path": "apps/agents/tests/test_checkpoints.py"
+      },
+      {
         "effective_test_count": 8,
-        "path": "apps/agents/tests.py"
+        "path": "apps/agents/tests/test_sessions.py"
       },
       {
         "effective_test_count": 11,
@@ -1280,7 +1290,7 @@
   },
   "current_phase": "Etapa 7 — Secure Agentic Core (En progreso)",
   "last_updated": "2026-12-15",
-  "next_executable_task": "KC-07-T03",
+  "next_executable_task": "KC-07-T04",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

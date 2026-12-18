@@ -15,7 +15,7 @@ Cada paso usa el modo y el workspace de la sesión persistida. La aprobación vu
 
 - R0 comprende `list_dir`, `read_file`, `grep_search`, `glob_files`, `search_symbols`, `get_file_outline` y `get_diagnostics`. Actualmente `git_status` inicia un proceso Git y conserva la clasificación conservadora R4, por lo que Ask y Plan lo bloquean.
 - R1 permite guardar `AgentPlan` mediante `write_plan` en Plan y Agent. El artefacto se limita al objetivo y los pasos de la sesión.
-- R2 exige aprobación y comprobación del archivo contra la vista previa para `create_file`, `replace_file_content` y `apply_patch`. Los checkpoints automáticos están pendientes.
+- R2 exige aprobación y comprobación del archivo contra la vista previa para `create_file`, `replace_file_content` y `apply_patch`. Antes de escribir, cada cambio aprobado guarda un checkpoint de la versión anterior y la nueva. La reversión sólo restaura los archivos que el agente cambió y se detiene si una persona los editó después.
 - R3 corresponde a `run_tests` y `run_linter_or_build` (Ruff en modo de comprobación o compilación Python con `py_compile`). La preautorización de pruebas permite ejecutar código del proyecto con los permisos locales del usuario.
 - R4 requiere aprobación por paso en Agent para `delete_file`, `install_dependencies`, las herramientas Git y `run_command`. El borrado requiere el diff vigente. La instalación se limita a archivos wheel locales del workspace y se ejecuta sin índices ni resolución de dependencias. La herramienta `run_command` sólo acepta consultar la versión de Python o Git. R5 se deniega incluso con aprobación.
 

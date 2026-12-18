@@ -12,8 +12,8 @@ from django.urls import reverse
 from apps.inference.contracts import GenerationResult, ToolCall
 from apps.projects.models import Workspace
 from apps.audit.models import AuditEvent
-from .models import AgentSession, AgentStep
-from .orchestrator import AgentOrchestrator
+from apps.agents.models import AgentSession, AgentStep
+from apps.agents.orchestrator import AgentOrchestrator
 
 
 def reply(call):

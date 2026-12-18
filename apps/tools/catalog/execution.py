@@ -77,7 +77,7 @@ def run_tests(args, workspace):
     return _command_output(_run(argv, root, args["timeout"]))
 
 
-def _git(workspace, *args):
+def _git(workspace, *args, timeout=10):
     root = CanonicalPathGuard.workspace_root(workspace)
     # Restrict discovery to the registered repository, including Git worktrees.
     git_entry = CanonicalPathGuard.resolve_in_workspace(workspace, ".git")
@@ -88,7 +88,7 @@ def _git(workspace, *args):
         "-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false",
         "--literal-pathspecs", *args,
     ]
-    return _run(argv, root, timeout=10)
+    return _run(argv, root, timeout=timeout)
 
 
 def _git_file(workspace, value):

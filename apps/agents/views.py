@@ -82,7 +82,7 @@ def session_approve(request, pk):
             try:
                 step.tool_result = registry.execute_tool(
                     step.tool_name, args, workspace=session.workspace, user=request.user,
-                    session=session, approved=True, expected_digest=digest,
+                    session=session, approved=True, expected_digest=digest, step=step,
                 )
             except (FileSystemException, ValueError) as exc:
                 step.tool_result = f"Error: {exc}"

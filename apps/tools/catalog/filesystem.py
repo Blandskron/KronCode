@@ -206,35 +206,42 @@ def _create(workspace, relative, path, data):
             temporary.unlink(missing_ok=True)
 
 
-def _apply(name, args, workspace, expected_digest):
+def _apply(name, args, workspace, expected_digest, checkpoint=None):
     path, original, data, _, _, digest = _propose(name, args, workspace)
     if not expected_digest or digest != expected_digest:
         raise FileSystemException("El archivo o la propuesta cambió. Solicita otra vista previa.")
     rel = args["filepath"]
-    if original is None:
-        _create(workspace, rel, path, data)
-    elif data is None:
-        with WRITE_LOCK:
-            current, _ = files._entry(workspace, rel, False)
-            if current != path or files._read_bytes(current) != original:
-                raise FileSystemException("El archivo cambió antes de eliminarlo.")
-            current.unlink()
-    elif not replace_file(workspace, rel, path, original, data):
-        raise FileSystemException("El archivo cambió durante la edición.")
+    # El checkpoint se registra antes de escribir y se descarta si la escritura no ocurre.
+    discard = checkpoint(rel, path, original, data) if checkpoint else None
+    try:
+        if original is None:
+            _create(workspace, rel, path, data)
+        elif data is None:
+            with WRITE_LOCK:
+                current, _ = files._entry(workspace, rel, False)
+                if current != path or files._read_bytes(current) != original:
+                    raise FileSystemException("El archivo cambió antes de eliminarlo.")
+                current.unlink()
+        elif not replace_file(workspace, rel, path, original, data):
+            raise FileSystemException("El archivo cambió durante la edición.")
+    except BaseException:
+        if discard:
+            discard()
+        raise
     return "Cambio aplicado."
 
 
-def create_file(args, workspace, *, expected_digest):
-    return _apply("create_file", args, workspace, expected_digest)
+def create_file(args, workspace, *, expected_digest, checkpoint=None):
+    return _apply("create_file", args, workspace, expected_digest, checkpoint)
 
 
-def apply_patch(args, workspace, *, expected_digest):
-    return _apply("apply_patch", args, workspace, expected_digest)
+def apply_patch(args, workspace, *, expected_digest, checkpoint=None):
+    return _apply("apply_patch", args, workspace, expected_digest, checkpoint)
 
 
-def delete_file(args, workspace, *, expected_digest):
-    return _apply("delete_file", args, workspace, expected_digest)
+def delete_file(args, workspace, *, expected_digest, checkpoint=None):
+    return _apply("delete_file", args, workspace, expected_digest, checkpoint)
 
 
-def replace_file_content(args, workspace, *, expected_digest):
-    return _apply("replace_file_content", args, workspace, expected_digest)
+def replace_file_content(args, workspace, *, expected_digest, checkpoint=None):
+    return _apply("replace_file_content", args, workspace, expected_digest, checkpoint)

@@ -1,6 +1,6 @@
 # Etapa 7 — Secure Agentic Core
 
-> **Estado de la Etapa:** `En progreso` (`29 SP` · 5 tareas pendientes · Hito objetivo: `v0.7.0-beta.2`)
+> **Estado de la Etapa:** `En progreso` (`21 SP` · 4 tareas pendientes · Hito objetivo: `v0.7.0-beta.2`)
 > **Objetivo de la Etapa:** Construir el motor agéntico autónomo y supervisable de KronCode (`ADR-0010`), implementando el `PermissionEngine` determinista en código, los **4 modos de operación** (`Ask`, `Plan`, `Agent`, `Autonomous`), el ciclo asíncrono completo de 7 fases fuera del hilo HTTP, herramientas de parcheo precisas, `CheckpointManager` con rollback no destructivo, presupuestos duros y sandboxing honesto de procesos por sistema operativo.
 
 ---
@@ -70,7 +70,7 @@
 - **Descripción:** Implementar `apps/agents/checkpoints.py` y modelo `SessionCheckpoint`: antes de aplicar cualquier creación, edición o eliminación de archivo por el agente, almacena de forma direccionada por contenido (`SHA-256` blob store comprimido en `user_data_dir/checkpoints/<ws_uuid>/` o árbol Git sombra) el estado previo exacto de cada ruta afectada; permite **revertir un paso individual o toda la sesión** restaurando únicamente los archivos modificados por el agente **sin tocar ni destruir ediciones locales previas no confirmadas (*unstaged*) del desarrollador humano**, advirtiendo si el humano editó posteriormente esas mismas líneas; e incluye creación/limpieza de `git worktree` aislado para `Autonomous Mode`.
 - **Objetivo:** Garantizar reversibilidad 100 % segura ante cualquier error del agente (`RF-AGT-03`, `RSK-07`).
 - **Justificación técnica:** Ejecutar `git restore .` destruye el trabajo previo del desarrollador; el `CheckpointManager` por blobs previos funciona incluso en carpetas que aún no han inicializado Git y jamás borra archivos ajenos a la sesión del agente.
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-05-T02`.
 - **Archivos o componentes afectados:** `apps/agents/checkpoints.py`, `apps/agents/models.py`, `apps/agents/migrations/0002_*.py`, `apps/agents/tests/test_checkpoints.py`.
 - **Cambios requeridos:** Captura pre-imagen (`existed_before: bool`, `sha256_before`, `mode_before`) y post-imagen (`sha256_after`), restauración atómica en orden inverso y gestor de `git worktree` efímero.
@@ -83,6 +83,15 @@
 - **Prioridad:** `P0`
 - **Story Points:** `8` (`XL`)
 - **Skills requeridas:** `Software Architect`, `Python/Django Engineer`, `Cybersecurity Engineer`.
+
+##### Evidencias de KC-07-T03
+
+- `apps/agents/checkpoints.py` guarda el contenido anterior y posterior de cada archivo en `<datos>/checkpoints/<id del workspace>/`, comprimido y direccionado por SHA-256, con carpetas `0o700`. `SessionCheckpoint` (migración `0004`) enlaza cada registro con su sesión y su paso. El registro se crea antes de escribir y se descarta si la escritura falla. Sólo las herramientas del agente con sesión crean checkpoints; las ediciones del editor no.
+- La reversión comprueba todos los archivos antes de escribir. Si alguno cambió después del agente, no toca ninguno e informa el conflicto con el diff entre la versión del agente y la actual. Con confirmación (`force=True`), guarda primero la versión de la persona en el almacén. Si falla una escritura a mitad, devuelve los archivos ya escritos a su estado. Permite revertir la sesión, un paso o desde un paso hasta el final.
+- El aviso de edición posterior se calcula por archivo, no por línea: cualquier cambio en un archivo tocado por el agente bloquea su reversión sin confirmación. `create_file` exige que la carpeta exista, así que la reversión no elimina carpetas.
+- `create_worktree()` y `remove_worktree()` crean y eliminan un `git worktree` desacoplado de HEAD en `<datos>/worktrees/`, sin hooks ni fsmonitor y con `shell=False`. Autonomous sigue deshabilitado, así que nada los usa todavía. `CheckpointManager.purge()` aplica la retención (`KRONCODE_CHECKPOINT_RETENTION_DAYS`, 30 días por defecto), pero aún no se ejecuta de forma programada.
+- `python manage.py test apps.agents.tests.test_checkpoints --noinput` pasó 18 de 18 casos en Windows con Git 2.54: árbol Git sucio, workspace sin Git, reversión de un paso, desde un paso y de la sesión, edición humana posterior, archivo eliminado y recreado, fallo parcial, blob dañado, retención, paso de otra sesión, vista de aprobación y worktree. Las comprobaciones de permisos POSIX se omiten en Windows.
+- `python manage.py test --noinput` completó 575 pruebas con 13 omisiones y cero fallos. `python manage.py makemigrations --dry-run --check` no detectó cambios. No hay cambios visibles: la reversión desde la interfaz corresponde a `KC-07-T07`.
 
 ---
 

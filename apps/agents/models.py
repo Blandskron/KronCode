@@ -56,3 +56,27 @@ class AgentStep(models.Model):
 
     def __str__(self):
         return f"Step {self.id} for Session {self.session.id}"
+
+
+class SessionCheckpoint(models.Model):
+    """Estado de un archivo antes y después de un cambio del agente.
+
+    El contenido vive en el almacén de blobs (`apps/agents/checkpoints.py`), direccionado por SHA-256.
+    `sha256_before` es nulo si el archivo no existía y `sha256_after` si el agente lo eliminó.
+    """
+
+    session = models.ForeignKey(AgentSession, on_delete=models.CASCADE, related_name="checkpoints")
+    step = models.ForeignKey(AgentStep, on_delete=models.SET_NULL, null=True, blank=True, related_name="checkpoints")
+    relative_path = models.CharField(max_length=512)
+    existed_before = models.BooleanField()
+    sha256_before = models.CharField(max_length=64, null=True, blank=True)
+    mode_before = models.PositiveIntegerField(null=True, blank=True)
+    sha256_after = models.CharField(max_length=64, null=True, blank=True)
+    restored_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"Checkpoint {self.pk} · {self.relative_path}"

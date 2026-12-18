@@ -1,7 +1,7 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 35 tareas pendientes (173 puntos)
-> **Actualizado:** 2026-12-17
+> **Documento:** Inventario de las 34 tareas pendientes (165 puntos)
+> **Actualizado:** 2026-12-18
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
 > - **Tallas Fibonacci:** `XS (1)` · `S (2)` · `M (3)` · `L (5)` · `XL (8)`. *(Cero tareas `XXL (13)` sin descomponer).*
@@ -10,12 +10,11 @@
 
 ---
 
-## Etapa 7 — Secure Agentic Core (`29 SP`)
+## Etapa 7 — Secure Agentic Core (`21 SP`)
 *Detalle completo en [`phases/phase_07_agentic_core.md`](phases/phase_07_agentic_core.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-07-T03` | Construir `CheckpointManager` no destructivo (índice Git sombra por archivo + `git worktree` aislado) con rollback atómico | P0 | XL | 8 | `KC-05-T02` | `KC-07-T01`, `KC-07-T02` | Por hacer |
 | `KC-07-T04` | Rediseñar `AgentOrchestrator` asíncrono en worker con máquina de estados de 7 fases, persistencia y reanudación de sesiones | P0 | XL | 8 | `KC-03-T05`, `KC-06-T06`, `KC-07-T01`, `KC-07-T02`, `KC-07-T03` | — | Por hacer |
 | `KC-07-T05` | Controles de presupuestos duros (tokens, iteraciones, USD), timeouts, cancelación cooperativa y detector de bucles | P0 | M | 3 | `KC-07-T04` | `KC-07-T06` | Por hacer |
 | `KC-07-T06` | Adaptadores honestos de sandboxing de procesos por SO (`bubblewrap`/Landlock Linux, `sandbox-exec` macOS, Job Objects Windows + autotest) | P1 | L | 5 | `KC-02-T03`, `KC-07-T01` | `KC-07-T05` | Por hacer |
@@ -104,7 +103,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 7 (`Etapa 7` a `Etapa 13`)
-- **Tareas pendientes:** **35** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **173 SP**
-- **Por estado:** `Por hacer` 35
-- **Por prioridad:** `P0`: 13 · `P1`: 13 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **34** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **165 SP**
+- **Por estado:** `Por hacer` 34
+- **Por prioridad:** `P0`: 12 · `P1`: 13 · `P2`: 7 · `P3`: 2

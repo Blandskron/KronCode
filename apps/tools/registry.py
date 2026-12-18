@@ -63,7 +63,7 @@ class ToolRegistry:
     @classmethod
     def execute_tool(
         cls, name, args, user=None, *, workspace=None, approved=False,
-        preview=False, expected_digest=None, session=None,
+        preview=False, expected_digest=None, session=None, step=None,
     ):
         from apps.projects.models import Workspace
 
@@ -146,7 +146,16 @@ class ToolRegistry:
             elif name == "write_plan":
                 result = tool["func"](args, workspace, session=session)
             elif tool["file_change"]:
-                result = redact_secrets(tool["func"](args, workspace, expected_digest=expected_digest))
+                checkpoint = None
+                if session is not None:
+                    from apps.agents.checkpoints import CheckpointManager
+
+                    if step is not None and step.session_id != session.pk:
+                        raise PermissionDeniedError()
+                    checkpoint = CheckpointManager(session).recorder(step)
+                result = redact_secrets(tool["func"](
+                    args, workspace, expected_digest=expected_digest, checkpoint=checkpoint,
+                ))
             else:
                 result = redact_secrets(tool["func"](args, workspace))
             if isinstance(result, str) and len(result) > cls.MAX_OUTPUT:
