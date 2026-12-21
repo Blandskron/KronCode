@@ -1,4 +1,5 @@
 import subprocess
+from contextlib import nullcontext
 from typing import Callable, Dict, Type
 
 from django.contrib.auth import get_user_model
@@ -6,9 +7,10 @@ from pydantic import BaseModel
 from apps.audit.models import AuditEvent
 from apps.audit.utils import redact_secrets, redact_tool_args
 from apps.projects.services import FileSystemException
+from apps.runtime.sandbox import current_report, sandbox_scope
 
 from .permissions import (
-    ApprovalRequiredError, OperationMode, PermissionDecision, PermissionDeniedError,
+    ApprovalRequiredError, Isolation, OperationMode, PermissionDecision, PermissionDeniedError,
     PermissionEngine, PermissionPolicy, RiskLevel,
 )
 
@@ -70,6 +72,7 @@ class ToolRegistry:
         tool = cls.get_tool(name) if isinstance(name, str) else None
         risk = tool.get("risk_level") if tool else None
         mode = OperationMode.AGENT
+        isolation, scope = Isolation(), nullcontext()
         workspace_id = getattr(workspace, "pk", None)
 
         def audit(outcome):
@@ -98,6 +101,16 @@ class ToolRegistry:
                 if session is None:
                     raise PermissionDeniedError()
                 mode = session.mode
+                if mode == OperationMode.AUTONOMOUS:
+                    from apps.agents.checkpoints import session_worktree
+
+                    worktree = session_worktree(session)
+                    if worktree is not None:
+                        # Sólo en memoria: las herramientas trabajan en la copia, no en la carpeta de la persona.
+                        workspace.root_path = str(worktree)
+                        report = current_report()
+                        isolation = Isolation(worktree=True, level=report.level)
+                        scope = sandbox_scope(worktree, report)
             if not isinstance(risk, RiskLevel) or (risk == RiskLevel.R1 and session is None):
                 raise PermissionDeniedError()
             if name == "write_plan" and risk != RiskLevel.R1:
@@ -116,7 +129,7 @@ class ToolRegistry:
             paths, argv = PermissionEngine.inputs(name, args)
             decision = PermissionEngine.evaluate(
                 mode=mode, policy=policy, name=name, risk=risk, workspace=workspace,
-                paths=paths, argv=argv, network=tool["network"],
+                paths=paths, argv=argv, network=tool["network"], isolation=isolation,
             )
             if decision == PermissionDecision.DENY or (preview and not tool["file_change"]):
                 raise PermissionDeniedError()
@@ -157,7 +170,8 @@ class ToolRegistry:
                     args, workspace, expected_digest=expected_digest, checkpoint=checkpoint,
                 ))
             else:
-                result = redact_secrets(tool["func"](args, workspace))
+                with scope:
+                    result = redact_secrets(tool["func"](args, workspace))
             if isinstance(result, str) and len(result) > cls.MAX_OUTPUT:
                 result = result[:cls.MAX_OUTPUT - 20] + "\n… (truncado)"
             state = "finalizada"

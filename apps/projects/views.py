@@ -11,6 +11,7 @@ from apps.audit.views import ACTION_LABELS
 from apps.inference.exceptions import InferenceError
 from apps.inference.gateway import InferenceGateway
 from apps.models_registry.models import ModelRoleAssignment
+from apps.runtime.sandbox import current_report
 from . import search_service
 from .forms import LayoutForm, WorkspaceForm
 from .models import Workspace
@@ -121,6 +122,7 @@ def project_detail(request, pk):
         'agent_session': _agent_session(sessions, request.GET.get('session', '')),
         'models': _models(request.user, workspace),
         'events': events,
+        'sandbox': current_report(),
     })
 
 

@@ -977,6 +977,10 @@
         "path": "apps/runtime/tests/test_downloader.py"
       },
       {
+        "effective_test_count": 4,
+        "path": "apps/runtime/tests/test_posix_guard.py"
+      },
+      {
         "effective_test_count": 8,
         "path": "apps/runtime/tests/test_supervisor.py"
       },
@@ -1029,12 +1033,16 @@
         "path": "tests/packaging/test_bundle.py"
       },
       {
-        "effective_test_count": 2,
+        "effective_test_count": 3,
         "path": "tests/packaging/test_frozen_smoke.py"
       },
       {
         "effective_test_count": 8,
         "path": "tests/packaging/test_installers.py"
+      },
+      {
+        "effective_test_count": 16,
+        "path": "tests/security/test_os_sandbox.py"
       },
       {
         "effective_test_count": 12,
@@ -1311,9 +1319,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 7 — Secure Agentic Core (En progreso)",
+  "current_phase": "Etapa 8 — Git & Change Management (Por hacer)",
   "last_updated": "2026-12-15",
-  "next_executable_task": "KC-07-T06",
+  "next_executable_task": "KC-08-T01",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

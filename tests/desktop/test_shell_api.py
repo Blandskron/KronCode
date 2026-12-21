@@ -341,6 +341,8 @@ class ShellLifecycleTests(TemporaryInstallation):
         patcher = patch.dict(os.environ, {"KRONCODE_DATA_DIR": str(self.root)})
         patcher.start()
         self.addCleanup(patcher.stop)
+        # El autotest del sandbox escribiría en la carpeta temporal mientras se borra.
+        self.warm_up = self.enterContext(patch("apps.runtime.sandbox.warm_up"))
         self.events = []
 
     def shell(self, factory):
@@ -375,6 +377,7 @@ class ShellLifecycleTests(TemporaryInstallation):
         self.assertFalse(shell._boot.is_alive())
         self.assertEqual(shell.window.loaded, [("url", ORIGIN + "/accounts/desktop-handshake/#nonce=abc")])
         self.assertEqual(self.events, ["started", ("stopped", WindowGeometry(1500, 900))])
+        self.warm_up.assert_called_once_with()
         self.assertIsNone(shell.failure)
 
     def test_unsaved_files_make_the_window_ask_before_closing(self):

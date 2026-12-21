@@ -14,6 +14,7 @@ from apps.agents.models import AgentPlan, AgentSession, AgentStep
 from apps.agents.orchestrator import AgentOrchestrator
 from apps.audit.models import AuditEvent
 from apps.projects.models import Workspace
+from apps.runtime.sandbox import SandboxLevel
 from apps.tools.builtins import ToolArgs
 from apps.tools.permissions import (
     ApprovalRequiredError, Isolation, OperationMode, PermissionDecision, PermissionDeniedError,
@@ -60,7 +61,7 @@ class PermissionTests(TestCase):
                 result = PermissionEngine.evaluate(
                     mode=mode, name=names[idx], policy=PermissionPolicy(), risk=risk,
                     paths=[] if risk == RiskLevel.R1 and valid else [path],
-                    workspace=self.ws, isolation=Isolation(True, True),
+                    workspace=self.ws, isolation=Isolation(True, SandboxLevel.FULL),
                 )
                 self.assertEqual(result, expected)
 
@@ -118,14 +119,19 @@ class PermissionTests(TestCase):
         args = {"executable": "python", "args": ["--version"]}
         with self.assertRaises(PermissionDeniedError):
             self.invoke("run_command", args, approved=True)
-        for worktree, sandbox, executable in product((True, False), (True, False), ("python", "git")):
+        for worktree, level, executable in product((True, False), SandboxLevel, ("python", "git")):
             result = PermissionEngine.evaluate(
                 name="run_command", risk=RiskLevel.R4, mode="autonomous", workspace=self.ws,
                 argv=(executable, "--version"), policy=PermissionPolicy(autonomous_commands=[["python", "--version"]]),
-                isolation=Isolation(worktree, sandbox),
+                isolation=Isolation(worktree, level),
             )
-            self.assertEqual(result, PermissionDecision.ALLOW if worktree and sandbox and executable == "python"
-                             else PermissionDecision.DENY)
+            if not worktree:
+                expected = PermissionDecision.DENY
+            elif executable == "python" and level != SandboxLevel.UNAVAILABLE:
+                expected = PermissionDecision.ALLOW
+            else:
+                expected = PermissionDecision.DENY if level == SandboxLevel.FULL else PermissionDecision.REQUIRE_APPROVAL
+            self.assertEqual(result, expected, (worktree, level, executable))
         self.policy(sandbox=True)
         self.mode("agent")
         with self.assertRaises(PermissionDeniedError):

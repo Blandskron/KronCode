@@ -94,6 +94,18 @@ def _ensure_standard_streams():
 
 def main(argv=None):
     _ensure_standard_streams()
+    arguments = sys.argv[1:] if argv is None else argv
+    if arguments[:1] == ["--sandbox-probe"]:
+        # El bundle no incluye `python`: el autotest del sandbox vuelve a lanzar este ejecutable.
+        from apps.runtime.sandbox_probe import main as sandbox_probe
+
+        sandbox_probe(arguments[1:])
+        return 0
+    if arguments[:1] == ["--process-guard"]:
+        # Por lo mismo, el guardián que custodia cada árbol de procesos en Linux y macOS.
+        from apps.runtime.posix_group import main as process_guard
+
+        return process_guard(arguments[1:])
     parser = argparse.ArgumentParser(description="Abre KronCode Desktop en una ventana nativa.")
     parser.add_argument("--desktop-user", help="Perfil local que abrirá la ventana.")
     lock = parser.add_mutually_exclusive_group()

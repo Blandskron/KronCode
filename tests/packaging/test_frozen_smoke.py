@@ -11,11 +11,13 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import sys
 import time
 import unittest
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import psutil
 from django.db.migrations.loader import MigrationLoader
@@ -196,6 +198,37 @@ class FrozenSmokeTests(SimpleTestCase):
             self.assertEqual(database.execute("PRAGMA journal_mode").fetchone()[0], persistent_journal_mode())
             applied = set(database.execute("SELECT app, name FROM django_migrations"))
         self.assertEqual(applied, set(MigrationLoader(None).disk_migrations))
+
+    @unittest.skipIf(os.name == "nt", "Windows custodia los procesos con un Job Object.")
+    def test_process_guard_launches_and_stops_a_tree(self):
+        # El bundle se relanza a sí mismo como guardián; aquí sólo cambia quién lo pide.
+        from apps.runtime.posix_group import GroupProcess
+
+        output, code = self.data / "tree.log", 'echo "[$LD_LIBRARY_PATH]"; /bin/sleep 60 & echo $!; wait'
+        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", COMMAND[0]):
+            with output.open("ab") as stream:
+                process = GroupProcess(["/bin/sh", "-c", code], self.data, self.env, stream)
+            try:
+                deadline = time.monotonic() + TIMEOUT
+                while len(lines := output.read_text().splitlines()) < 2 and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                self.assertEqual(len(lines), 2, lines)
+                self.assertEqual(lines[0], f"[{self.env.get('LD_LIBRARY_PATH', '')}]")
+                tree = [psutil.Process(process.pid), psutil.Process(int(lines[1]))]
+                self.assertIsNone(process.poll())
+                process.request_stop(1)
+            finally:
+                process.close()
+        _, alive = psutil.wait_procs(tree, timeout=5)
+        self.assertEqual(alive, [], "El guardián dejó procesos vivos.")
+        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", COMMAND[0]):
+            with output.open("ab") as stream:
+                process = GroupProcess(["/bin/sh", "-c", "exit 7"], self.data, self.env, stream)
+            try:
+                process._guardian.wait(timeout=TIMEOUT)
+                self.assertEqual(process.poll(), 7)
+            finally:
+                process.close()
 
     @unittest.skipUnless(os.name == "nt" or os.environ.get("DISPLAY"), "requiere un escritorio gráfico")
     def test_window_opens_the_desktop_session_and_closes_cleanly(self):

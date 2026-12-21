@@ -15,6 +15,23 @@ _ON_PARENT_EXIT = 0.25
 _POLL_INTERVAL = 0.03
 
 
+def _command(mode, *arguments):
+    """Relanza este archivo. En el bundle no hay `python`: KronCode atiende `--process-guard`."""
+    entry = ["--process-guard"] if getattr(sys, "frozen", False) else [_HELPER]
+    return [sys.executable, *entry, mode, *arguments]
+
+
+def _forget_bundle():
+    """El arranque de PyInstaller apunta a sus bibliotecas: un programa del sistema no debe heredarlas."""
+    original = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original is None:
+        os.environ.pop("LD_LIBRARY_PATH", None)
+    else:
+        os.environ["LD_LIBRARY_PATH"] = original
+    for name in [name for name in os.environ if name.startswith("_PYI_")]:
+        del os.environ[name]
+
+
 def _linux_control(option, value):
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(option, value, 0, 0, 0) != 0:
@@ -70,7 +87,7 @@ def _stop_group(child, grace):
 def _guard(argv):
     if sys.platform == "linux":
         _linux_control(36, 1)  # PR_SET_CHILD_SUBREAPER
-        argv = [sys.executable, _HELPER, "exec", str(os.getpid()), *argv]
+        argv = _command("exec", str(os.getpid()), *argv)
     if _control(0) is not None:
         return 1
     child = subprocess.Popen(
@@ -101,7 +118,7 @@ def _exec(parent_pid, argv):
 class GroupProcess:
     def __init__(self, argv, cwd, env, output):
         self._guardian = subprocess.Popen(
-            [sys.executable, _HELPER, "guard", *argv], cwd=cwd, env=env,
+            _command("guard", *argv), cwd=cwd, env=env,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=output,
             start_new_session=True, close_fds=True, shell=False,
         )
@@ -144,7 +161,13 @@ class GroupProcess:
             raise TimeoutError("El guardián POSIX no se detuvo.")
 
 
+def main(argv):
+    if getattr(sys, "frozen", False):
+        _forget_bundle()
+    if argv[0] == "guard":
+        return _guard(argv[1:])
+    return _exec(int(argv[1]), argv[2:])
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "guard":
-        raise SystemExit(_guard(sys.argv[2:]))
-    raise SystemExit(_exec(int(sys.argv[2]), sys.argv[3:]))
+    raise SystemExit(main(sys.argv[1:]))

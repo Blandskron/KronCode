@@ -82,7 +82,7 @@
 - **Estado inicial:** `Por hacer`
 - **Dependencias:** `KC-07-T03`, `KC-08-T03`.
 - **Archivos o componentes afectados:** `apps/agents/review_service.py`, `static/js/ide/agent-review.js`, `apps/agents/tests/test_agent_change_review.py`.
-- **Cambios requeridos:** Etiquetado de archivos tocados por `session_id` activo, aceptación/reversión granular por archivo e integración limpia de rama `worktree` mediante merge fast-forward o squash revisado.
+- **Cambios requeridos:** Etiquetado de archivos tocados por `session_id` activo, aceptación/reversión granular por archivo e integración limpia de rama `worktree` mediante merge fast-forward o squash revisado. También habilita iniciar sesiones `Autonomous`, cerradas en `KC-07-T06`: crear el worktree al empezar, aplicar sin pausa los cambios que `PermissionEngine` permite e indexar el worktree por separado (hoy `search_symbols` comparte el índice del workspace).
 - **Riesgos:** Conflictos al integrar un `worktree` autónomo si el humano editó la rama principal mientras el agente trabajaba en segundo plano (delegar la detección de conflicto a `KC-08-T05` sin forzar sobrescritura).
 - **Consideraciones de seguridad:** Jamás borrar el `worktree` temporal hasta que el usuario haya aceptado o descartado explícitamente sus cambios.
 - **Criterios de aceptación:** El usuario visualiza por separado los cambios de la sesión agéntica, puede aceptar 2 archivos y revertir 1 archivo específico a su estado pre-agente con un clic sin afectar sus ediciones propias.

@@ -31,7 +31,7 @@
             <label class="agent-mode agent-mode--off">
                 <input type="radio" name="mode" value="autonomous" disabled aria-describedby="agent-sandbox">
                 <span class="agent-mode__name">Autonomous</span>
-                <span class="agent-mode__hint" id="agent-sandbox">{% icon "lock" "sm" %}Bloqueado: este equipo no tiene un aislamiento de procesos verificado.</span>
+                <span class="agent-mode__hint" id="agent-sandbox">{% icon "lock" "sm" %}No disponible. {{ sandbox.summary }}</span>
             </label>
         </fieldset>
         <div class="field">

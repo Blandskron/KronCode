@@ -9,6 +9,7 @@ from django.db import models
 from pydantic import BaseModel, ConfigDict
 
 from apps.projects.services import CanonicalPathGuard, FileSystemException
+from apps.runtime.sandbox import SandboxLevel
 
 
 class OperationMode(models.TextChoices):
@@ -56,7 +57,7 @@ class PermissionPolicy(BaseModel):
 class Isolation:
     """Evidencia interna. Nunca se acepta desde el JSON del workspace o del modelo."""
     worktree: bool = False
-    sandbox: bool = False
+    level: SandboxLevel = SandboxLevel.UNAVAILABLE  # Lo que observó `run_sandbox_selftest()`.
 
 
 class PermissionEngine:
@@ -98,11 +99,18 @@ class PermissionEngine:
         if risk == RiskLevel.R1 and (name != "write_plan" or paths):
             return deny
         if mode == OperationMode.AUTONOMOUS:
-            if not (isolation.worktree and isolation.sandbox) or name in policy.require_approval:
+            if not isolation.worktree or name in policy.require_approval:
                 return deny
-            if risk == RiskLevel.R4:
-                return allow if argv and tuple(argv) in policy.autonomous_commands else deny
-            return allow
+            if risk in (RiskLevel.R0, RiskLevel.R1):
+                return allow
+            listed = bool(argv) and tuple(argv) in policy.autonomous_commands
+            if isolation.level == SandboxLevel.FULL:
+                return allow if risk != RiskLevel.R4 or listed else deny
+            if isolation.level == SandboxLevel.GUARD:
+                # Los archivos los escribe KronCode dentro del worktree. Un comando, en cambio, conserva
+                # los permisos de la persona: incluso unas pruebas preautorizadas ejecutan código recién editado.
+                return allow if risk == RiskLevel.R2 or listed else ask
+            return ask
         if mode in (OperationMode.ASK, OperationMode.PLAN):
             if risk != RiskLevel.R0 and not (mode == OperationMode.PLAN and risk == RiskLevel.R1):
                 return deny

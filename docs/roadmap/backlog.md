@@ -1,21 +1,12 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 31 tareas pendientes (149 puntos)
-> **Actualizado:** 2026-12-18
+> **Documento:** Inventario de las 30 tareas pendientes (144 puntos)
+> **Actualizado:** 2026-12-21
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
 > - **Tallas Fibonacci:** `XS (1)` · `S (2)` · `M (3)` · `L (5)` · `XL (8)`. *(Cero tareas `XXL (13)` sin descomponer).*
 > - **Estados BLANDSKRON:** `Por hacer` · `En progreso` · `Presentar` · `Terminado`.
 > - **Especificación completa (18 campos por tarea):** Ver el archivo correspondiente en [`docs/roadmap/phases/`](phases/).
-
----
-
-## Etapa 7 — Secure Agentic Core (`5 SP`)
-*Detalle completo en [`phases/phase_07_agentic_core.md`](phases/phase_07_agentic_core.md)*
-
-| ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
-|---|---|---|:---:|---:|---|---|---|
-| `KC-07-T06` | Adaptadores honestos de sandboxing de procesos por SO (`bubblewrap`/Landlock Linux, `sandbox-exec` macOS, Job Objects Windows + autotest) | P1 | L | 5 | `KC-02-T03`, `KC-07-T01` | — | Por hacer |
 
 ---
 
@@ -99,8 +90,8 @@
 
 ## Resumen Cuantitativo del Backlog
 
-- **Etapas con trabajo pendiente:** 7 (`Etapa 7` a `Etapa 13`)
-- **Tareas pendientes:** **31** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **149 SP**
-- **Por estado:** `Por hacer` 31
-- **Por prioridad:** `P0`: 9 · `P1`: 13 · `P2`: 7 · `P3`: 2
+- **Etapas con trabajo pendiente:** 6 (`Etapa 8` a `Etapa 13`)
+- **Tareas pendientes:** **30** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **144 SP**
+- **Por estado:** `Por hacer` 30
+- **Por prioridad:** `P0`: 9 · `P1`: 12 · `P2`: 7 · `P3`: 2

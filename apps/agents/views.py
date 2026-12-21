@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.audit.utils import redact_secrets, redact_tool_args
 from apps.projects.models import Workspace
 from apps.projects.services import FileSystemException
+from apps.runtime.sandbox import autonomous_notice
 from apps.tools.permissions import OperationMode
 
 from . import budgets
@@ -54,7 +55,7 @@ def session_create(request):
             except ValueError:
                 return HttpResponseBadRequest("El modo de la sesión no es válido.")
             if mode == OperationMode.AUTONOMOUS:
-                return HttpResponseBadRequest("No hay aislamiento verificado. Elige Agent y revisa las aprobaciones.")
+                return HttpResponseBadRequest(autonomous_notice())
             try:
                 payload = ContextInput.model_validate_json(request.POST.get("context", "{}"))
             except ValueError:

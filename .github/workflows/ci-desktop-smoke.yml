@@ -60,6 +60,14 @@ jobs:
         # Los enlaces simbólicos y los permisos POSIX sólo se pueden comprobar aquí.
         # También comprueba los hashes de static/vendor, Monaco incluido.
         run: python manage.py test apps.projects apps.tools apps.chat.tests.VendorIntegrityTests --verbosity 2
+      - name: Probar el aislamiento de procesos
+        # En Linux exige el nivel completo: sin bubblewrap operativo, la prueba falla.
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get install -y --no-install-recommends bubblewrap
+            export KRONCODE_REQUIRE_SANDBOX=1
+          fi
+          python manage.py test tests.security.test_os_sandbox --verbosity 2
       - name: Probar el ejecutable sin Python en PATH
         env:
           KRONCODE_FROZEN_SMOKE: "1"
