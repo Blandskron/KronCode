@@ -8,13 +8,14 @@ from typing import Literal
 from pydantic import Field
 
 from apps.core.process_env import clean_subprocess_env
-from apps.runtime.tool_process import run as run_supervised
+from apps.runtime.sandbox import run_tool as run_supervised
 from apps.projects.services import CanonicalPathGuard, FileSystemException
 from .common import ToolArgs
 
 
 def _run(argv, root, timeout):
     # Árbol de procesos supervisado: un timeout o una cancelación terminan también a los nietos.
+    # En una sesión Autonomous se ejecuta además con el aislamiento verificado del equipo.
     return run_supervised(argv, cwd=root, env=clean_subprocess_env(), shell=False, timeout=timeout)
 
 

@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.projects.models import Workspace
 from apps.projects.services import FileSystemException
+from apps.runtime.sandbox import autonomous_notice
 from apps.tools.permissions import OperationMode
 
 from . import panel
@@ -87,7 +88,7 @@ def create(request):
     except ValueError:
         return _error("El modo de la sesión no es válido.")
     if mode == OperationMode.AUTONOMOUS:
-        return _error("No hay aislamiento verificado. Elige Agent y revisa las aprobaciones.")
+        return _error(autonomous_notice())
     try:
         context = ContextInput.model_validate(data.get("context") or {})
     except ValueError:

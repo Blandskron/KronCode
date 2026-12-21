@@ -12,6 +12,11 @@ from ctypes import wintypes
 
 
 _KILL_ON_JOB_CLOSE = 0x2000
+_LIMIT_ACTIVE_PROCESS = 0x8
+_LIMIT_JOB_MEMORY = 0x200
+_UI_RESTRICTIONS = 4
+# Portapapeles, ventanas ajenas, escritorio, ajustes de pantalla y cierre de sesión de Windows.
+_UI_ALL = 0xFF
 _EXTENDED_LIMIT_INFORMATION = 9
 _BASIC_ACCOUNTING_INFORMATION = 1
 _CREATE_SUSPENDED = 0x4
@@ -127,14 +132,22 @@ _kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
 _kernel.AssignProcessToJobObject.restype = wintypes.BOOL
 
 
-def _new_job():
+def _new_job(limits=None):
     job = _kernel.CreateJobObjectW(None, None)
     if not job:
         raise ctypes.WinError(ctypes.get_last_error())
-    limits = _ExtendedLimits()
-    limits.BasicLimitInformation.LimitFlags = _KILL_ON_JOB_CLOSE
-    if not _kernel.SetInformationJobObject(
-        job, _EXTENDED_LIMIT_INFORMATION, ctypes.byref(limits), ctypes.sizeof(limits),
+    extended = _ExtendedLimits()
+    basic = extended.BasicLimitInformation
+    basic.LimitFlags = _KILL_ON_JOB_CLOSE
+    settings = [(_EXTENDED_LIMIT_INFORMATION, extended)]
+    if limits:
+        basic.LimitFlags |= _LIMIT_ACTIVE_PROCESS | _LIMIT_JOB_MEMORY
+        basic.ActiveProcessLimit = limits["processes"]
+        extended.JobMemoryLimit = limits["memory"]
+        settings.append((_UI_RESTRICTIONS, wintypes.DWORD(_UI_ALL)))
+    if not all(
+        _kernel.SetInformationJobObject(job, kind, ctypes.byref(value), ctypes.sizeof(value))
+        for kind, value in settings
     ):
         error = ctypes.WinError(ctypes.get_last_error())
         _winapi.CloseHandle(job)
@@ -198,8 +211,8 @@ def _create_suspended(argv, cwd, env, output, job):
 
 
 class JobProcess:
-    def __init__(self, argv, cwd, env, output):
-        self._job = _new_job()
+    def __init__(self, argv, cwd, env, output, limits=None):
+        self._job = _new_job(limits)
         self._process = None
         try:
             # El árbol nace asignado al Job, incluso si el launcher muere durante CreateProcess.

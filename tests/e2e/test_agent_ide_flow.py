@@ -153,10 +153,10 @@ class AgentIdeFlowTests(TestCase):
         session = self.api("api_session_create", status=201, body={
             "workspace_id": self.ws.pk, "task_description": "Corrige total()",
         })["session"]
-        # Autonomous sigue bloqueado sin aislamiento verificado.
+        # Autonomous sigue cerrado e informa del aislamiento comprobado en el equipo.
         self.assertIn("aislamiento", self.api("api_session_create", status=400, body={
             "workspace_id": self.ws.pk, "task_description": "x", "mode": "autonomous",
-        })["error"])
+        })["error"].lower())
         # No se restaura ni se edita el plan de una sesión que no se detuvo; ni se ejecuta un plan inexistente.
         step = self.api("api_session_detail", session["id"], method="get")["session"]["steps"][-1]
         self.assertEqual(self.api("api_session_plan", session["id"], status=409, body={"objective": "x", "steps": ["y"]})["error"],

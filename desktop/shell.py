@@ -358,6 +358,9 @@ class DesktopShell:
                 self.api.enter_shell(server.origin)
                 log.info("Servidor Desktop listo; abriendo la ventana nativa.")
                 self.window.load_url(server.origin + session.bootstrap_path())
+                from apps.runtime.sandbox import warm_up  # Exige Django configurado.
+
+                warm_up()
                 self._closed.wait()
                 log.info("Cierre de la ventana solicitado; deteniendo los servicios locales.")
                 try:

@@ -14,6 +14,7 @@ import hashlib
 import os
 import shutil
 import zlib
+from copy import copy
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -28,6 +29,7 @@ from apps.audit.utils import redact_secrets
 from apps.core.paths import local_paths
 from apps.projects import files
 from apps.projects.services import WRITE_LOCK, CanonicalPathGuard, FileSystemException, replace_file
+from apps.tools.permissions import OperationMode
 
 from .models import AgentSession, SessionCheckpoint
 
@@ -130,6 +132,10 @@ class CheckpointManager:
     def __init__(self, session: AgentSession):
         self.session = session
         self.workspace = session.workspace
+        if session.mode == OperationMode.AUTONOMOUS:
+            # Sus cambios están en el worktree: revertir nunca debe tocar la carpeta de la persona.
+            self.workspace = copy(session.workspace)
+            self.workspace.root_path = str(worktree_path(session))
         self.blobs = BlobStore(self.workspace)
 
     # Captura -------------------------------------------------------------------------------
@@ -284,6 +290,17 @@ class CheckpointManager:
 
 def worktree_path(session):
     return local_paths().data / "worktrees" / str(session.workspace.pk) / str(session.pk)
+
+
+def session_worktree(session):
+    """Worktree vigente de la sesión, o None. No sigue enlaces: la ruta debe ser la que creó KronCode."""
+    target = worktree_path(session)
+    expected = local_paths().data.resolve() / "worktrees" / target.parent.name / target.name
+    try:
+        valid = target.resolve(strict=True) == expected and (target / ".git").is_file()
+    except OSError:
+        return None
+    return expected if valid else None
 
 
 def create_worktree(session):

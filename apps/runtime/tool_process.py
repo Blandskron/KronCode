@@ -66,11 +66,21 @@ def _read(path):
     return data.decode("utf-8", errors="replace")
 
 
-def run(argv, *, cwd, env, timeout, shell=False, token=None):
+def _discard(path):
+    """Borra el log. Windows puede tardar en soltarlo, y ese error no debe ocultar un timeout."""
+    for _ in range(25):
+        try:
+            path.unlink(missing_ok=True)
+            return
+        except PermissionError:
+            time.sleep(_TICK)
+
+
+def run(argv, *, cwd, env, timeout, shell=False, token=None, limits=None):
     """Como `subprocess.run(capture_output=True, text=True)`, con stdout y stderr juntos en `stdout`.
 
     Lanza `subprocess.TimeoutExpired` al agotar `timeout` y `ToolCancelled` si se cancela; en ambos
-    casos el árbol de procesos ya terminó.
+    casos el árbol de procesos ya terminó. `limits` (`memory`, `processes`) sólo existe en Windows.
     """
     if shell is not False:
         raise ValueError("Las herramientas no admiten shell.")
@@ -83,7 +93,8 @@ def run(argv, *, cwd, env, timeout, shell=False, token=None):
     process = None
     try:
         with output:
-            process = _launcher()(argv, Path(cwd), dict(env), output)
+            options = {"limits": limits} if limits else {}
+            process = _launcher()(argv, Path(cwd), dict(env), output, **options)
         deadline = time.monotonic() + timeout
         while (code := process.poll()) is None:
             if token is not None and token.cancelled:
@@ -96,4 +107,4 @@ def run(argv, *, cwd, env, timeout, shell=False, token=None):
         if process is not None:
             # Termina lo que quede del árbol: también los nietos que el hijo dejó en marcha.
             process.close()
-        path.unlink(missing_ok=True)
+        _discard(path)

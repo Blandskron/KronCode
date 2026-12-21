@@ -1,6 +1,6 @@
 # Etapa 7 — Secure Agentic Core
 
-> **Estado de la Etapa:** `En progreso` (`13 SP` · 3 tareas pendientes · Hito objetivo: `v0.7.0-beta.2`)
+> **Estado de la Etapa:** `Terminado` (`0 SP` pendientes · 0 tareas pendientes · Hito objetivo: `v0.7.0-beta.2`)
 > **Objetivo de la Etapa:** Construir el motor agéntico autónomo y supervisable de KronCode (`ADR-0010`), implementando el `PermissionEngine` determinista en código, los **4 modos de operación** (`Ask`, `Plan`, `Agent`, `Autonomous`), el ciclo asíncrono completo de 7 fases fuera del hilo HTTP, herramientas de parcheo precisas, `CheckpointManager` con rollback no destructivo, presupuestos duros y sandboxing honesto de procesos por sistema operativo.
 
 ---
@@ -167,7 +167,7 @@
 - **Descripción:** Implementar `apps/runtime/sandbox.py` siguiendo estrictamente el diseño de `docs/security/permission_model.md`: wrappers de ejecución aislada para `Autonomous Mode` (`BwrapLinuxSandbox` con `--ro-bind / /`, `--bind <worktree> <worktree>`, `--unshare-net`; `SeatbeltMacOSSandbox` negando red y escrituras externas; `WindowsJobWorktreeGuard` con límites de RAM/procesos + restricción explícita de comandos no aprobados) junto con `run_sandbox_selftest()` al arranque que verifica empíricamente si el sandbox bloquea de verdad escribir fuera del worktree y abrir red; si el autotest falla o la plataforma no soporta aislamiento completo, **deshabilita la ejecución autónoma libre de comandos** e informa la limitación con total honestidad en la UI.
 - **Objetivo:** Cumplir la exigencia de seguridad de la Sección 17: jamás confundir `cwd` con un sandbox real y restringir capacidades autónomas cuando el SO no garantice aislamiento.
 - **Justificación técnica:** Previene daños catastróficos en `Autonomous Mode` (`TM-20`, `ADR-0010`).
-- **Estado inicial:** `Por hacer`
+- **Estado:** `Terminado`
 - **Dependencias:** `KC-02-T03`, `KC-07-T01`.
 - **Archivos o componentes afectados:** `apps/runtime/sandbox.py`, `apps/tools/permissions.py`, `tests/security/test_os_sandbox.py`.
 - **Cambios requeridos:** Generadores de perfiles `bwrap` y `Seatbelt`, autotest real de intento de escritura en carpeta temporal externa prohibida y intento de socket saliente, e integración de capacidades verificadas en `PermissionEngine`.
@@ -180,6 +180,19 @@
 - **Prioridad:** `P1`
 - **Story Points:** `5` (`L`)
 - **Skills requeridas:** `Cybersecurity Engineer`, `Desktop Application Engineer`.
+
+##### Evidencias de KC-07-T06
+
+- `apps/runtime/sandbox.py` tiene un adaptador por sistema: `BwrapLinuxSandbox`, `SeatbeltMacOSSandbox` y `WindowsJobWorktreeGuard`. En Linux, la raíz es de sólo lectura; la carpeta personal, `/tmp`, `/run`, `/mnt`, `/media` y los datos de KronCode quedan ocultos; no hay red; y sólo se escribe en el worktree, salvo su `.git`. En Windows, el Job Object limita la memoria (4 GB), los procesos (128) y el acceso al portapapeles y al escritorio. No se implementó Landlock: sin `bubblewrap`, Linux queda en `UNAVAILABLE`.
+- `run_sandbox_selftest()` lanza `sandbox_probe.py` con el mismo adaptador. La sonda intenta crear y sobrescribir archivos fuera, leer un secreto, cambiar `.git`, conectarse a un puerto local y dejar un hijo vivo. El nivel se decide por los efectos vistos desde el host. Si la sonda no termina o una comprobación exigida falla, el nivel es `UNAVAILABLE`. Se ejecuta en segundo plano al arrancar, y una vez por proceso.
+- Resultados reales: `WORKTREE_PROCESS_GUARD` en Windows 11, donde el autotest registra que **no** se bloquean las escrituras externas, la lectura de datos privados ni la red. `FULL_FS_NET_SANDBOX` en Debian 12 con `bubblewrap`, en un contenedor sin perfil seccomp. `UNAVAILABLE` en ese mismo contenedor con el perfil seccomp por defecto, que impide crear namespaces: la degradación tardó 0,3 s.
+- **Sin probar:** el perfil Seatbelt no se ha ejecutado en macOS. Si no aísla o impide arrancar el proceso, el autotest devuelve `UNAVAILABLE`. Tampoco se ejecutó el nuevo paso de CI ni la entrada `--sandbox-probe` del bundle de Windows.
+- **Bundle de Linux:** el guardián de `posix_group.py` se relanzaba como si el ejecutable congelado fuera Python y no podía lanzar ningún proceso. Ahora usa `KronCode --process-guard`. `test_process_guard_launches_and_stops_a_tree` falla en un bundle con el guardián anterior y pasa en el corregido, donde el autotest da `FULL_FS_NET_SANDBOX` (contenedor Debian 12 con `bubblewrap` y seccomp sin restringir).
+- `PermissionEngine` usa el nivel verificado en `Autonomous`. Con aislamiento completo permite R2 y R3, y en R4 sólo los comandos de `autonomous_commands`. En Windows permite editar el worktree y los comandos de esa lista; las pruebas y el resto piden aprobación, aunque el ejecutor de pruebas esté preautorizado. Sin aislamiento, toda edición o comando pide aprobación. Sin worktree se deniega todo.
+- `ToolRegistry` ejecuta las herramientas de una sesión `Autonomous` sobre su worktree y lanza sus procesos con el adaptador verificado. `CheckpointManager` revierte sobre el mismo worktree.
+- **`Autonomous` sigue sin poder iniciarse.** Falta el flujo para integrar o descartar el worktree (`KC-08-T04`): los cambios quedarían en una carpeta que la persona no ve. El panel y la API muestran el nivel comprobado en el equipo.
+- `python manage.py test tests.security.test_os_sandbox --noinput` pasó en Windows y en Linux. En Linux se ejecutó con `KRONCODE_REQUIRE_SANDBOX=1`, que convierte la falta de aislamiento completo en un fallo. CI ejecuta lo mismo en `ubuntu-22.04`; ese paso aún no ha corrido.
+- La suite se ejecutó por partes en Windows: 627 pruebas con 14 omisiones. La única que no pasó en esa ejecución fue `test_1000_files_second_sync_reprocesses_zero_files_under_150ms` (164 ms, con la CPU al 100 % por otros proyectos). Con esa carga fallaba igual sin estos cambios; repetida con menos carga, pasa. `makemigrations --dry-run --check` no detectó cambios y `kds.py check` pasó. `ui_quality.py` se ejecutó sobre el IDE (178 combinaciones) y los 28 flujos, no sobre las 504 combinaciones. Con la CPU saturada hubo 7 tiempos de espera agotados (6 pantallas y el flujo de la terminal); al repetir esas pantallas y ese flujo no hubo fallos.
 
 #### `KC-07-T07` — Panel Agéntico e interfaz de Planificación en el IDE: streaming de pasos, revisión de planes, aprobar/rechazar por paso y botón Rollback
 - **Identificador único:** `KC-07-T07`
@@ -203,7 +216,7 @@
 
 ##### Evidencias de KC-07-T07
 
-- El panel del asistente del IDE es el Panel Agéntico (`templates/ide/partials/_agent_panel.html`, `static/js/ide/agent-panel.js`, `static/js/ide/plan-viewer.js`). Elige el modo con radios: Ask, Plan y Agent. Autonomous aparece deshabilitado con el motivo: no hay aislamiento de procesos verificado, porque `KC-07-T06` no está hecha. No se muestra un nivel de sandbox que no existe.
+- El panel del asistente del IDE es el Panel Agéntico (`templates/ide/partials/_agent_panel.html`, `static/js/ide/agent-panel.js`, `static/js/ide/plan-viewer.js`). Elige el modo con radios: Ask, Plan y Agent. Autonomous aparece deshabilitado con el motivo. Desde `KC-07-T06` ese texto indica el aislamiento comprobado en el equipo.
 - Muestra en vivo, por SSE, las 7 fases, el consumo de iteraciones, tokens, costo y tiempo, el estado y cada paso como tarjeta plegable con su pensamiento, argumentos y resultado. Todo texto se pinta con `textContent`. El pensamiento en streaming aparece mientras el modelo escribe.
 - Desde cada paso: *Ver el cambio en el editor* abre el texto actual frente al propuesto en el Diff Editor de Monaco, o el anterior frente al aplicado. También están *Aprobar paso*, *Rechazar con comentario* y *Restaurar hasta este checkpoint*, que revierte ese paso y los siguientes y nunca pisa ediciones posteriores. En la sesión: *Detener ahora*, *Ampliar presupuesto y reanudar*, *Reanudar* y *Revertir los cambios*. Restaurar pide confirmación.
 - Cuando el agente escribe o se restaura un archivo, las pestañas abiertas sin cambios propios se recargan desde el disco y el explorador se actualiza. Una pestaña con cambios sin guardar los conserva. Antes de aprobar se avisa, y al guardar aparece el conflicto existente del editor.

@@ -9,7 +9,7 @@
 
 ## Controles operativos de KC-07-T01
 
-`POST /agents/new/` admite `mode` con los valores `ask`, `plan` y `agent` (predeterminado). El selector visual pertenece a una tarea posterior. El servidor rechaza `autonomous` mientras carezca de un comprobador de aislamiento. El registro bloquea también sesiones autónomas ya almacenadas. La matriz de abajo describe el objetivo cuando haya aislamiento verificado.
+`POST /agents/new/` admite `mode` con los valores `ask`, `plan` y `agent` (predeterminado). El selector visual pertenece a una tarea posterior. El servidor rechaza `autonomous` hasta que exista la revisión de los cambios de un worktree (`KC-08-T04`). El registro deniega toda herramienta a una sesión autónoma sin worktree. La sección 3.1 describe la política según el aislamiento verificado.
 
 Cada paso usa el modo y el workspace de la sesión persistida. La aprobación vuelve a comprobar ambos y la política actual. El registro exige clasificación explícita y valida argumentos, rutas originales y resueltas. Deniega operaciones de red declaradas. La auditoría `permission` guarda `ALLOWED`, `APPROVAL_REQUESTED` o `DENIED` junto al modo, riesgo, nombre registrado e identificadores de sesión y workspace. No incluye rutas ni argumentos.
 
@@ -19,7 +19,7 @@ Cada paso usa el modo y el workspace de la sesión persistida. La aprobación vu
 - R3 corresponde a `run_tests` y `run_linter_or_build` (Ruff en modo de comprobación o compilación Python con `py_compile`). La preautorización de pruebas permite ejecutar código del proyecto con los permisos locales del usuario.
 - R4 requiere aprobación por paso en Agent para `delete_file`, `install_dependencies`, las herramientas Git y `run_command`. El borrado requiere el diff vigente. La instalación se limita a archivos wheel locales del workspace y se ejecuta sin índices ni resolución de dependencias. La herramienta `run_command` sólo acepta consultar la versión de Python o Git. R5 se deniega incluso con aprobación.
 
-`Workspace.permission_policy` es un objeto JSON interno. `denied_tools` bloquea nombres, `require_approval` exige revisión y `approved_test_runners` sólo puede autorizar `run_tests`. Las denegaciones prevalecen. `autonomous_commands` contiene listas de argumentos exactas reservadas para ejecución aislada futura. El JSON no puede acreditar aislamiento. Las listas están vacías por defecto y los campos adicionales invalidan la política.
+`Workspace.permission_policy` es un objeto JSON interno. `denied_tools` bloquea nombres, `require_approval` exige revisión y `approved_test_runners` sólo puede autorizar `run_tests`. Las denegaciones prevalecen. `autonomous_commands` contiene listas de argumentos exactas que una sesión `Autonomous` puede ejecutar sin aprobación si el nivel de aislamiento lo permite. El JSON no puede acreditar aislamiento. Las listas están vacías por defecto y los campos adicionales invalidan la política.
 
 ## 1. Arquitectura del `Permission Engine` (`apps/tools/permissions.py`)
 
@@ -69,6 +69,18 @@ Un parámetro `cwd=workspace_root` **NO es un sandbox**: un script Python o test
 | **Linux (`x64`/`arm64`)** | **`bubblewrap` (`bwrap`)** o **Landlock LSM + `unshare --net`** (sin requerir root/Docker) | Monta `/` y `/usr` como solo lectura (`--ro-bind`), monta únicamente el `git worktree` del workspace como lectura/escritura (`--bind`), oculta `$HOME` real (`--tmpfs`) y desactiva la interfaz de red (`--unshare-net`). | Si el kernel/distro bloquea namespaces sin privilegios y `bwrap`/Landlock no pasan el *self-test* al iniciar, KronCode **deshabilita la ejecución desatendida de comandos en `Autonomous Mode`** y degrada a `Agent Mode` con aprobación humana explícita. |
 | **macOS (`arm64`/`x86_64`)** | **Perfil Seatbelt (`sandbox-exec` / Apple Sandbox Profiles)** + `git worktree` | Niega escritura fuera del `worktree` y de `TMPDIR` efímero, niega lectura de `~/Library/Keychains`, `~/.ssh`, `~/.aws` y bloquea `network-outbound` salvo aprobación explícita. | `sandbox-exec` está marcado como *deprecated* en manpages pero sigue siendo utilizado por herramientas modernas (ej. Codex CLI / Chromium); si una futura versión de macOS lo retira, el *self-test* degrada automáticamente a `Agent Mode`. |
 | **Windows (`x64`/`ARM64`)** | **Windows Job Objects** (límites de memoria, CPU, bloqueo de procesos huérfanos y UI externa) + **Restricted Token / AppContainer** + `git worktree` | Job Object limita RAM máxima y mata todo árbol hijo; Token restringido/ACL limita acceso, pero en Windows sin privilegios elevados crear un aislamiento de filesystem arbitrario equivalente a `bwrap` tiene limitaciones conocidas con toolchains de desarrollo (`venv`, compiladores). | **Limitación declarada con transparencia:** Mientras no exista contenedor/WSL aislado verificado en el host Windows, en Windows el `Autonomous Mode` permite edición autónoma sobre `git worktree` aislado, pero **mantiene `REQUIRE_APPROVAL` para comandos arbitrarios no incluidos en la lista blanca verificada del usuario**. |
+
+### 3.1 Controles operativos de KC-07-T06
+
+`apps/runtime/sandbox.py` implementa `bubblewrap`, Seatbelt y Job Objects. No usa Landlock, Restricted Token ni AppContainer. `run_sandbox_selftest()` se ejecuta una vez por arranque: lanza un proceso real que intenta salir del aislamiento y comprueba los efectos desde el host.
+
+| Nivel verificado | Cuándo | R2 (editar) | R3 (pruebas, linter) | R4 en `autonomous_commands` | Resto de R4 |
+|---|---|---|---|---|---|
+| `FULL_FS_NET_SANDBOX` | Linux con `bubblewrap` o macOS con Seatbelt, si bloquean todo | `ALLOW` | `ALLOW` | `ALLOW` | `DENY` |
+| `WORKTREE_PROCESS_GUARD` | Windows: limita memoria y procesos, **no** archivos ni red | `ALLOW` | `REQUIRE_APPROVAL` | `ALLOW` | `REQUIRE_APPROVAL` |
+| `UNAVAILABLE` | Falta el mecanismo o el autotest no pasó | `REQUIRE_APPROVAL` | `REQUIRE_APPROVAL` | `REQUIRE_APPROVAL` | `REQUIRE_APPROVAL` |
+
+Sin worktree, todo se deniega. El sandbox de Linux deja legible el resto del sistema de archivos, como `/usr`, `/etc` o `/opt`. Un comando aprobado por una persona en el nivel `UNAVAILABLE` se ejecuta con sus permisos.
 
 ---
 

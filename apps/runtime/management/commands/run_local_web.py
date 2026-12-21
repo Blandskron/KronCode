@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from apps.runtime.local_worker import register_worker
+from apps.runtime.sandbox import warm_up
 from apps.runtime.supervisor import ProcessSupervisor
 
 
@@ -19,6 +20,7 @@ class Command(BaseCommand):
             register_worker(supervisor, settings.LOCAL_PATHS, settings.BASE_DIR)
             from config.asgi import build_application
 
+            warm_up()
             uvicorn.run(
                 build_application(supervisor=supervisor), host="127.0.0.1", port=options["port"],
                 ws="wsproto", proxy_headers=False,
