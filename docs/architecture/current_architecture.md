@@ -124,7 +124,7 @@ El [manifiesto de `static/vendor/`](../../static/vendor/manifest.json) registra 
    - `read_file` admite rangos inclusivos desde la línea 1 y hasta 2000 líneas. `glob_files` consulta el inventario del editor. `search_symbols` y `get_file_outline` usan el índice AST del Context Engine. `get_diagnostics` comprueba sintaxis de Python y JSON sin ejecutar el archivo.
    - `create_file`, `replace_file_content`, `apply_patch` y `delete_file` comparten una vista previa sin escritura. El orquestador solicita el diff antes de la aprobación. La huella SHA-256 incluye operación, ruta canónica, bytes originales y propuesta. Al aprobar se recalcula y se comprueba el archivo bajo el bloqueo de escritura. Crear publica un temporal sin sobrescribir, editar usa el reemplazo atómico del editor y borrar se limita a un archivo de texto.
    - Cada bloque de `apply_patch` indica `start_line`, `old` y `new` sobre líneas completas del original. Se acepta una sola coincidencia en un margen de cinco líneas, con desplazamiento uniforme de sangría de hasta ocho caracteres. Se rechazan solapamientos. El registro limita la salida a 24 000 caracteres y rechaza los diffs que excedan ese tamaño para evitar aprobaciones parciales.
-   - En Agent, los subprocesos pasan a `waiting_approval` salvo que el usuario haya autorizado el ejecutor de pruebas del workspace. Usan `shell=False`, reciben un entorno filtrado y se ejecutan en un Job Object o grupo de procesos que termina el árbol completo al vencer el timeout o al cancelar. `run_command` admite `python --version` y `git --version`. `git_commit` y `git_restore` operan sobre un archivo indicado explícitamente. `run_tests` puede ejecutar código del proyecto aprobado por el usuario.
+   - En Agent, los subprocesos de escritura y ejecución de pruebas pasan a `waiting_approval` salvo que el usuario haya autorizado el ejecutor de pruebas del workspace. Usan `shell=False`, reciben un entorno filtrado y se ejecutan en un Job Object o grupo de procesos que termina el árbol completo al vencer el timeout o al cancelar. `run_command` admite `python --version` y `git --version`. Las consultas Git son R0. Crear ramas, preparar archivos y confirmar cambios requiere aprobación por paso. `run_tests` puede ejecutar código del proyecto aprobado por el usuario.
    - Aislamiento (`apps/runtime/sandbox.py`): `current_report()` guarda el nivel que comprobó el autotest al arrancar. En una sesión `Autonomous`, `ToolRegistry` usa el worktree como raíz, pasa el nivel a `PermissionEngine` y lanza los procesos con `bubblewrap`, Seatbelt o un Job Object con límites. Las vistas todavía no permiten crear esas sesiones.
 4. Presupuestos (`apps/agents/budgets.py`): antes de cada paso se comprueban iteraciones, tokens, costo y tiempo activo, y antes de cada llamada al modelo se estima si podría superar tokens o costo. Al alcanzar un límite la sesión pasa a `paused_budget` con `pause_reason`; `POST /agents/<pk>/extend/` amplía ese límite y reanuda, y `POST /agents/<pk>/rollback/` revierte con `CheckpointManager` y cierra. El detector de bucles pausa con motivo `loop` en la 3.ª llamada idéntica con el mismo resultado o la 3.ª respuesta idéntica sin acción.
    - Cancelación: `POST /api/agents/sessions/<pk>/cancel/` y `POST /agents/<pk>/cancel/` cancelan el `CancellationToken` de la sesión. Cada paso usa un token hijo que también vence al agotarse el tiempo restante; `InferenceGateway` corta el streaming y `apps/runtime/tool_process.py` termina el árbol de procesos de la herramienta en curso (Job Object en Windows, grupo de procesos en POSIX).
@@ -216,3 +216,36 @@ El IDE abre conversaciones mediante la relación opcional entre ChatThread y Wor
 En apps/projects/context_engine/assembler.py, assemble_context prioriza la selección y las menciones explícitas, recupera vecinos y resultados híbridos y aprovecha el espacio restante para el mapa del repositorio. El chat incorpora el historial comprimido. El primer paso del agente incluye la selección y reserva espacio para las herramientas. La estimación previa usa bytes UTF-8 cuando no hay tokenizador. El gateway permite validar la petición con el backend activo antes de inferir.
 
 Las excepciones de PrivacyGuard se limitan a la petición. Para un destino remoto se exige además un desbloqueo explícito. La política local_only del workspace sigue vigente. Las aprobaciones del primer paso no se guardan en la sesión.
+
+## Git del workspace
+
+`apps/projects/git_api.py` usa la sesión, la comprobación de propietario y los errores JSON del editor en `/projects/<pk>/git/`. GET devuelve el estado (`git_missing`, `not_repository` o `ready`). POST acepta JSON con `action` y devuelve `result`. Las operaciones de escritura requieren CSRF.
+
+| Acción | Parámetros |
+|---|---|
+| status, init, branches, log | Ninguno. El historial devuelve hasta 50 entradas. |
+| switch | name y create opcional para crear la rama |
+| stage, unstage, diff | path relativo de un archivo. diff admite staged para comparar el índice. |
+| commit | message. Confirma todo el índice. |
+| clone | source HTTPS sin credenciales o nombre de un repositorio hijo y destination, nombre de una carpeta nueva dentro del workspace |
+
+`GitManager` opera sobre repositorios de confianza con directorio .git propio. No admite worktrees con archivo .git. Usa Git CLI sin shell, desactiva hooks, prompts y herramientas externas de diff, filtra el entorno y limita cada llamada a 30 segundos (120 para clone). La configuración Git local y del usuario puede incluir filtros que ejecutan programas. Este servicio no aísla un repositorio hostil. El panel del IDE corresponde a KC-08-T03.
+
+### Herramientas Git del agente
+
+`apps/tools/catalog/git_tools.py` utiliza el mismo servicio con el ejecutor supervisado. El agente puede consultar `git_status`, `git_branches`, `git_log` (limit de 1 a 100) y `git_diff` (filepath y staged opcional). El registro limita y censura el resultado. Los esquemas enviados al modelo omiten los títulos redundantes de Pydantic para reservar contexto al historial.
+
+Sólo Agent puede proponer `git_create_branch` (crea y cambia a la rama), `git_stage` y `git_commit`. Cada operación exige aprobación. Las dos últimas aceptan una lista files de 1 a 32 rutas literales. La cadena de checkpoints activos debe ser continua y concordar con HEAD y el contenido actual. Se rechazan versiones distintas en el índice. El commit prepara los archivos seleccionados y usa `--only` para conservar los demás cambios preparados. Si falla el commit tras preparar los archivos, éstos quedan en el índice. No se exponen push, reset, clean, checkout ni restore al agente.
+
+La migración `projects.0006_workspace_git_preferences` añade `Workspace.git_preferences`. El valor inicial es `{}`. Desde el shell Django, con el workspace ya seleccionado, se puede activar cada opción por separado.
+
+```python
+workspace.git_preferences = {
+    "gitflow": True,
+    "conventional_commits": True,
+    "coauthors": ["Nombre Apellido <persona@example.org>"],
+}
+workspace.save(update_fields=["git_preferences"])
+```
+
+GitFlow valida los nombres main, develop, feature/* y hotfix/*. Conventional Commits valida el encabezado, por ejemplo `fix(editor): conserva la selección`. Los tráileres Co-authored-by sólo proceden de la configuración. El agente ignora la configuración global y de sistema de Git, de modo que la identidad para confirmar cambios debe estar configurada en el repositorio. Rechaza configuraciones locales con filtros, includes y otros controladores externos. Mantiene la restricción del servicio a repositorios con directorio .git propio.

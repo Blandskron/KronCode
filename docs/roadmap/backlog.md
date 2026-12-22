@@ -1,7 +1,7 @@
 # Backlog Maestro Priorizado — KronCode
 
-> **Documento:** Inventario de las 30 tareas pendientes (144 puntos)
-> **Actualizado:** 2026-12-21
+> **Documento:** Inventario de las 28 tareas pendientes (136 puntos)
+> **Actualizado:** 2026-12-22
 > **Convenciones:**
 > - **Prioridad:** `P0` (Crítica / Bloqueante de seguridad o hito) · `P1` (Alta / Core del producto) · `P2` (Media / Diferenciador avanzado) · `P3` (Baja / Evolución opcional).
 > - **Tallas Fibonacci:** `XS (1)` · `S (2)` · `M (3)` · `L (5)` · `XL (8)`. *(Cero tareas `XXL (13)` sin descomponer).*
@@ -10,14 +10,12 @@
 
 ---
 
-## Etapa 8 — Git & Change Management (`21 SP`)
+## Etapa 8 — Git & Change Management (`13 SP`)
 *Detalle completo en [`phases/phase_08_git_changes.md`](phases/phase_08_git_changes.md)*
 
 | ID | Título | Prioridad | Talla | SP | Dependencias | Paralelizable con | Estado |
 |---|---|---|:---:|---:|---|---|---|
-| `KC-08-T01` | Construir `GitManager` seguro sobre Git CLI (`shell=False`): estado, ramas, checkout, staging parcial, log, diff y clonación | P0 | L | 5 | `KC-01-T01`, `KC-05-T02` | Etapa 6, Etapa 7 | Por hacer |
-| `KC-08-T02` | Herramientas Git seguras para el agente con bloqueo de operaciones destructivas y soporte opcional GitFlow/estándares BLANDSKRON | P1 | M | 3 | `KC-08-T01`, `KC-07-T01` | `KC-08-T03` | Por hacer |
-| `KC-08-T03` | Panel visual de Git en el IDE: staging por archivo/bloque, selector/creador de ramas, historial de commits y visor de diffs en Monaco | P0 | L | 5 | `KC-05-T04`, `KC-08-T01` | `KC-08-T02` | Por hacer |
+| `KC-08-T03` | Panel visual de Git en el IDE: staging por archivo/bloque, selector/creador de ramas, historial de commits y visor de diffs en Monaco | P0 | L | 5 | `KC-05-T04`, `KC-08-T01` | — | Por hacer |
 | `KC-08-T04` | Flujo de revisión dedicada de cambios del agente (*Agent Review Inbox*) e integración con `CheckpointManager` | P0 | L | 5 | `KC-07-T03`, `KC-08-T03` | `KC-08-T05` | Por hacer |
 | `KC-08-T05` | Asistente visual seguro para detección y resolución de conflictos de merge en Monaco | P2 | M | 3 | `KC-08-T03` | `KC-08-T04` | Por hacer |
 
@@ -91,7 +89,7 @@
 ## Resumen Cuantitativo del Backlog
 
 - **Etapas con trabajo pendiente:** 6 (`Etapa 8` a `Etapa 13`)
-- **Tareas pendientes:** **30** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
-- **Story Points pendientes:** **144 SP**
-- **Por estado:** `Por hacer` 30
-- **Por prioridad:** `P0`: 9 · `P1`: 12 · `P2`: 7 · `P3`: 2
+- **Tareas pendientes:** **28** (escala Fibonacci `1, 2, 3, 5, 8`; sin tareas `XXL / 13`)
+- **Story Points pendientes:** **136 SP**
+- **Por estado:** `Por hacer` 28
+- **Por prioridad:** `P0`: 8 · `P1`: 11 · `P2`: 7 · `P3`: 2

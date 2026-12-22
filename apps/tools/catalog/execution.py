@@ -78,8 +78,10 @@ def run_tests(args, workspace):
 
 
 def _git(workspace, *args, timeout=10):
+    """Internal checkpoint worktree lifecycle only. Never registered as a tool."""
+    if not args or args[0] != "worktree":
+        raise FileSystemException("git_worktree_only")
     root = CanonicalPathGuard.workspace_root(workspace)
-    # Restrict discovery to the registered repository, including Git worktrees.
     git_entry = CanonicalPathGuard.resolve_in_workspace(workspace, ".git")
     if git_entry != root / ".git" or not git_entry.exists():
         raise FileSystemException("El workspace debe ser la raíz del repositorio Git.")
@@ -89,48 +91,6 @@ def _git(workspace, *args, timeout=10):
         "--literal-pathspecs", *args,
     ]
     return _run(argv, root, timeout=timeout)
-
-
-def _git_file(workspace, value):
-    root = CanonicalPathGuard.workspace_root(workspace)
-    target = CanonicalPathGuard.resolve_in_workspace(workspace, value)
-    relative = target.relative_to(root)
-    if target.is_dir() or not relative.parts or relative.parts[0].casefold() == ".git":
-        raise FileSystemException("Indica un archivo del repositorio.")
-    if target != root / Path(value):
-        raise FileSystemException("Indica la ruta canónica del archivo dentro del repositorio.")
-    return relative.as_posix()
-
-
-def git_status(args, workspace):
-    result = _git(workspace, "status", "--short")
-    if result.returncode:
-        return _command_output(result)
-    return result.stdout.strip() or "No hay cambios pendientes."
-
-
-class GitCommitArgs(ToolArgs):
-    files: str = Field(min_length=1, description="Ruta relativa de un archivo a confirmar")
-    message: str = Field(min_length=1, description="Mensaje del commit")
-
-
-def git_commit(args, workspace):
-    target = _git_file(workspace, args["files"])
-    result = _git(workspace, "add", "--", target)
-    if result.returncode:
-        return _command_output(result)
-    result = _git(workspace, "commit", "--only", "-m", args["message"], "--", target)
-    return _command_output(result) if result.returncode else f"Commit exitoso:\n{result.stdout.strip()}"
-
-
-class GitRestoreArgs(ToolArgs):
-    target: str = Field(min_length=1, description="Ruta relativa de un archivo a restaurar")
-
-
-def git_restore(args, workspace):
-    target = _git_file(workspace, args["target"])
-    result = _git(workspace, "restore", "--", target)
-    return _command_output(result) if result.returncode else "Archivo restaurado correctamente."
 
 
 class InstallArgs(ToolArgs):

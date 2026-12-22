@@ -13,11 +13,11 @@
 
 Cada paso usa el modo y el workspace de la sesión persistida. La aprobación vuelve a comprobar ambos y la política actual. El registro exige clasificación explícita y valida argumentos, rutas originales y resueltas. Deniega operaciones de red declaradas. La auditoría `permission` guarda `ALLOWED`, `APPROVAL_REQUESTED` o `DENIED` junto al modo, riesgo, nombre registrado e identificadores de sesión y workspace. No incluye rutas ni argumentos.
 
-- R0 comprende `list_dir`, `read_file`, `grep_search`, `glob_files`, `search_symbols`, `get_file_outline` y `get_diagnostics`. Actualmente `git_status` inicia un proceso Git y conserva la clasificación conservadora R4, por lo que Ask y Plan lo bloquean.
+- R0 comprende `list_dir`, `read_file`, `grep_search`, `glob_files`, `search_symbols`, `get_file_outline`, `get_diagnostics`, `git_status`, `git_diff`, `git_log` y `git_branches`. Las consultas Git conservan supervisión de procesos, límites de salida, censura y los vetos del workspace.
 - R1 permite guardar `AgentPlan` mediante `write_plan` en Plan y Agent. El artefacto se limita al objetivo y los pasos de la sesión.
 - R2 exige aprobación y comprobación del archivo contra la vista previa para `create_file`, `replace_file_content` y `apply_patch`. Antes de escribir, cada cambio aprobado guarda un checkpoint de la versión anterior y la nueva. La reversión sólo restaura los archivos que el agente cambió y se detiene si una persona los editó después.
 - R3 corresponde a `run_tests` y `run_linter_or_build` (Ruff en modo de comprobación o compilación Python con `py_compile`). La preautorización de pruebas permite ejecutar código del proyecto con los permisos locales del usuario.
-- R4 requiere aprobación por paso en Agent para `delete_file`, `install_dependencies`, las herramientas Git y `run_command`. El borrado requiere el diff vigente. La instalación se limita a archivos wheel locales del workspace y se ejecuta sin índices ni resolución de dependencias. La herramienta `run_command` sólo acepta consultar la versión de Python o Git. R5 se deniega incluso con aprobación.
+- R4 requiere aprobación por paso en Agent para `delete_file`, `install_dependencies`, `git_create_branch`, `git_stage`, `git_commit` y `run_command`. Las tres escrituras Git se deniegan en Ask, Plan y Autonomous. El borrado requiere el diff vigente. La instalación se limita a archivos wheel locales del workspace y se ejecuta sin índices ni resolución de dependencias. La herramienta `run_command` sólo acepta consultar la versión de Python o Git. R5 se deniega incluso con aprobación.
 
 `Workspace.permission_policy` es un objeto JSON interno. `denied_tools` bloquea nombres, `require_approval` exige revisión y `approved_test_runners` sólo puede autorizar `run_tests`. Las denegaciones prevalecen. `autonomous_commands` contiene listas de argumentos exactas que una sesión `Autonomous` puede ejecutar sin aprobación si el nivel de aislamiento lo permite. El JSON no puede acreditar aislamiento. Las listas están vacías por defecto y los campos adicionales invalidan la política.
 
@@ -41,11 +41,11 @@ flowchart LR
 
 | Nivel de Riesgo | Herramientas Incluidas | `Ask Mode` | `Plan Mode` | `Agent Mode` (Default) | `Autonomous Mode` (Aislado) |
 |---|---|---|---|---|---|
-| **R0 — Lectura Segura** | `list_dir`, `read_file` (no sensible), `grep_search`, `glob_files`, `search_symbols`, `git_status`, `git_diff`, `git_log`, `get_diagnostics` | `ALLOW` | `ALLOW` | `ALLOW` | `ALLOW` |
+| **R0 — Lectura Segura** | `list_dir`, `read_file` (no sensible), `grep_search`, `glob_files`, `search_symbols`, `git_status`, `git_diff`, `git_log`, `git_branches`, `get_diagnostics` | `ALLOW` | `ALLOW` | `ALLOW` | `ALLOW` |
 | **R1 — Artefacto de Plan** | `write_plan`, `update_plan_steps` | `DENY` | `ALLOW` | `ALLOW` | `ALLOW` |
 | **R2 — Mutación de Código Reversible** | `create_file`, `edit_file`, `apply_patch` (con Checkpoint previo automático) | `DENY` | `DENY` | `REQUIRE_APPROVAL` *(configurable a `ALLOW` por workspace con auto-checkpoint)* | `ALLOW` *(en Git Worktree aislado)* |
 | **R3 — Verificación Acotada** | `run_tests`, `run_linter` (ejecutables conocidos `shell=False` sin red) | `DENY` | `DENY` | `REQUIRE_APPROVAL` *(o `ALLOW` si usuario autorizó test runner del repo)* | `ALLOW` *(dentro de sandbox OS)* |
-| **R4 — Mutación Sensible / Comandos / MCP** | `delete_file`, `run_command` (`shell=False`), `install_dependencies`, `git_commit`, `git_branch`, `mcp__*` | `DENY` | `DENY` | **`REQUIRE_APPROVAL` (Obligatorio)** | Restringido a comandos preaprobados en sandbox; `DENY` fuera de él |
+| **R4 — Mutación Sensible / Comandos / MCP** | `delete_file`, `run_command` (`shell=False`), `install_dependencies`, `git_commit`, `git_create_branch`, `git_stage`, `mcp__*` | `DENY` | `DENY` | **`REQUIRE_APPROVAL` (Obligatorio)** | Restringido a comandos preaprobados en sandbox; `DENY` fuera de él |
 | **R5 — Prohibidas para Agentes** | Escritura en `.git/hooks/*`, `.git/config`, lectura automática de `.env`/llaves privadas, `git push --force`, `git reset --hard`, rutas fuera del workspace | **`DENY` Siempre** | **`DENY` Siempre** | **`DENY` Siempre** | **`DENY` Siempre** |
 
 ---

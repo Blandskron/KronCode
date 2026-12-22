@@ -69,8 +69,8 @@ class PermissionTests(TestCase):
         calls = {
             "replace_file_content": {"filepath": "demo.txt", "target_content": "original", "replacement_content": "x"},
             "run_command": {"executable": "python", "args": ["--version"]},
-            "run_tests": {}, "git_status": {}, "git_restore": {"target": "demo.txt"},
-            "git_commit": {"files": "demo.txt", "message": "update"},
+            "run_tests": {}, "git_create_branch": {"name": "topic"}, "git_stage": {"files": ["demo.txt"]},
+            "git_commit": {"files": ["demo.txt"], "message": "update"},
         }
         for mode in ("ask", "plan"):
             self.mode(mode)

@@ -1,6 +1,6 @@
 # Etapa 8 — Git & Change Management
 
-> **Estado de la Etapa:** `Por hacer` (`21 SP` · 5 tareas · Hito objetivo: `v0.8.0-beta.3`)
+> **Estado de la Etapa:** `En progreso` (`21 SP` · 5 tareas · Hito objetivo: `v0.8.0-beta.3`)
 > **Objetivo de la Etapa:** Proveer una integración completa, visual y segura con Git dentro del IDE KronCode para inspeccionar estado, ramas, historial, diferencias, staging granular, revisión dedicada de modificaciones del agente, gestión asistida de conflictos y compatibilidad opcional con estándares GitFlow/BLANDSKRON sin ejecutar jamás operaciones destructivas sin autorización explícita.
 
 ---
@@ -9,6 +9,8 @@
 ### Historia Técnica H8.1 — Wrapper Tipado Git CLI (`shell=False`) y Gobernanza de Operaciones Git
 
 #### `KC-08-T01` — Construir `GitManager` seguro sobre Git CLI (`shell=False`): estado, ramas, checkout, staging parcial, log, diff y clonación
+- **Estado actual:** Terminado (2026-12-22). `.venv/Scripts/python.exe manage.py test --noinput` completó 636 pruebas en 575,929 s, 620 aprobadas y 16 omitidas.
+- **Evidencia en Windows:** `.venv/Scripts/python.exe manage.py test apps.projects.tests.test_git_manager` para reproducir la suite con Django. Con pytest, Django inicializado y base temporal, 4 pruebas aprobadas en 6,61 s. Incluye clonación local sin red, índice antes del primer commit, renombrado Unicode, archivo `-f`, validación de rutas, opciones y credenciales, ausencia del binario y control de propietario. El transporte HTTPS no se probó en red.
 - **Identificador único:** `KC-08-T01`
 - **Título:** Construir `GitManager` seguro sobre Git CLI (`shell=False`): estado, ramas, checkout, staging parcial, log, diff y clonación
 - **Descripción:** Implementar `apps/projects/git_manager.py` sobre el binario `git` del sistema usando exclusivamente listas `argv` con `shell=False`, `GIT_TERMINAL_PROMPT=0` (evita cuelgues esperando input oculto) y parsers deterministas (`git status --porcelain=v2 -b -z`, `git branch`, `git switch` / `checkout -b`, `git log`, `git diff`, `git add`, `git restore --staged`, `git commit`, `git clone` con validación de URL y directorio destino).
@@ -29,6 +31,8 @@
 - **Skills requeridas:** `Python/Django Engineer`, `Cybersecurity Engineer`, `DevOps Engineer`.
 
 #### `KC-08-T02` — Herramientas Git seguras para el agente con bloqueo de operaciones destructivas y soporte opcional GitFlow/estándares BLANDSKRON
+- **Estado actual:** Terminado con reintento (2026-12-22). `.venv/Scripts/python.exe manage.py test --noinput` ejecutó 643 pruebas, 625 aprobadas, 16 omitidas y 2 fallidas (terminal y tiempo de FTS). Las dos pasaron en 15,394 s sin modificar límites con `.venv/Scripts/python.exe manage.py test apps.projects.tests.test_incremental_fts.IncrementalFTSIndexTests.test_1000_files_second_sync_reprocesses_zero_files_under_150ms apps.runtime.tests.test_terminal_pty.TerminalWebSocketTests.test_real_shell_runs_commands_in_workspace_root --noinput`.
+- **Evidencias en Windows:** `pytest apps/tools/tests/test_git_agent_tools.py` con Django inicializado y base temporal, 8 aprobadas. `.venv/Scripts/python.exe manage.py test tests.security.test_permission_engine apps.agents.tests.test_checkpoints --noinput`, 30 aprobadas. Las 10 pruebas de `AsyncOrchestratorTests` pasan con los esquemas compactados.
 - **Identificador único:** `KC-08-T02`
 - **Título:** Herramientas Git seguras para el agente con bloqueo de operaciones destructivas y soporte opcional GitFlow/estándares BLANDSKRON
 - **Descripción:** Actualizar las herramientas Git del `ToolRegistry` (`apps/tools/catalog/git_tools.py`): añadir lectura rica (`git_status`, `git_diff`, `git_log`, `git_branches` como `R0`), operaciones gobernadas (`git_create_branch`, `git_stage`, `git_commit` como `R4 REQUIRE_APPROVAL`), bloqueo duro en código de operaciones destructivas (`reset --hard`, `clean -fd`, `push --force`, `checkout -- .` sobre cambios ajenos), y soporte **configurable por workspace** de plantillas de commit Conventional Commits, flujo de ramas GitFlow (`feature/*`, `hotfix/*`, `develop`, `main`) y tráilers de coautoría personalizados (como el estándar BLANDSKRON, desactivado por defecto en proyectos externos salvo que el proyecto o el usuario lo habilite).

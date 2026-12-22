@@ -171,7 +171,8 @@ class ToolRegistry:
                 ))
             else:
                 with scope:
-                    result = redact_secrets(tool["func"](args, workspace))
+                    context = {"session": session} if name.startswith("git_") else {}
+                    result = redact_secrets(tool["func"](args, workspace, **context))
             if isinstance(result, str) and len(result) > cls.MAX_OUTPUT:
                 result = result[:cls.MAX_OUTPUT - 20] + "\n… (truncado)"
             state = "finalizada"

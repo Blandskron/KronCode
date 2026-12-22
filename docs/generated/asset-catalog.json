@@ -399,6 +399,7 @@
       "apps/projects/migrations/0003_workspace_layout.py",
       "apps/projects/migrations/0004_workspace_profile.py",
       "apps/projects/migrations/0005_workspace_permission_policy.py",
+      "apps/projects/migrations/0006_workspace_git_preferences.py",
       "apps/runtime/migrations/0001_initial.py",
       "apps/runtime/migrations/0002_download_task.py"
     ],
@@ -949,6 +950,10 @@
         "path": "apps/projects/tests/test_editor_api.py"
       },
       {
+        "effective_test_count": 4,
+        "path": "apps/projects/tests/test_git_manager.py"
+      },
+      {
         "effective_test_count": 13,
         "path": "apps/projects/tests/test_global_search.py"
       },
@@ -993,8 +998,12 @@
         "path": "apps/tools/tests/test_catalog_tools.py"
       },
       {
-        "effective_test_count": 8,
+        "effective_test_count": 7,
         "path": "apps/tools/tests/test_existing_tools.py"
+      },
+      {
+        "effective_test_count": 8,
+        "path": "apps/tools/tests/test_git_agent_tools.py"
       },
       {
         "effective_test_count": 2,
@@ -1100,25 +1109,49 @@
         "risk_level": "R0"
       },
       {
+        "mutating": false,
+        "name": "git_branches",
+        "path": "apps/tools/catalog/git_tools.py",
+        "risk_level": "R0"
+      },
+      {
         "mutating": true,
         "name": "git_commit",
-        "path": "apps/tools/catalog/execution.py",
+        "path": "apps/tools/catalog/git_tools.py",
         "requires_approval": true,
         "risk_level": "R4"
       },
       {
         "mutating": true,
-        "name": "git_restore",
-        "path": "apps/tools/catalog/execution.py",
+        "name": "git_create_branch",
+        "path": "apps/tools/catalog/git_tools.py",
+        "requires_approval": true,
+        "risk_level": "R4"
+      },
+      {
+        "mutating": false,
+        "name": "git_diff",
+        "path": "apps/tools/catalog/git_tools.py",
+        "risk_level": "R0"
+      },
+      {
+        "mutating": false,
+        "name": "git_log",
+        "path": "apps/tools/catalog/git_tools.py",
+        "risk_level": "R0"
+      },
+      {
+        "mutating": true,
+        "name": "git_stage",
+        "path": "apps/tools/catalog/git_tools.py",
         "requires_approval": true,
         "risk_level": "R4"
       },
       {
         "mutating": false,
         "name": "git_status",
-        "path": "apps/tools/catalog/execution.py",
-        "requires_approval": true,
-        "risk_level": "R4"
+        "path": "apps/tools/catalog/git_tools.py",
+        "risk_level": "R0"
       },
       {
         "mutating": false,
@@ -1319,9 +1352,9 @@
       ]
     }
   },
-  "current_phase": "Etapa 8 — Git & Change Management (Por hacer)",
+  "current_phase": "Etapa 8 — Git & Change Management (En progreso)",
   "last_updated": "2026-12-15",
-  "next_executable_task": "KC-08-T01",
+  "next_executable_task": "KC-08-T03",
   "project": "KronCode (evolving from Blandskron AI)",
   "slogan": "Your Code. Your Models. Your Agents.",
   "version": "1.0.0-discovery"

@@ -90,6 +90,11 @@ class PermissionEngine:
             return deny
         if mode not in OperationMode.values or network or not cls.safe_paths(workspace, paths):
             return deny
+        if name.startswith("git_"):
+            if name in {"git_stage", "git_commit", "git_create_branch"}:
+                return ask if mode == OperationMode.AGENT and risk == RiskLevel.R4 and not argv else deny
+            if name not in {"git_status", "git_diff", "git_log", "git_branches"} or risk != RiskLevel.R0:
+                return deny
         # La única interfaz de comandos libres actual admite dos consultas exactas.
         if name == "run_command" or argv:
             if name != "run_command" or risk != RiskLevel.R4 or tuple(argv) not in (
@@ -124,7 +129,8 @@ class PermissionEngine:
 
     @staticmethod
     def inputs(name, args):
-        paths = [args[key] for key in ("subpath", "filepath", "files", "target") if key in args]
+        paths = [args[key] for key in ("subpath", "filepath", "target") if key in args]
+        paths.extend(args.get("files", []))
         if name == "install_dependencies":
             paths.extend(args["wheels"])
         if name == "run_tests":

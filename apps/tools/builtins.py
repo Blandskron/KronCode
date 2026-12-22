@@ -2,13 +2,14 @@
 import subprocess  # Compatibilidad con instrumentación de los subprocesos.
 
 from .catalog.common import ToolArgs
+from .catalog.git_tools import register_git_tools
 from .catalog.code_intel import (
     GlobArgs, SourceArgs, SymbolArgs, get_diagnostics, get_file_outline, glob_files, search_symbols,
 )
 from .catalog.execution import (
     CheckArgs, InstallArgs, install_dependencies, run_linter_or_build,
-    GitCommitArgs, GitRestoreArgs, RunCommandArgs, RunTestsArgs,
-    _git_executable, git_commit, git_restore, git_status, run_command, run_tests,
+    RunCommandArgs, RunTestsArgs,
+    run_command, run_tests,
 )
 from .catalog.filesystem import (
     ApplyPatchArgs, CreateFileArgs, FileChangeArgs, apply_patch, create_file, delete_file,
@@ -35,15 +36,6 @@ registry.register(
 registry.register(
     "run_tests", run_tests, RunTestsArgs, "Ejecuta las pruebas del workspace.", risk_level=RiskLevel.R3, mutating=True,
 )
-registry.register(
-    "git_status", git_status, ToolArgs, "Consulta los cambios del repositorio.", risk_level=RiskLevel.R4,
-)
-registry.register(
-    "git_commit", git_commit, GitCommitArgs, "Crea un commit para un archivo.", risk_level=RiskLevel.R4, mutating=True,
-)
-registry.register(
-    "git_restore", git_restore, GitRestoreArgs, "Restaura un archivo del repositorio.", risk_level=RiskLevel.R4, mutating=True,
-)
 registry.register("glob_files", glob_files, GlobArgs, "Busca rutas con patrones como **/*.py.", risk_level=RiskLevel.R0)
 registry.register("search_symbols", search_symbols, SymbolArgs, "Busca símbolos del índice AST.", risk_level=RiskLevel.R0)
 registry.register("get_file_outline", get_file_outline, SourceArgs, "Lista símbolos y líneas del archivo.", risk_level=RiskLevel.R0)
@@ -68,3 +60,4 @@ registry.register(
     "run_linter_or_build", run_linter_or_build, CheckArgs, "Ejecuta Ruff o py_compile en el entorno del proyecto.",
     risk_level=RiskLevel.R3, mutating=True,
 )
+register_git_tools(registry)

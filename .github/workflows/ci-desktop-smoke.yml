@@ -57,10 +57,15 @@ jobs:
           sleep 2
           DISPLAY=:99 openbox >/dev/null 2>&1 &
       - name: Probar los archivos del workspace
+        # Reservar el perfil predeterminado para el ciclo de instalación.
+        env:
+          KRONCODE_DATA_DIR: ${{ runner.temp }}/kroncode-workspace
         # Los enlaces simbólicos y los permisos POSIX sólo se pueden comprobar aquí.
         # También comprueba los hashes de static/vendor, Monaco incluido.
         run: python manage.py test apps.projects apps.tools apps.chat.tests.VendorIntegrityTests --verbosity 2
       - name: Probar el aislamiento de procesos
+        env:
+          KRONCODE_DATA_DIR: ${{ runner.temp }}/kroncode-sandbox
         # En Linux exige el nivel completo: sin bubblewrap operativo, la prueba falla.
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then
@@ -70,6 +75,7 @@ jobs:
           python manage.py test tests.security.test_os_sandbox --verbosity 2
       - name: Probar el ejecutable sin Python en PATH
         env:
+          KRONCODE_DATA_DIR: ${{ runner.temp }}/kroncode-frozen
           KRONCODE_FROZEN_SMOKE: "1"
         run: python manage.py test tests.packaging --verbosity 2
       - name: Probar la ventana sin congelar

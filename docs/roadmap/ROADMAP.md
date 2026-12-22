@@ -3,8 +3,8 @@
 > **Eslogan:** *Your Code. Your Models. Your Agents.*
 > **Estado del Documento:** **FUENTE ÚNICA DE VERDAD (*Single Source of Truth*)** para Desarrolladores Humanos y Agentes Autónomos
 > **Fecha de consolidación:** 2026-12-13
-> **Etapa Actual:** **Etapa 8 — Git & Change Management (`Por hacer`)**. Las etapas 0 a 7 están terminadas. Consulta el [changelog](../../CHANGELOG.md) y la [evidencia del núcleo agéntico](phases/phase_07_agentic_core.md).
-> **Siguiente tarea ejecutable:** **`KC-08-T01`** (`GitManager` seguro, ver [fase 8](phases/phase_08_git_changes.md)). `KC-09-T01`, `KC-10-T01`, `KC-11-T01`, `KC-11-T03` y `KC-11-T05` también están desbloqueadas como pistas paralelas.
+> **Etapa Actual:** **Etapa 8 — Git & Change Management (`En progreso`)**. Las etapas 0 a 7 están terminadas. Consulta el [changelog](../../CHANGELOG.md) y la [evidencia del núcleo agéntico](phases/phase_07_agentic_core.md).
+> **Siguiente tarea ejecutable:** **`KC-08-T03`** (panel Git del IDE, ver [fase 8](phases/phase_08_git_changes.md)). `KC-09-T01`, `KC-10-T01`, `KC-11-T01`, `KC-11-T03` y `KC-11-T05` también están desbloqueadas como pistas paralelas.
 
 ---
 
@@ -29,13 +29,13 @@ El [backlog](backlog.md) registra el estado y las dependencias de cada tarea pen
 
 | Etapa | Nombre | Hito de Versión Asociado | Entregable Funcional Verificable al Cerrar la Etapa | Tareas | Story Points | Estado |
 |---|---|---|---|:---:|---:|---|
-| [**Etapa 8**](phases/phase_08_git_changes.md) | **Git & Change Management** | `v0.8.0-beta.3` | `GitManager` seguro (`shell=False`) + Panel Git completo (estado, staging selectivo, ramas, historial, diffs en Monaco, revisión de cambios del agente, resolución asistida de conflictos y soporte opcional GitFlow/BLANDSKRON). | 5 | 21 | Por hacer |
+| [**Etapa 8**](phases/phase_08_git_changes.md) | **Git & Change Management** | `v0.8.0-beta.3` | `GitManager` seguro (`shell=False`) + Panel Git completo (estado, staging selectivo, ramas, historial, diffs en Monaco, revisión de cambios del agente, resolución asistida de conflictos y soporte opcional GitFlow/BLANDSKRON). | 3 | 13 | En progreso |
 | [**Etapa 9**](phases/phase_09_skills_mcp.md) | **Skills & MCP** | `v0.9.0-beta.4` | `SkillsManager` jerárquico (`AGENTS.md`, `SKILL.md`, `CLAUDE.md`, `GEMINI.md`, paquetes `KronForge`) con *Workspace Trust*, UI CRUD de skills y cliente **MCP** (`stdio` aislado y `HTTP/SSE`) gobernado por `PermissionEngine`. | 5 | 26 | Por hacer |
 | [**Etapa 10**](phases/phase_10_multiagent.md) | **Multi-Agent Intelligence** | `v0.9.5-rc.1` | 10 roles especializados (`Orchestrator`, `Architect`, `Planner`, `Developer`, `Reviewer`, `Security`, `QA`, `DevOps`, `UX/UI`, `Documentation`), handoffs estructurados, bloqueo de colisiones y degradación limpia a 1 modelo local. | 4 | 21 | Por hacer |
 | [**Etapa 11**](phases/phase_11_advanced_dx.md) | **Advanced Developer Experience** | `v0.9.8-rc.2` | Puente **LSP** (diagnósticos en vivo, autocompletado semántico, ir a definición), puente inicial **DAP** (`debugpy`), asistencia inline en Monaco y pulido de accesibilidad WCAG AA. | 5 | 26 | Por hacer |
 | [**Etapa 12**](phases/phase_12_production.md) | **Production Readiness** | **`v1.0.0` (Estable)** | Endurecimiento final y pentest interno, matriz CI/CD completa GitHub Actions (`.exe`, `.AppImage`, `.deb`, `.dmg`), firma/notarización, SBOM CycloneDX, `Update Manager` verificado, pruebas clean-install/upgrade/offline y documentación v1.0. | 7 | 32 | Por hacer |
 | [**Etapa 13**](phases/phase_13_ecosystem.md) | **Ecosystem Evolution** | `v1.1.0+` | Exposición opcional de KronCode como Servidor MCP, puertos/adaptadores desacoplados para `Agnara`, `KronForge`, `KronShield`, `KronDocs`, `KronPlan`, `KronLearn` y backend experimental Intel SYCL. | 4 | 18 | Por hacer |
-| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.5` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **30** | **144** | **6 por hacer** |
+| **TOTAL PENDIENTE** | **Plan Maestro KronCode** | **`v0.5` → `v1.1+`** | **Evolución de Blandskron AI hacia KronCode** | **28** | **136** | **1 en progreso, 5 por hacer** |
 
 ---
 

@@ -65,7 +65,7 @@ Cada `AgentSession` mantiene contadores atómicos verificados antes de cada llam
 - **Persistencia y Reanudación:** Todo el estado (plan, pasos, checkpoints, mensajes de contexto resumidos) reside en SQLite (`AgentSession`, `AgentPlan`, `AgentStep`, `SessionCheckpoint`). Si la aplicación se cierra a mitad de tarea, al reabrir KronCode las sesiones en curso pasan a estado `paused_recoverable` listas para reanudarse.
 
 ### 3.2 `Checkpoint Manager` (Restauración Sin Destruir Cambios del Usuario)
-Uno de los mayores defectos del actual `git_restore` es que ejecutar `git restore .` borra cambios previos no confirmados (*dirty working tree*) que el desarrollador humano tenía antes de lanzar al agente.
+Se retiró la herramienta `git_restore` en KC-08-T02 porque ejecutar `git restore .` borra cambios previos no confirmados (*dirty working tree*) que el desarrollador humano tenía antes de lanzar al agente.
 - **Solución técnica en KronCode:**
   1. Antes de la primera mutación de una sesión (y antes de cada paso mutante), `CheckpointManager` utiliza un **índice Git sombra dedicado** (`GIT_INDEX_FILE = <user_data_dir>/checkpoints/<ws_id>/index` y `GIT_DIR` sombra o backup por bloques SHA-256 si la carpeta no es un repositorio Git) para capturar el **estado exacto previo de cada archivo específico que el agente va a tocar**.
   2. **Rollback por paso o por sesión:** Al deshacer un paso o toda la sesión, `CheckpointManager` restaura exclusivamente los archivos registrados en ese checkpoint a su contenido exacto previo a la intervención del agente, verificando hashes para advertir si el humano editó ese mismo archivo manualmente después del agente.
