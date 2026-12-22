@@ -102,13 +102,19 @@ class InstallerCycleTests(SimpleTestCase):
 
     def _smoke(self, executable):
         result = subprocess.run(
-            [sys.executable, "manage.py", "test", "tests.packaging.test_frozen_smoke"], cwd=ROOT, shell=False,
+            [sys.executable, "manage.py", "test", "tests.packaging.test_frozen_smoke", "--verbosity=2"],
+            cwd=ROOT, shell=False,
             env={**os.environ, "KRONCODE_FROZEN_SMOKE": "1", "KRONCODE_FROZEN_COMMAND": str(executable)},
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240,
         )
         output = result.stdout.decode("utf-8", errors="replace")
         self.assertEqual(result.returncode, 0, output)
-        self.assertNotIn("skipped", output)
+        # El guardián POSIX no se ejecuta en Windows, que usa un Job Object.
+        if os.name == "nt":
+            self.assertIn("OK (skipped=1)", output)
+            self.assertRegex(output, r"(?m)^test_process_guard_launches_and_stops_a_tree .*\.\.\. skipped ")
+        else:
+            self.assertNotIn("skipped", output)
 
     def _plant_model(self):
         model = self.data / "models" / "modelo.gguf"
