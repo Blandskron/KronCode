@@ -70,7 +70,16 @@ Fase actual: {Phase(phase).label}. {PHASE_GUIDANCE.get(Phase(phase), "")}
 Historial:
 {history if history else '(sin pasos previos)'}"""
 
-    tools = [schema['function'] for schema in tools_registry.get_all_schemas()]
+    # Pydantic repeats model and property names as titles. Keep validation
+    # constraints and descriptions, but avoid spending context on these labels.
+    tools = []
+    for schema in tools_registry.get_all_schemas():
+        function = schema["function"]
+        parameters = function["parameters"]
+        parameters.pop("title", None)
+        for field in parameters.get("properties", {}).values():
+            field.pop("title", None)
+        tools.append(function)
     options = {
         "system_prompt": system_instruction,
         "instructions_tokens": count_tokens(user_instruction.replace(task, "", 1)) if task else count_tokens(user_instruction),

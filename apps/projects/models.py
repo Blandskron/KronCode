@@ -1,8 +1,26 @@
 import os
+import re
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from .services import CanonicalPathGuard, FileSystemException
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class GitPreferences(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    gitflow: bool = False
+    conventional_commits: bool = False
+    coauthors: list[str] = Field(default_factory=list, max_length=8)
+
+    @field_validator("coauthors")
+    @classmethod
+    def validate_authors(cls, authors):
+        for author in authors:
+            if len(author) > 200 or not re.fullmatch(r"[\w .'-]+ <[^<>\s\x00]+@[^<>\s\x00]+>", author):
+                raise ValueError("coauthors")
+        return authors
+
 
 class Workspace(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='workspaces')
@@ -13,6 +31,7 @@ class Workspace(models.Model):
         help_text='Impide enviar contenido de este workspace a proveedores remotos.',
     )
     permission_policy = models.JSONField(default=dict, blank=True, editable=False)
+    git_preferences = models.JSONField(default=dict, blank=True, editable=False)
     layout = models.JSONField('Disposición del IDE', default=dict, blank=True, editable=False)
     profile = models.JSONField('Perfil del workspace', default=dict, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -23,6 +42,7 @@ class Workspace(models.Model):
 
         try:
             PermissionPolicy.model_validate(self.permission_policy)
+            GitPreferences.model_validate(self.git_preferences)
         except ValueError:
             raise ValidationError("La política de permisos del workspace no es válida.") from None
         try:

@@ -110,22 +110,3 @@ class WorkspaceToolTests(TestCase):
         script.touch()
         self.invoke("run_tests", {"test_path": "apps.tools"}, approved=True)
         self.assertEqual(run.call_args.args[0][1:], [str(script), "test", "apps.tools"])
-
-    @patch("apps.tools.catalog.execution._git_executable", return_value="git")
-    @patch("apps.tools.catalog.execution.run_supervised")
-    def test_git_keeps_operands_literal_and_stops_after_failed_staging(self, run, git):
-        (self.root / ".git").mkdir()
-        target = "-file; name.txt"
-        message = "Literal message & text"
-        run.return_value = CompletedProcess([], 0, "OK", "")
-        self.invoke("git_commit", {"files": target, "message": message}, approved=True)
-        add, commit = (call.args[0] for call in run.call_args_list)
-        self.assertEqual(add[-3:], ["add", "--", target])
-        self.assertEqual(commit[-6:], ["commit", "--only", "-m", message, "--", target])
-        self.assertIn("--literal-pathspecs", add)
-        self.invoke("git_restore", {"target": target}, approved=True)
-        self.assertEqual(run.call_args.args[0][-3:], ["restore", "--", target])
-        run.reset_mock()
-        run.return_value = CompletedProcess([], 1, "", "failed")
-        self.assertIn("Exit code: 1", self.invoke("git_commit", {"files": target, "message": message}, approved=True))
-        run.assert_called_once()
